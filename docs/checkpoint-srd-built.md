@@ -44,8 +44,8 @@ Plan and kits: `docs/blender-build-plan.md`. Equipment rule: `docs/equipment.md`
    owlbear is unmeasured.
 3. Small quadrupeds (16:00 onward): the meshing box now grows to fit the body (the rat and weasel had been clipped
    into open rings), blend radii are capped at 0.2u, the clips handle a root bone below the pelvis, and
-   `_leg_gap` is opt-in. `mf-batch-rebuild` was restarted with `rat weasel badger` added.
-   Heavy beasts (elephant, mammoth, rhino, hippo) have a bloated round rump; that predates today and is still to fix.
+   `_leg_gap` is opt-in. `mf-batch-rebuild` was restarted with rat, weasel, badger and the six heavy beasts (rump fix 84a6fad) added.
+   Heavy-beast rump fixed (84a6fad, thigh=/croup_drop=); doppelganger, lich, centaur head, bugbear face polished (acc6c29).
 4. Known weak spots: bugbear face (dark mask), camel (crude), gaskin heavy and hooves small on
    horses, bronze/copper horn rings subtle, hair at fast quality on grafted torsos.
 5. Memory: 8 jobs leave about 5 GB free. If export/bake OOM kills reappear (oni, sea-hag and vampire
