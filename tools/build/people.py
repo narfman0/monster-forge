@@ -864,6 +864,36 @@ FOLK["half-dragon"]["skin_mat"] = ("scale", (0.09, 0.01, 0.005), 90.0)
 FOLK["gargoyle"]["skin_mat"] = ("stone", (0.17, 0.17, 0.16), 20.0)
 FOLK["ice-devil"]["skin_mat"] = ("scale", (0.35, 0.45, 0.55), 35.0)
 FOLK["hezrou"]["skin_mat"] = ("stone", (0.06, 0.08, 0.03), 45.0)
+
+FOLK.update({
+    "merfolk-skirmisher": dict(look="a merfolk warrior: a lean human torso with blue-green skin, long dark hair, and from the waist down "
+                                    "a long fish tail of teal scales ending in fanned fins; a shell-and-leather harness, a spear (prop)",
+                               body=dict(height=1.8, legless=2, tail_len=1.7, tail_r=0.12, flukes=1.0, ears="point", ear=0.9),
+                               skin=(0.12, 0.2, 0.2), eye=(0.15, 0.4, 0.4), hair=("long", (0.02, 0.05, 0.05)), beard=None,
+                               mats={"scales": ("scale", (0.03, 0.15, 0.14), 160.0), "harness": ("leather", (0.08, 0.06, 0.03))},
+                               wear=[("tail_scales", "scales", {}), ("baldric", "harness", {}), ("belt", "harness", {})]),
+    "merrow": dict(look="a merrow: a hulking 3 m merfolk gone savage, mottled green-grey scaly skin, a fanged underbite, ragged fins "
+                        "on its head, a heavy fish tail, a harpoon (prop)",
+                   body=dict(height=2.8, legless=2, tail_len=1.9, tail_r=0.15, flukes=1.2, bulk=1.4, shoulders=1.2, neck=1.3, jaw=1.4, brow=1.5,
+                             ears="point", ear=1.5, mouth=1.4, hands=1.3),
+                   skin=(0.07, 0.1, 0.06), eye=(0.7, 0.6, 0.1), hair=("wild", (0.03, 0.05, 0.03)), beard=None, wrinkles=1.0, blotch=1.0,
+                   mats={"scales": ("scale", (0.04, 0.07, 0.04), 110.0), "harness": ("leather", (0.06, 0.05, 0.03))},
+                   wear=[("tail_scales", "scales", dict(top=None)), ("belt", "harness", {})]),
+    "salamander": dict(look="a salamander: a 4.5 m fire creature with a man-like torso of red-orange scales, a spiny crest, glowing eyes, "
+                            "and a long snake tail; heat shimmers off it; a spear (prop)",
+                       body=dict(height=2.4, legless=2, tail_len=2.8, tail_r=0.14, bulk=1.1, brow=1.4, nose=0.6, snout="reptile", snout_len=0.6,
+                                 ears="point", ear=0.6),
+                       skin=(0.3, 0.06, 0.02), skin_mat=("scale", (0.3, 0.06, 0.02), 120.0), eye=(1.0, 0.6, 0.1), eye_glow=6.0, hair=None, beard=None,
+                       mats={"horn": ("horn", (0.1, 0.03, 0.01), (0.9, 0.5, 0.1))},
+                       wear=[("horns", "horn", dict(kind="swept", size=0.8))]),
+    "marilith": dict(look="a marilith: a 6 m demon with the torso of a fierce woman with six arms, dark green skin, and from the waist "
+                          "down the long coiling body of a snake with green-gold scales",
+                     body=dict(height=2.6, legless=2, tail_len=3.2, tail_r=0.16, bulk=1.05, waist=0.75, bust=0.5, jaw=1.0, ears="point", ear=1.0),
+                     skin=(0.06, 0.13, 0.07), eye=(0.9, 0.5, 0.05), eye_glow=3.0, hair=("long", "black"), beard=None,
+                     extra_arms=((-0.12, 0.01), (-0.23, 0.02)),
+                     mats={"scales": ("scale", (0.12, 0.13, 0.03), 110.0), "gold": ("metal", (0.7, 0.52, 0.18))},
+                     wear=[("tail_scales", "scales", {}), ("belt", "gold", dict(width=0.05))]),
+})
 PEOPLE.update(FOLK)
 
 
@@ -936,6 +966,10 @@ def make(mid):
                           wrinkles=E.get("wrinkles", 0.5), blotch=E.get("blotch", 0.3))
         M["skin"] = skin
         eye = K.glow(pre + "Eye", E["eye"], E["eye_glow"], base=tuple(c * 0.3 for c in E["eye"])) if E.get("eye_glow") else K.eye(pre + "Eye", E["eye"])
+        for dz, dy in E.get("extra_arms", ()):                      # more pairs of arms below the first, rigid to the chest
+            arm_b = lambda bn: bn and (bn.split(".")[0] in ("upper_arm", "forearm", "hand") or bn.split(".")[0] in B.FINGERS)
+            d = np.array([0, dy, dz])
+            B.S.ops = B.S.ops + [(o[0], (lambda P, f=o[1], d=d: f(P - d.astype(P.dtype))), o[2], "chest", o[4]) for o in B.S.ops if o[0] == "u" and arm_b(o[3])]
         arm = K.armature(pre + "Rig", B.bones())
         B.build(arm, skin, eye)
         if E.get("hair"):

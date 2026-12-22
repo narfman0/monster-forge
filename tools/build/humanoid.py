@@ -31,6 +31,8 @@ DEFAULTS = dict(
     snout="", snout_len=1.0,     # an animal muzzle on the face: canine | bull | boar | cat | toad | beak | ape | reptile
     skeleton=0,                  # 1: bare bones (ribcage, pelvis, limb bones, a skull) instead of flesh
     legless=0,                   # 1: no legs; the body tapers from the hips into a whirling column (spirits, elementals, genies)
+                                 # 2: a snake / fish tail instead of legs (nagas, merfolk): leg bones dropped, tail_01..N from the hips
+    tail_len=2.4, tail_r=0.13, tail_segments=10, flukes=0.0,
 )
 
 
@@ -71,8 +73,10 @@ class Body:
         self._torso(); self._legs(); self._arms(); self._head(); self._snout()
         if self.skeleton:
             self._bones_only()
-        if self.legless:
+        if self.legless == 1:
             self._column()
+        elif self.legless == 2:
+            self._snake_tail()
 
     # ------------------------------------------------------------ places
     def arm_pt(self, p, side=1):
@@ -91,6 +95,15 @@ class Body:
         return (shape or self.S).trace(origin, direction, far)
 
     def bones(self):
+        B = self._bones()
+        if self.legless == 2:
+            B = [b for b in B if b[0].split(".")[0] not in ("thigh", "shin", "foot", "toe")]
+            J = self.tail_points()[2]
+            for i in range(self.tail_segments):
+                B.append((f"tail_{i + 1:02d}", "hips" if i == 0 else f"tail_{i:02d}", tuple(J[i]), tuple(J[i + 1]), (0, 0, 1), True))
+        return B
+
+    def _bones(self):
         T, N0, N1 = self.T, self.N0, self.N1
         B = [("root", None, (0, 0, 0), (0, 0.3, 0), (0, 0, 1), False),
              ("hips", "root", (0, 0.01, T + 0.03), (0, 0.01, T + 0.15), (0, -1, 0), True),
@@ -294,6 +307,38 @@ class Body:
                 o_ = self.arm_R(sg) @ np.array([0, off, 0])
                 b(cone(p1 + o_, p2 + o_ * 1.2, 0.009, 0.008), f"forearm.{S_}", 0.003)
 
+    def tail_points(self):
+        """The tail's spine: down from the hips to the floor, then coiled away along it (reference units)."""
+        T, L = self.T, self.tail_len
+        ctrl = [np.array([0, 0.02, T + 0.05]), np.array([0, 0.06, T * 0.55]), np.array([0, 0.18, 0.16]), np.array([0.22, 0.45 * L / 2.4, 0.12]),
+                np.array([0.1, 0.85 * L / 2.4, 0.1]), np.array([-0.25, 1.15 * L / 2.4, 0.08]), np.array([-0.45, 1.45 * L / 2.4, 0.05])]
+        if self.flukes:                                            # merfolk: a shorter tail, the tip lifting off the floor
+            ctrl = ctrl[:5]; ctrl[-1] = ctrl[-1] + np.array([0, 0, 0.18])
+        P = K.smooth_path(ctrl, 120)
+        seg = np.linalg.norm(np.diff(P, axis=0), axis=1); arc = np.concatenate([[0], np.cumsum(seg)]) / seg.sum()
+        J = np.array([[np.interp(s_, arc, P[:, i]) for i in range(3)] for s_ in np.linspace(0, 1, self.tail_segments + 1)])
+        return P, arc, J
+
+    def _snake_tail(self):
+        s = self.S
+        legs = ("thigh", "shin", "foot", "toe")
+        s.ops = [o for o in s.ops if not (o[0] == "u" and (o[3] or "").split(".")[0] in legs)]
+        P, arc, J = self.tail_points()
+        n = self.tail_segments
+        for i in range(n):
+            t0, t1 = i / n, (i + 1) / n
+            r0 = self.tail_r * (1 - 0.88 * t0 ** 1.1) * (1.0 if not self.flukes else 1 - 0.3 * t0)
+            r1 = self.tail_r * (1 - 0.88 * t1 ** 1.1) * (1.0 if not self.flukes else 1 - 0.3 * t1)
+            s.add(cone(J[i], J[i + 1], r0, r1), 0.04, f"tail_{i + 1:02d}", 0.12)
+        s.add(ellipsoid((0, 0.015, self.T + 0.02), (0.16 * self.hips, 0.12, 0.14)), 0.06, "hips", 0.15)       # the join at the waist
+        self.TAILJ = J
+        if self.flukes:                                            # a fish's tail fan at the tip
+            d = unit(J[-1] - J[-2]); side = unit(np.cross(d, (0, 0, 1.0)))
+            for sg in (1, -1):
+                tip = J[-1] + (d * 0.5 + side * sg * 0.6 + np.array([0, 0, 0.25])) * 0.3 * self.flukes
+                s.add(ellipsoid((J[-1] + tip) / 2, (0.05, 0.16 * self.flukes, 0.012), K.frame(np.zeros(3), tip - J[-1], (0, 0, 1.0))[:3, :3][:, [0, 2, 1]]),
+                      0.03, f"tail_{n:02d}", 0.1)
+
     def _column(self):
         """Replace the legs with a twisting column of vapour / flame / water narrowing toward the floor."""
         s, T = self.S, self.T
@@ -427,7 +472,11 @@ class Body:
     def box(self, pad=0.06):
         tip = self.arm_pt((self.W + 0.2 * self.hands, 0, 0))
         x = max(tip[0], 0.3) + pad
-        return np.array([-x, -0.24 - 0.1 * self.belly - self.snout_reach() * self.head, -0.02]), np.array([x, 0.24, self.top + pad])
+        lo, hi = np.array([-x, -0.24 - 0.1 * self.belly - self.snout_reach() * self.head, -0.02]), np.array([x, 0.24, self.top + pad])
+        if self.legless == 2:
+            P = self.tail_points()[0]
+            lo = np.minimum(lo, P.min(0) - 0.2); hi = np.maximum(hi, P.max(0) + 0.2); lo[2] = -0.02
+        return lo, hi
 
     def wear(self, off, keep, clips=(), lo=None, hi=None, h=None):
         """A garment: the body grown by `off` over the bones passing `keep(bone)`, where the clip functions are negative.

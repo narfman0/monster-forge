@@ -654,3 +654,11 @@ def snake_hair(B, arm, mat, name, n=26, length=1.0, eye=None, seed=8):
         V, Fs = K.tube(path, rr, 10)
         p.add((V, Fs), mat, bone="head")
     return p.object(arm, sharp=50)
+
+
+def tail_scales(B, arm, mat, name, top=None, off=0.006):
+    """A scaly skin over a snake / fish tail (Body legless=2) from just below the navel down: a shell of the tail and hips."""
+    zt = (B.T + 0.06) if top is None else top
+    V, Q, w = B.wear(off, lambda b: (b or "").startswith("tail") or b == "hips", [lambda P: P[:, 2] - zt])
+    n = len(V)
+    return Part(name).add((V, Q), mat, weights=w, attrs={"tone": np.full(n, 0.5), "belly": np.zeros(n), "bare": np.zeros(n), "accent": np.zeros(n)}).object(arm)
