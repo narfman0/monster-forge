@@ -215,7 +215,7 @@ class Bug(Arthropod):
                             a = math.radians(90 - 100 * v)
                             G[i, j] = (self.ABD[0] + sg * w * math.cos(a) * 1.05 + sg * 0.003 * u, y, self.ABD[2] + w * 0.75 * math.sin(a) + 0.03 * u)
                     V, Fs = K.sheet(G, 0.012 * u, flip=sg < 0)
-                    p.add((V, Fs), plate, bone="abdomen")
+                    p.add((V, Fs), plate, bone="abdomen", attrs={"tone": np.full(len(V), 0.62)})     # base-to-dark, not the pale end
             if self.wings == "wasp" and membrane is not None:          # two pairs of clear veined wings, folded back
                 for sg, side in ((1, "l"), (-1, "r")):
                     for k, (L, w, a0) in enumerate(((0.95, 0.22, 18), (0.7, 0.16, 28))):
@@ -261,16 +261,19 @@ BUGS = {
                        col=((0.08, 0.12, 0.16), (0.02, 0.03, 0.04), (0.5, 0.45, 0.4))),
     "giant-fire-beetle": dict(look="a dog-sized beetle: dark red-brown wing cases, two glowing orange glands above the eyes, "
                                    "a black head with short mandibles",
-                              a=dict(kind="insect", size=0.4, body_h=0.3, leg_len=0.55, knee_up=0.4, wings="elytra", mandibles=0.8, antennae=0.5),
-                              col=((0.2, 0.04, 0.02), (0.03, 0.01, 0.008), (0.45, 0.2, 0.1)), glands=(1.0, 0.45, 0.05)),
+                              a=dict(kind="insect", size=0.4, body_h=0.2, leg_len=0.4, knee_up=0.26, spread=1.1, wings="elytra", mandibles=0.8, antennae=0.5,
+                                     abdomen=1.35),
+                              col=((0.075, 0.016, 0.008), (0.015, 0.005, 0.004), (0.25, 0.1, 0.05)), glands=(1.0, 0.45, 0.05)),
     "giant-wasp": dict(look="a wasp the size of a large dog: yellow and black banded abdomen, a black thorax, clear veined "
                             "wings, big compound eyes, a long sting",
-                       a=dict(kind="insect", size=0.6, body_h=0.4, leg_len=0.62, knee_up=0.4, wings="wasp", mandibles=0.6, antennae=0.8, abdomen_len=1.1),
+                       a=dict(kind="insect", size=0.6, body_h=0.3, leg_len=0.46, knee_up=0.3, wings="wasp", mandibles=0.6, antennae=0.8, abdomen_len=1.2,
+                              abdomen=1.25),
                        col=((0.6, 0.42, 0.02), (0.012, 0.01, 0.009), (0.75, 0.55, 0.02)), pattern="wasp"),
     "ankheg": dict(look="a 3 m burrowing insect: a long segmented abdomen of brown chitin plates, six clawed legs, a flat head "
                         "with huge sideways mandibles dripping acid, short antennae",
-                   a=dict(kind="insect", size=1.3, body_h=0.28, leg_len=0.55, knee_up=0.4, wings="none", mandibles=1.5, antennae=0.5, abdomen_len=1.4),
-                   col=((0.16, 0.1, 0.05), (0.04, 0.025, 0.015), (0.45, 0.35, 0.2))),
+                   a=dict(kind="insect", size=1.3, body_h=0.2, leg_len=0.4, knee_up=0.26, spread=1.1, wings="none", mandibles=1.5, antennae=0.5,
+                          abdomen_len=1.4, abdomen=1.3),
+                   col=((0.09, 0.065, 0.035), (0.025, 0.018, 0.01), (0.3, 0.25, 0.14))),
 }
 
 BUGS.update({
