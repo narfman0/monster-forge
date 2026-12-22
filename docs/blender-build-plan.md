@@ -14,22 +14,23 @@ draft). `data/build_plan.json` holds the per-monster kit, wave and status; `pyth
 
 | kit / table | covers | state | known problems (next pass) |
 |---|---|---|---|
-| `humanoid.py` + `outfit.py` + `people.py` | 25 NPCs (115 humanoid-kit monsters) | knight, mage, guard look right | tabard panels flat; hood cowl gaps at the shoulders; beards blocky |
+| `humanoid.py` + `outfit.py` + `people.py` | 25 NPCs (115 humanoid-kit monsters) | knight, mage, guard look right | tabard panels flat; hood cowl gaps at the shoulders (done 12-22: tufted hair, loose shirts/trousers, goatee/short/full beards) |
 | `quadruped.py` | wolf, owlbear | good (wolf), plush (owlbear) | owlbear: facial disc rim, barring, claws |
-| `beasts.py` | 37 beasts | **draft, not up to the bar** | big bodies split at a wasp waist, hindquarters balloon; horse head too long (muzzle ratio); cat faces still canine; lion mane swallows the face |
+| `beasts.py` | 37 beasts | **draft, not up to the bar** | fur matte since 12-22 (dark coats read grey before); bears rebuilt stocky; cat head small, hind thigh lumpy; horse head long |
 | `arthropod.py` | giant-spider (15 arthropods) | good | insects, scorpions, crabs, centipedes not yet |
 | `dragon.py` + `dragons.py` | 40 true dragons | young red good; wing chain now `wing_x_01..05` like the fly mocap | wing backs bake pale (two-sided thin membrane); wings spread too high; metallic scales glitter when small |
 | harpy recipe | winged bipeds | reads as a harpy | feathers sparse; plumage reads like a tube top |
 | `people.py` FOLK | 25 monstrous people (giants, ogre, hobgoblins, bugbears, vampires, ghouls, zombies, mummies, wight, flesh golem, oni, hags) | hill giant, mummy, oni, bugbear checked | hair still helmet-like; clothes skin-tight |
-| `spiders.py` | spider, giant-wolf-spider, phase-spider | build | read greyish under look lighting |
-| `serpent.py` + `snakes.py` | 5 snakes + purple worm | viper and worm read | worm short and fat; snake pattern faint |
-| `bugs.py` (Bug on arthropod) | scorpions, crabs, fire beetle, wasp, ankheg | all read | insect legs spider-like; glossy chitin reads bronze |
+| `spiders.py` | spider, giant-wolf-spider, phase-spider | build | slightly greyish still (matte spec 0.22 since 12-22) |
+| `serpent.py` + `snakes.py` | 5 snakes + purple worm | viper and worm read | done 12-22: worm rears with hooked tooth rings and a dark throat, anaconda spots bold, hides matte |
+| `bugs.py` (Bug on arthropod) | scorpions, crabs, fire beetle, wasp, ankheg | all read | done 12-22: insects low and stocky, elytra in body colour; centipede kind added |
 | `oozes.py`, `swimmer.py` + `sea.py`, birds, REPTILE/AMPHIB beasts | oozes, mimic, sharks, whales, fish, raptors, bats, crocodiles, frogs | read | drafts |
-| Body `legless=2` / `extra_arms` / `heads` | merfolk, merrow, salamander, marilith, ettin, glabrezu, treant, shambling mound, tarrasque | merfolk promoted (swim clip OK) | tarrasque too slim; glabrezu pincers are plain hands |
+| Body `legless=2` / `extra_arms` / `heads` | merfolk, merrow, salamander, marilith, ettin, glabrezu, treant, shambling mound, tarrasque | merfolk promoted (swim clip OK) | glabrezu pincers and theropod tarrasque done 12-22; hydra necks strike in unison (one chain) |
 | `tentacles.py` (tent hub rig) | octopus, giant octopus, kraken, aboleth, roper, otyugh, darkmantle, xorn, cloaker | read | cloaker membrane thin |
 | `swarms.py` (root rig) | rats, bats, insects, ravens, venomous snakes, piranhas, crawling claws | units read | static cluster; game spreads units |
-| `plants.py` (plant/object rig) | awakened tree/shrub, shrieker, violet fungus, troll limb, flying sword, rug | read | tree leaves blobby |
+| `plants.py` (plant/object rig) | awakened tree/shrub, shrieker, violet fungus, troll limb, flying sword, rug | read | leaf clumps hug branch tips since 12-22 |
 | `torso.py` graft; dragon `shell`/`heads`; `ribs` extra | centaur, lamia, drider, dragon turtle, hydra, warhorse skeleton | read | drider spider greyish |
+| export / promote | every built creature | `orient_islands` flips inside-out pieces of the game mesh (black game mesh); `Part.object` keeps recalc only if signed volume holds; `audit.py` checks export, budget, textures, rig, clips | |
 
 All 330 SRD 5.2.1 monsters have a recipe (2026-12-22). Promotion runs in `mf-batch-all` then `mf-batch-next`.
 

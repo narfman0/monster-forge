@@ -44,7 +44,11 @@ def _sleeve_clips(B, upto):
     out = []
     for sg in (1, -1):
         axf = B.arm_x(sg)
-        out.append(lambda P, axf=axf: axf(P) - upto)
+        Jm = A(B.J * (MIR if sg < 0 else 1.0)); ax = A(B.arm_R(sg) @ np.array([1.0, 0, 0]))
+        # only near the arm itself: in the A-pose the arm axis runs out and down, so points on the side of the waist
+        # also lie "along the arm" and a sleeveless top lost its flanks below the armpit
+        near = lambda P, Jm=Jm, ax=ax: np.linalg.norm((P - Jm) - np.outer((P - Jm) @ ax, ax), axis=1) < 0.12 * B.bulk
+        out.append(lambda P, axf=axf, near=near: np.where(near(P), axf(P) - upto, -1.0).astype(P.dtype))
     return out
 
 
@@ -52,8 +56,11 @@ def _loosen(B, V, Q, its=None):
     """Fabric bridges the muscle grooves: smooth a garment shell hard, then push it all back out by one amount (the 95th
     percentile of what smoothing shrank), so bumps stay covered and the cloth no longer shows abs, pecs or kneecaps."""
     V0 = V
-    for _ in range(its or (30 if B.fast else 90)):
-        V = K.relax(V, Q, 0.6)
+    e = np.sort(np.concatenate([Q[:, [0, 1]], Q[:, [1, 2]], Q[:, [2, 3]], Q[:, [3, 0]]]), axis=1)
+    uq, cnt = np.unique(e, axis=0, return_counts=True)
+    pin = np.zeros(len(V), bool); pin[uq[cnt == 1].ravel()] = True   # open edges (hem, cuffs, collar) stay put, or smoothing
+    for _ in range(its or (30 if B.fast else 90)):                      # pulls them up and the hem retracts
+        Vn = K.relax(V, Q, 0.6); Vn[pin] = V[pin]; V = Vn
     Nn = K.vertex_normals(V, Q)
     sink = np.einsum("ij,ij->i", V0 - V, Nn)
     return V + Nn * (min(0.02, float(np.percentile(np.maximum(sink, 0.0), 95))) + 0.002)
