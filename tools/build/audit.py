@@ -9,7 +9,8 @@ Checks per creature in out/srd-built/<id>/:
   texture   textures_gen/base.png covers the UVs and isn't flat; AO isn't black where base is (an inside-out part bakes
             black AO and a black game mesh)
   rig       model_rigged.glb exists
-  clips     anims/*.glb: at least idle and one of walk/run/swim/fly/hover, plus attack_melee, hit, death
+  clips     anims/*.glb: at least idle and one of walk/run/swim/fly/hover, plus attack_melee, hit, death; humanoids must
+            carry the retargeted UAL clips (the forge falls back to A-pose procedural ones when the skin stretches)
 """
 import glob
 import json
@@ -65,6 +66,12 @@ def check(mid):
             p.append("missing " + ",".join(sorted(need - clips)))
         if not clips & MOVE:
             p.append("no locomotion clip")
+    if PLAN.get(mid, {}).get("body_plan") in ("biped", "winged_biped") and clips:     # UAL clips, not the A-pose fallback
+        wj = os.path.join(d, "anims", "walk.json")
+        if os.path.exists(wj) and '"ual_clip"' not in open(wj).read():
+            uj = os.path.join(d, "anims_ual", "ual.json")
+            why = json.load(open(uj)).get("clips", {}).get("walk", {}).get("why", []) if os.path.exists(uj) else []
+            p.append("procedural walk (UAL rejected: " + ("; ".join(why) or "?") + ")")
     return p, {"tris": g.get("tris"), "clips": len(clips)}
 
 
