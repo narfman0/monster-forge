@@ -25,7 +25,7 @@ BEASTS = {
                    q=dict(CANID, height=0.45, length=0.38, bulk=0.8, neck=0.14, head=1.5, muzzle=1.05, ears=0.95, tail=0.3, fur=0.012, fur_cell=0.022, tail_fur=2.0),
                    coat=((0.32, 0.2, 0.09), (0.05, 0.04, 0.035), (0.6, 0.52, 0.4), (0.4, 0.22, 0.08)), pattern="saddle", eye=(0.55, 0.32, 0.05)),
     "mastiff": dict(look="a heavy, short-coated fawn mastiff with a broad black-masked muzzle, drooping jowls and folded ears",
-                    q=dict(CANID, height=0.78, length=0.62, bulk=1.45, chest=1.15, neck=0.18, head=1.55, muzzle=0.55, muzzle_w=1.25, jowl=1.0, ears=0.45,
+                    q=dict(CANID, height=0.78, length=0.62, bulk=1.45, chest=1.15, neck=0.18, head=1.55, muzzle=0.7, muzzle_w=1.35, jowl=1.6, nose=0.85, ears=0.45,
                            ear_shape="round", tail=0.45, fur=0.005, fur_cell=0.02, ruff=1.0, tail_fur=1.0),
                     coat=((0.36, 0.24, 0.12), (0.04, 0.03, 0.025), (0.5, 0.38, 0.22), None), pattern="plain", eye=(0.3, 0.15, 0.05), mask=True),
     "dire-wolf": dict(look="a wolf the size of a horse: shaggy charcoal-grey fur, a heavy mane, pale belly, yellow eyes",
@@ -62,8 +62,8 @@ BEASTS = {
                     q=dict(FELID, height=0.7, length=0.6, bulk=1.25, neck=0.2, tail=0.8, tail_droop=40.0, fur=0.007, fur_cell=0.02),
                     coat=((0.025, 0.022, 0.022), (0.006, 0.006, 0.006), (0.06, 0.055, 0.05), None), pattern="spots", eye=(0.75, 0.8, 0.15)),
     "lion": dict(look="a male lion: tawny coat, a great dark-brown mane over the head, neck and chest, a tufted tail, amber eyes",
-                 q=dict(FELID, height=1.15, length=0.8, bulk=1.6, chest=1.15, neck=0.28, head=1.5, tail=0.95, tail_droop=60.0, fur=0.008, fur_cell=0.025,
-                        ruff=9.0, face_fur=0.6),
+                 q=dict(FELID, height=1.15, length=0.8, bulk=1.6, chest=1.15, neck=0.28, head=2.0, tail=0.95, tail_droop=60.0, fur=0.008, fur_cell=0.025,
+                        ruff=5.0, face_fur=0.25),
                  coat=((0.48, 0.32, 0.14), (0.12, 0.06, 0.03), (0.62, 0.5, 0.33), (0.18, 0.09, 0.04)), pattern="plain", eye=(0.75, 0.48, 0.08), mane=True),
     "tiger": dict(look="a tiger: vivid orange with bold black stripes, white belly, cheeks and eye spots",
                   q=dict(FELID, height=1.0, length=0.78, bulk=1.6, neck=0.26, head=1.55, tail=0.95, tail_droop=55.0, fur=0.01, fur_cell=0.025, ruff=1.6),
@@ -209,7 +209,7 @@ def _coat(Q, E):
             t = t + 0.3
         if E.get("mask"):
             mz = np.linalg.norm(V - A(Q.NOSE), axis=1) / Q.HS
-            t = np.maximum(t, sstep(1.3, 0.8, mz))
+            t = np.maximum(t, 0.85 * sstep(1.0, 0.55, mz))
         if E.get("muzzle_pale"):
             mz = np.linalg.norm(V - A(Q.NOSE), axis=1) / Q.HS
             t = np.minimum(t, 1 - 0.9 * sstep(1.0, 0.6, mz) + 0.0)

@@ -176,12 +176,16 @@ def helmet(B, arm, mat, name, style="cap", trim=None, off=0.016):
     brow = HC[2] + 0.015 * H
     if style == "cap":
         clips = [lambda P: brow - P[:, 2]]
+    elif style == "great":                                       # a closed helm with an eye slit
+        ez = B.hp(0, 0, B.EYE[2])[2]
+        slit = lambda P: np.minimum.reduce([0.012 * H - np.abs(P[:, 2] - ez), (HC[1] - 0.02 * H) - P[:, 1], 0.075 * H - np.abs(P[:, 0])])
+        clips = [lambda P: (B.neck_z() - 0.04) - P[:, 2], slit]
     else:
         low = B.neck_z() - (0.0 if style == "full" else 0.04)
         face = lambda P: np.minimum.reduce([(HC[1] - 0.02 * H) - P[:, 1], 0.062 * H - np.abs(P[:, 0]), P[:, 2] - (HC[2] - 0.1 * H), (brow + 0.005) - P[:, 2]])
         clips = [lambda P: low - P[:, 2], face]
     lo = HC + np.array([-0.17, -0.2, -0.2]) * H; hi = HC + np.array([0.17, 0.18, 0.2]) * H
-    f = Offset(sub if style != "hood_mail" else B.S.only(lambda b: b in ("head", "neck")), off * (1.6 if style == "hood_mail" else 1.0), clips)
+    f = Offset(sub if style not in ("hood_mail", "great") else B.S.only(lambda b: b in ("head", "neck")), off * (1.6 if style == "hood_mail" else 1.8 if style == "great" else 1.0), clips)
     V, Q = f.mesh(lo, hi, 0.0045 if B.fast else 0.0024, band=8)
     p.add((V, Q), mat, weights=B.weights(V, B.S.only(lambda b: b in ("head", "neck"))))
     if style == "cap":

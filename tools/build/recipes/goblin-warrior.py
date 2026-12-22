@@ -249,9 +249,13 @@ def upper(B, arm):
     p.object(arm, sharp=40)
 
 
-def build(fast):
-    B = Body("Gob", fast=fast, height=1.0, head=1.68, legs=0.8, arms=1.1, hands=1.3, feet=1.3, shoulders=0.9, hips=0.92,
-             waist=0.82, neck=0.8, bulk=0.95, jaw=1.12, chin=0.85, brow=1.5, nose=1.65, snub=0.0, lips=0.8, mouth=1.4,
+VARIANTS = {"warrior": dict(height=1.0, bulk=0.95), "minion": dict(height=0.94, bulk=0.85), "boss": dict(height=1.08, bulk=1.1)}
+
+
+def build(fast, variant="warrior"):
+    V_ = VARIANTS[variant]
+    B = Body("Gob", fast=fast, height=V_["height"], head=1.68, legs=0.8, arms=1.1, hands=1.3, feet=1.3, shoulders=0.9, hips=0.92,
+             waist=0.82, neck=0.8, bulk=V_["bulk"], jaw=1.12, chin=0.85, brow=1.5, nose=1.65, snub=0.0, lips=0.8, mouth=1.4,
              cheek=1.35, ears="round", ear=0.5, eyes=1.32, lid=17.0, lid_low=20.0)
     hp, H = B.hp, B.head
     B.S.add(sphere(hp(0, -0.126, -0.04), 0.024 * H), 0.012, "head", 0.1)                       # bulb of the nose
@@ -264,5 +268,10 @@ def build(fast):
     head_bits(B, arm); claws(B, arm)
     trousers = lower(B, arm)
     belt_and_skirt(B, arm, trousers)
-    upper(B, arm)
+    if variant != "minion":                                       # a minion goes without the harness, pauldrons and bracers
+        upper(B, arm)
+    if variant == "boss":                                         # a boss adds an iron breastplate and a cloak
+        import outfit as O
+        O.breastplate(B, arm, M["iron"], "Gob_Breastplate", off=0.04)
+        O.cloak(B, arm, M["red"], "Gob_Cloak", z1=B.KNEE[2])
     return arm
