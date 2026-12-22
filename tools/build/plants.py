@@ -12,8 +12,9 @@ from kit import A, Shape, Part, sphere, ellipsoid, cone, chain, rbox, unit
 PLANTS = {
     "awakened-tree": dict(look="an awakened tree: a 6 m gnarled oak with a thick furrowed trunk, root feet, two great branch arms and a "
                                 "leafy crown, a face of knots and hollows in the bark", kind="tree", h=6.0),
-    "awakened-shrub": dict(look="an awakened shrub: a 1 m tangle of woody stems and small green leaves that shuffles on its roots, "
-                                 "two twiggy arms", kind="shrub", h=1.0),
+    "awakened-shrub": dict(look="an awakened shrub: a knee-to-waist-high bush, a gnarled woody core with a knot-hole face and glowing "
+                                 "eyes, short roots for feet, two twiggy arms and stems fanning up, clumps of small green leaves on "
+                                 "the twig tips", kind="shrub", h=1.0),
     "shrieker-fungus": dict(look="a shrieker: a 1.5 m mushroom with a pale ridged stalk and a broad purple-brown cap", kind="mushroom", h=1.5,
                             cap=(0.2, 0.08, 0.15)),
     "violet-fungus": dict(look="a violet fungus: a 1.5 m purple mushroom with a mottled cap and four whip-like rotting tendrils",
@@ -37,8 +38,8 @@ class Plant:
         self.S = Shape(); self.parts = []; self.EYES = []
         self.h = h = E["h"]; k = E["kind"]
         self.stalk = []; self.limbs = []
-        if k in ("tree", "shrub"):
-            r0 = (0.18 if k == "tree" else 0.06) * h
+        if k == "tree":
+            r0 = 0.18 * h
             pts = np.array([[0, 0, 0.0], [0.02 * h, 0, 0.3 * h], [-0.02 * h, 0.02 * h, 0.55 * h], [0, 0, 0.75 * h], [0, 0, 0.9 * h]])
             self.stalk = pts
             self._chain_shape(pts, [r0, r0 * 0.8, r0 * 0.65, r0 * 0.45, r0 * 0.3], "spine")
@@ -57,6 +58,41 @@ class Plant:
                     self.EYES.append((fc + np.array([sg * 0.06 * h, 0.0, 0.03 * h]), np.array([0, -1.0, 0]), 0.018 * h))
                 self.S.cut(ellipsoid(fc - np.array([0, 0.01 * h, 0.07 * h]), (0.06 * h, 0.03 * h, 0.02 * h)), 0.01 * h)
             self.leaves = [pts[-1] + np.array([0, 0, 0.05 * h])] + [l[0][-1] for l in self.limbs]
+        elif k == "shrub":                                         # a knee-high bush: a woody core with a face, twig arms, stems
+            rng = np.random.default_rng(7)
+            pts = np.array([[0, 0, 0.0], [0, 0.0, 0.15 * h], [0, 0.01 * h, 0.32 * h], [0, 0.0, 0.48 * h], [0, 0, 0.6 * h]])
+            self.stalk = pts
+            self._chain_shape(pts, [0.1 * h, 0.09 * h, 0.08 * h, 0.06 * h, 0.04 * h], "spine")
+            self.S.add(ellipsoid((0, 0.01 * h, 0.38 * h), (0.15 * h, 0.13 * h, 0.17 * h)), 0.06 * h, "spine_02", 0.15 * h)   # the tangle of stems
+            for j in range(9):                                     # woody ridges twisting up the core
+                a = 2 * math.pi * j / 9 + rng.uniform(-0.2, 0.2)
+                d = np.array([math.cos(a), math.sin(a), 0])
+                st = [d * 0.06 * h + np.array([0, 0, 0.12 * h]), d * 0.15 * h + np.array([0, 0, 0.3 * h]) + np.array([-d[1], d[0], 0]) * 0.04 * h,
+                      d * 0.13 * h + np.array([0, 0, 0.5 * h])]
+                self.S.add(chain(np.array(st), [0.022 * h, 0.026 * h, 0.016 * h]), 0.02 * h, "spine_02", 0.05 * h)
+            for j, a in enumerate(np.linspace(0, 2 * math.pi, 5, endpoint=False) + 0.3):   # short roots as feet
+                d = np.array([math.cos(a), math.sin(a), 0])
+                root = [np.array([0, 0, 0.1 * h]) + d * 0.06 * h, d * 0.16 * h + np.array([0, 0, 0.03 * h]), d * 0.24 * h + np.array([0, 0, 0.008 * h])]
+                self.S.add(chain(np.array(root), [0.04 * h, 0.025 * h, 0.008 * h]), 0.03 * h, "spine_00", 0.05 * h)
+            fc = np.array([0, -0.13 * h, 0.42 * h])                # the face in the front of the core
+            for sg in (1, -1):
+                e = fc + np.array([sg * 0.05 * h, 0.0, 0.04 * h])
+                self.S.cut(sphere(e, 0.03 * h), 0.008 * h)
+                self.EYES.append((e + np.array([0, 0.012 * h, 0]), np.array([0, -1.0, 0]), 0.016 * h))
+            self.S.cut(ellipsoid(fc + np.array([0, -0.01 * h, -0.05 * h]), (0.05 * h, 0.04 * h, 0.018 * h)), 0.008 * h)
+            self.FACE = fc
+            for sg in (1, -1):                                     # two twiggy arms
+                base = np.array([sg * 0.11 * h, 0.0, 0.42 * h])
+                arm = [base, base + np.array([sg * 0.18, -0.04, 0.06]) * h, base + np.array([sg * 0.3, -0.1, 0.0]) * h, base + np.array([sg * 0.36, -0.17, -0.1]) * h]
+                self.limbs.append((arm, [0.035 * h, 0.026 * h, 0.016 * h, 0.006 * h], 2))
+            for j, a in enumerate(np.radians([35, 90, 145, 215, 270, 325]) + 0.15):   # stems fanning up and out of the top
+                d = np.array([math.cos(a), math.sin(a), 0])
+                lean = 0.6 if math.sin(a) > -0.5 else 0.25          # the front stems stay low and clear of the face
+                base = d * 0.06 * h + np.array([0, 0, 0.52 * h])
+                arm = [base, base + (d * 0.1 * lean + np.array([0, 0, 0.1])) * h + d * 0.04 * h, base + (d * 0.2 * lean + np.array([0, 0, 0.18])) * h + d * 0.08 * h,
+                       base + (d * 0.26 * lean + np.array([0, 0, 0.24])) * h + d * 0.1 * h]
+                self.limbs.append((arm, [0.03 * h, 0.022 * h, 0.012 * h, 0.005 * h], 2))
+            self.leaves = []
         elif k == "mushroom":
             pts = np.array([[0, 0, 0.0], [0.02, 0, 0.25], [0.0, 0.02, 0.5], [-0.02, 0, 0.72]]) * h
             self.stalk = pts
@@ -135,7 +171,28 @@ class Plant:
             if k == "mushroom":                                     # the cap's colour from height (mush_mat reads `cap`)
                 at = {"cap": np.clip((V[:, 2] - (self.CAP[2] - 0.08 * h)) / (0.05 * h), 0, 1)}
             Part(f"{self.prefix}_Body").add((V, Q), mat, weights=w, attrs=at).object(arm)
-            if k in ("tree", "shrub"):
+            if k == "shrub":                                        # leaves in clumps on the stem and twig tips, touching the wood
+                p = Part(f"{self.prefix}_Leaves")
+                rng = np.random.default_rng(3)
+                for j, (armp, rr, segs) in enumerate(self.limbs):
+                    P = K.smooth_path(armp, 24)
+                    arm_ = j < 2
+                    for q in range(5 if arm_ else 12):
+                        t = rng.uniform(0.6 if arm_ else 0.25, 1.0)
+                        r = rng.uniform(0.045, 0.07) * h * (0.75 if arm_ else 1.0)
+                        pos = P[int(round(t * 23))] + unit(rng.normal(size=3)) * r * 0.45
+                        p.add(K.ball(pos, r, 10, squash=(1, 1, 0.75)), mats["leaves"], bone=f"branch_{j + 1}_{min(segs, int(t * segs) + 1)}")
+                top = self.stalk[-1]
+                for q in range(8):                                  # a cap of leaves over the top of the core
+                    off = unit(rng.normal(size=3) * np.array([1, 1, 0.4]) + np.array([0, 0.25, 0.3])) * 0.08 * h
+                    p.add(K.ball(top + off, rng.uniform(0.05, 0.07) * h, 10, squash=(1, 1, 0.75)), mats["leaves"], bone="spine_03")
+                for a in np.radians(np.linspace(-20, 200, 9)):            # and round the shoulders of the core, clear of the face
+                    d = np.array([math.cos(a), math.sin(a), 0.0])
+                    c = self.S.trace(np.array([0, 0.01 * h, 0.5 * h]), d, 0.5 * h)
+                    p.add(K.ball(c + d * 0.02 * h + np.array([0, 0, rng.uniform(-0.03, 0.03) * h]), rng.uniform(0.055, 0.075) * h, 10, squash=(1, 1, 0.8)),
+                          mats["leaves"], bone="spine_02")
+                p.object(arm)
+            elif k == "tree":
                 p = Part(f"{self.prefix}_Leaves")
                 rng = np.random.default_rng(3)
                 for c in self.leaves:
@@ -227,7 +284,8 @@ def make(mid):
         k = E["kind"]
         mats = {}
         if k in ("tree", "shrub"):
-            mats = {"bark": bark_mat(f"{pre}_Bark"), "leaves": K.cloth(f"{pre}_Leaves", (0.05, 0.13, 0.03)), "eye": K.glow(f"{pre}_Eye", (0.6, 0.8, 0.2), 2.0)}
+            mats = {"bark": bark_mat(f"{pre}_Bark", (0.12, 0.08, 0.05) if k == "tree" else (0.055, 0.038, 0.024)),
+                    "leaves": K.cloth(f"{pre}_Leaves", (0.05, 0.13, 0.03)), "eye": K.glow(f"{pre}_Eye", (0.6, 0.8, 0.2), 2.0)}
         elif k == "mushroom":
             mats = {"skin": mush_mat(f"{pre}_Flesh", (0.45, 0.42, 0.36), E["cap"])}
         elif k == "limb":

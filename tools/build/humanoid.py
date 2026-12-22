@@ -34,6 +34,18 @@ DEFAULTS = dict(
                                  # 2: a snake / fish tail instead of legs (nagas, merfolk): leg bones dropped, tail_01..N from the hips
     tail_len=2.4, tail_r=0.13, tail_segments=10, flukes=0.0,
     heads=(),                    # x offsets (reference m) of extra copies of the head and neck (an ettin: (-0.13, 0.13))
+    # species features (all off by default; see _features and build)
+    gaunt=0.0,                   # 0..1 emaciated: ribs and collarbones show, sunken belly, hollow cheeks and temples, deep-set eyes
+    hump=0.0,                    # 0..1 a hunched mass over the shoulder blades and up the nape (the bones stay put)
+    skull=0.0,                   # 0..1 a desiccated skull face: empty sockets, a nose hole, hollow cheeks, bared teeth
+    blank=0,                     # 1: a featureless face (no mouth line, lips, nostrils or eyelids)
+    eye_r=1.0,                   # eyeball size against its socket (0.4: glowing pinpoints deep in the sockets; no lids below 0.8)
+    claws=0.0,                   # length (reference m) of hooked claws on the fingertips
+    tusks=0.0,                   # size of a pair of lower tusks jutting up past the upper lip (an underbite)
+    tongue=0.0,                  # length (reference m) of a tongue lolling out of the mouth over the chin
+    lumpy=0.0,                   # amplitude (reference m) of a rough, hand-sculpted surface (clay)
+    rot=0,                       # how many rotted-through holes in the trunk show the ribs
+    patches=0.0,                 # cell size (reference m) of a stitched patchwork hide (attrs patch/seam, stitches as a part)
 )
 
 
@@ -71,7 +83,7 @@ class Body:
         self.FRAD = {k: np.array(v) * hs for k, v in {"index": (0.0092, 0.0086, 0.0080, 0.0066), "middle": (0.0094, 0.0088, 0.0082, 0.0068),
                      "ring": (0.0090, 0.0084, 0.0078, 0.0064), "pinky": (0.0082, 0.0076, 0.0070, 0.0058), "thumb": (0.0115, 0.0105, 0.0095, 0.0076)}.items()}
         self.S = Shape(); self.lipf = None
-        self._torso(); self._legs(); self._arms(); self._head(); self._snout()
+        self._torso(); self._legs(); self._arms(); self._head(); self._snout(); self._features()
         if self.heads:
             self._more_heads()
         if self.skeleton:
@@ -247,6 +259,62 @@ class Body:
             cn((0, -0.07, -0.02), (0, -0.12 - 0.08 * L, -0.06), 0.04, 0.012, 0.02)
             cn((0, -0.12 - 0.08 * L, -0.06), (0, -0.115 - 0.08 * L, -0.1), 0.012, 0.003, 0.01)                     # the hook
 
+    def _features(self):
+        """Species features grown into or cut from the field: gaunt, hump, skull, rot (the ribs, claws, tusks, tongue and
+        teeth they need are separate parts, made in build)."""
+        s, T, H, hp, b = self.S, self.T, self.head, self.hp, self.bulk
+        self.RIBS = []
+        g = self.gaunt
+        if g:
+            for sg in (1, -1):
+                s.cut(ellipsoid(hp(sg * 0.05, -0.05, -0.05), np.array((0.017, 0.022, 0.02)) * H * g), 0.012)          # hollow cheeks
+                s.cut(ellipsoid(hp(sg * 0.088, -0.035, 0.035), np.array((0.012, 0.022, 0.02)) * H * g), 0.01)         # sunken temples
+                s.cut(sphere(hp(sg * self.EYE[0], self.EYE[1] - 0.003, self.EYE[2] + 0.002), self.EYE_R * (1.0 + 0.3 * g) * H), 0.008)
+                a = s.trace(np.array([sg * 0.03, 0.0, T + 0.548]), (0, -1.0, 0.15), 0.4)                             # collarbones
+                c = s.trace(np.array([sg * 0.15 * self.shoulders, 0.0, T + 0.53]), (0, -1.0, 0.3), 0.4)
+                s.add(cone(a + (0, 0.004, 0), c + (0, 0.006, 0), 0.008, 0.007), 0.006, "chest", 0.05)
+            grooves = []                                                                    # the spaces between the ribs
+            tr = s.only(lambda b_: (b_ or "").split(".")[0] in ("hips", "spine", "chest"))
+            for i in range(6):
+                z0 = T + 0.47 - 0.046 * i
+                for sg in (1, -1):
+                    pts = []
+                    for ph in np.radians(np.linspace(8, 72, 9)):
+                        z = z0 - 0.06 * (ph / math.radians(72))
+                        pts.append(tr.trace(np.array([0, 0.01, z]), (sg * math.cos(ph), -math.sin(ph), 0.0), 0.5))
+                    grooves.append(np.array(pts))
+            yf = s.trace(np.array([0, 0.0, T + 0.16]), (0, -1.0, 0), 0.5)[1]
+            for P in grooves:
+                s.cut(chain(P, [0.0065 * g] * len(P)), 0.004)
+            ry = 0.04 * g
+            s.cut(ellipsoid((0, yf - ry + 0.018 * g, T + 0.16), (0.1 * math.sqrt(b), ry, 0.065)), 0.03)               # sunken belly
+        if self.hump:
+            h = self.hump; sh = self.shoulders
+            s.add(ellipsoid((0, 0.06 + 0.02 * b, T + 0.5), (0.14 * sh * math.sqrt(b), 0.05 * b + 0.035 * h, 0.13)), 0.06, "chest", 0.1)
+            s.add(ellipsoid((0, 0.095 + 0.01 * h, T + 0.59), (0.09 * sh, 0.045 + 0.015 * h, 0.07)), 0.05, "chest", 0.08)   # the nape rising behind the neck
+        k = self.skull
+        if k:
+            for sg in (1, -1):
+                s.cut(sphere(hp(sg * self.EYE[0], self.EYE[1] + 0.004, self.EYE[2]), self.EYE_R * (1.2 + 0.55 * k) * H), 0.006)   # empty sockets
+                s.cut(ellipsoid(hp(sg * 0.045, -0.062, -0.054), np.array((0.017, 0.02, 0.02)) * H * k), 0.01)            # cheeks under the cheekbones
+                s.cut(ellipsoid(hp(sg * 0.086, -0.03, 0.03), np.array((0.012, 0.02, 0.022)) * H * k), 0.01)              # temples
+            s.cut(ellipsoid(hp(0, -0.112, -0.028), np.array((0.012, 0.03, 0.017)) * H * k), 0.004)                       # the nose rotted to a hole
+        if self.tongue or self.skull:                                                       # a slack, open mouth
+            s.cut(ellipsoid(hp(0, -0.094, -0.069), np.array((0.02 * self.mouth, 0.02, 0.0075)) * H), 0.004)
+        trunk = s.only(lambda b_: (b_ or "").split(".")[0] in ("hips", "spine", "chest")) if self.rot else None   # rays must not reach the arms
+        for i in range(int(self.rot)):                                                      # rotted holes with the ribs inside
+            th, z, bone = ((315, T + 0.36, "chest"), (215, T + 0.24, "chest"), (55, T + 0.42, "chest"), (150, T + 0.3, "chest"))[i % 4]
+            d = np.array([math.cos(math.radians(th)), math.sin(math.radians(th)), 0.0])
+            for dz in (-0.04, 0.0, 0.04):                                                    # ribs just under the old surface
+                pts = []
+                for t in np.radians(np.linspace(th - 32, th + 32, 11)):
+                    dd = np.array([math.cos(t), math.sin(t), 0.0])
+                    pts.append(trunk.trace(np.array([0, 0.012, z + dz]), dd, 0.5) - dd * 0.016 + np.array([0, 0, -0.012 * (t - math.radians(th))]))
+                self.RIBS.append((np.array(pts), bone))
+            p = trunk.trace(np.array([0, 0.012, z]), d, 0.5)
+            R = K.frame(np.zeros(3), d, (0, 0, 1.0))[:3, :3]
+            s.cut(ellipsoid(p + d * 0.01, (0.075, 0.06, 0.045), R), 0.012)
+
     def _bones_only(self):
         """Strip the flesh: keep the head (hollowed into a skull) and the hands, and build the rest from bones."""
         s, T, H = self.S, self.T, self.head
@@ -405,7 +473,8 @@ class Body:
         mw = self.mouth
         up = ellipsoid(hp(0, -0.097, -0.0625), np.array((0.024 * mw, 0.011, 0.0068 * lp)) * H)
         lo = ellipsoid(hp(0, -0.095, -0.0755), np.array((0.021 * mw, 0.011, 0.0078 * lp)) * H)
-        s.add(up, 0.007, "head", 0.1); s.add(lo, 0.007, "head", 0.1)
+        if not self.blank:
+            s.add(up, 0.007, "head", 0.1); s.add(lo, 0.007, "head", 0.1)
         self.lipf = lambda P: np.minimum(up(P), lo(P))
         ER = np.array([[0.94, 0.34, 0.0], [-0.34, 0.94, 0.0], [0.0, 0.0, 1.0]])           # ears stand out a little at the back
         for sg in (1, -1):
@@ -426,7 +495,8 @@ class Body:
             o = hp(x, -0.03, -0.0692 - 0.0015 * t * t)
             mouth.append(s.trace(o, (0.25 * t, -1.0, 0.0), 0.2) + np.array([0, 0.0012, 0]))
         mouth = np.array(mouth)
-        for sg in (1, -1):
+        self.MOUTH = mouth
+        for sg in ((1, -1) if not self.blank else ()):
             s.cut(chain(mouth * (sg, 1, 1), list(0.0024 * H * np.linspace(1.0, 0.45, len(mouth)))), 0.0025)   # fading out at the corners
             nz = s.trace(hp(0, -0.09, -0.043), (sg * 0.36, -1.0, -0.42), 0.2)
             s.cut(sphere(nz, 0.0042 * H * ns), 0.002)                                      # nostril
@@ -515,23 +585,115 @@ class Body:
         return V, Q, self.weights(V, sub)
 
     # ------------------------------------------------------------ making it
+    def _skin_mesh(self, V, Q, attrs):
+        """Finishing touches on a skin mesh (body, hand or head): a sculpted roughness (lumpy) and the patchwork attrs."""
+        if self.lumpy:                                                     # broad thumb-pressed dents, none on the soles
+            a = self.lumpy * sstep(0.0, 0.06, V[:, 2])
+            n = K.vertex_normals(V, Q)
+            V = V + n * (a * (0.6 * K.lumps(V, 15.0, 21, 7) + 0.4 * K.lumps(V, 36.0, 22, 7)))[:, None]
+        if self.patches:
+            pid = self._patch_id(V)
+            e = np.concatenate([Q[:, [0, 1]], Q[:, [1, 2]], Q[:, [2, 3]], Q[:, [3, 0]]])
+            cut = pid[e[:, 0]] != pid[e[:, 1]]
+            seam = np.zeros(len(V)); seam[e[cut].ravel()] = 1.0
+            attrs = dict(attrs, patch=pid, seam=seam)
+            self._seams.append((V, K.vertex_normals(V, Q), e[cut]))
+        return V, attrs
+
+    def _patch_id(self, V):
+        c = self.patches
+        W = V + 0.3 * c * np.stack([K.lumps(V, 7.0 / c, s_, 3) for s_ in (31, 32, 33)], 1)        # wandering borders
+        C = np.floor(W / c).astype(np.int64)
+        h = (C[:, 0] * 73856093) ^ (C[:, 1] * 19349663) ^ (C[:, 2] * 83492791)
+        return (np.abs(h) % 3) / 2.0
+
+    def _extras(self, arm):
+        """The hard bits of the species features as parts: claws, tusks, teeth, a tongue, ribs in the rotted holes, stitches."""
+        pre, H, hp = self.prefix, self.head, self.hp
+        out = []
+        horn = None
+        if self.claws:
+            mat = K.flat(f"{pre}_Claw", (0.03, 0.025, 0.018), 0.35, coat=0.5)
+            p = Part(f"{pre}_Claws")
+            for S, sg in (("L", 1), ("R", -1)):
+                for fg, pts in self.FINGERS.items():
+                    a, b_ = self.arm_pt(pts[2], sg), self.arm_pt(pts[3], sg)
+                    d = unit(b_ - a); dn = unit(self.arm_R(sg) @ np.array([0, 0, -1.0]))
+                    L = self.claws * self.hands * (0.7 if fg == "thumb" else 1.0)
+                    r0 = self.FRAD[fg][3] * 0.85
+                    path = K.smooth_path([b_ - d * r0, b_ + d * L * 0.5 + dn * L * 0.08, b_ + d * L * 0.85 + dn * L * 0.4], 8)
+                    p.add(K.tube(path, np.linspace(r0, r0 * 0.08, 8), 8), mat, bone=f"{fg}.03.{S}")
+            out.append(p.object(arm, sharp=45))
+        if self.tusks or self.skull:
+            horn = K.flat(f"{pre}_Tusk", (0.5, 0.45, 0.33), 0.45, coat=0.3)
+        if self.tusks:
+            p = Part(f"{pre}_Tusks")
+            t = self.tusks
+            for sg in (1, -1):
+                pts = [hp(sg * 0.027 * self.mouth, -0.075, -0.088), hp(sg * 0.031 * self.mouth, -0.1, -0.07),
+                       hp(sg * 0.037 * self.mouth, -0.108, -0.07 + 0.045 * t), hp(sg * 0.043 * self.mouth, -0.1, -0.07 + 0.07 * t)]
+                p.add(K.tube(K.smooth_path(pts, 12), np.linspace(0.011, 0.0015, 12) * H * (0.7 + 0.3 * t), 10), horn, bone="head")
+            out.append(p.object(arm, sharp=45))
+        if self.skull:                                                     # the lips shrunk back off the teeth
+            p = Part(f"{pre}_Teeth")
+            M = self.MOUTH
+            for sg in (1, -1):
+                for q in M[:-1]:
+                    for dz in (0.0042, -0.0042):
+                        p.add(K.ball(q * np.array([sg, 1, 1]) + np.array([0, -0.0015, dz * H]), 0.0042 * H, 8, squash=(0.75, 0.8, 1.3)), horn, bone="head")
+            out.append(p.object(arm))
+        if self.tongue:
+            mat = K.flat(f"{pre}_Tongue", (0.1, 0.018, 0.03), 0.3, coat=0.6)
+            L = self.tongue
+            pts = [hp(0, -0.075, -0.07), hp(0, -0.1, -0.074), hp(0.004, -0.114, -0.092), hp(0.008, -0.112, -0.115),
+                   hp(0.012, -0.104, -0.118) + np.array([0.0, -0.012, -L * 0.8])]
+            path = K.smooth_path(pts, 16)
+            p = Part(f"{pre}_Tongue").add(K.tube(path, np.linspace(0.02, 0.011, 16) * H, 10), mat, bone="head")
+            out.append(p.object(arm))
+        if self.RIBS:
+            mat = K.flat(f"{pre}_Bone", (0.42, 0.37, 0.27), 0.6)
+            p = Part(f"{pre}_Ribs")
+            for P, bone in self.RIBS:
+                p.add(K.tube(K.smooth_path(P, 20), 0.009, 8), mat, bone=bone)
+            out.append(p.object(arm))
+        if self.patches and self._seams:                                  # cross stitches over the seams between the patches
+            mat = K.flat(f"{pre}_Thread", (0.012, 0.01, 0.01), 0.7)
+            p = Part(f"{pre}_Stitches")
+            taken = set()
+            for V, Nn, E in self._seams:
+                for a, b_ in E:
+                    m = (V[a] + V[b_]) / 2
+                    key = tuple(np.floor(m / 0.028).astype(int))
+                    if key in taken:
+                        continue
+                    taken.add(key)
+                    t = unit(V[b_] - V[a]); n = unit(Nn[a] + Nn[b_])
+                    pts = np.array([m - t * 0.014 + n * 0.0005, m + n * 0.0025, m + t * 0.014 + n * 0.0005])
+                    TV, TF = K.tube(pts, 0.0022, 4)
+                    p.add((TV, TF), mat, weights=self.weights(TV))
+            out.append(p.object(arm))
+        return out
+
     def build(self, arm, skin, eye, mark=1.0, lipcol=True):
         """Makes the skin (body, head, hands) and the eyes. `mark`: how strongly body markings show (skin material)."""
         import time
         S_, pre, fast = self.S, self.prefix, self.fast; t0 = time.time()
+        self._seams = []
         zc = self.neck_z()
         gl, gr = self.hand_region(1), self.hand_region(-1)
         body = Offset(S_, 0.0, [lambda P: P[:, 2] - (zc + 0.004), lambda P: -gl(P), lambda P: -gr(P)])
         lo, hi = self.box()
         V, Q = body.mesh(lo, hi, 0.006 if fast else 0.003, band=8)
-        out = [Part(f"{pre}_Body").add((V, Q), skin, weights=self.weights(V), attrs={"mark": np.full(len(V), mark)}).object(arm)]
+        V, at = self._skin_mesh(V, Q, {"mark": np.full(len(V), mark)})
+        out = [Part(f"{pre}_Body").add((V, Q), skin, weights=self.weights(V), attrs=at).object(arm)]
         print("  body", len(V), "verts", round(time.time() - t0, 1), "s", flush=True)
         for S, sg, g in (("L", 1, gl), ("R", -1, gr)):
             hand = Offset(S_, 0.0, [lambda P, g=g: g(P) - 0.004])
             c = self.arm_pt((self.W + 0.08 * self.hands, 0, 0), sg); rad = 0.17 * self.hands
             V, Q = hand.mesh(c - rad, c + rad, 0.003 if fast else 0.0016, band=8)
             palm = sstep(0.2, 0.8, K.vertex_normals(V, Q) @ (self.arm_R(sg) @ np.array([0, 0, -1.0])))
-            out.append(Part(f"{pre}_Hand_{S}").add((V, Q), skin, weights=self.weights(V), attrs={"mark": mark * (1 - palm)}).object(arm))
+            V, at = self._skin_mesh(V, Q, {"mark": mark * (1 - palm)})
+            out.append(Part(f"{pre}_Hand_{S}").add((V, Q), skin, weights=self.weights(V), attrs=at).object(arm))
         print("  hands", round(time.time() - t0, 1), "s", flush=True)
         head = Offset(S_, 0.0, [lambda P: (zc - 0.004) - P[:, 2]])
         H = self.head
@@ -541,8 +703,10 @@ class Body:
         V, Q = head.mesh(lo, hi, 0.004 if fast else 0.002, band=8)
         lip = sstep(0.0022, 0.0, self.lipf(V.astype(K.F))) if lipcol else np.zeros(len(V))
         face = sstep(0.02, -0.03, (V[:, 1] - self.HC[1]) / H)
-        p = Part(f"{pre}_Head").add((V, Q), skin, weights=self.weights(V), attrs={"mark": mark * (1 - 0.8 * face), "lip": lip})
-        er = self.EYE_R * H
+        V, at = self._skin_mesh(V, Q, {"mark": mark * (1 - 0.8 * face), "lip": lip})
+        p = Part(f"{pre}_Head").add((V, Q), skin, weights=self.weights(V), attrs=at)
+        er = self.EYE_R * H * self.eye_r
+        lids = self.eye_r >= 0.8 and not self.blank and not self.skull
         for sg, dx in [(sg_, dx_) for dx_ in (self.heads or (0.0,)) for sg_ in (1, -1)]:
             ec = self.hp(sg * self.EYE[0], self.EYE[1], self.EYE[2]) + np.array([dx, 0, 0]); look = unit((sg * 0.07, -1.0, 0.0))
             Fm = K.frame(ec, look, (0, 0, 1))
@@ -551,6 +715,8 @@ class Body:
             EV[-2] = (0, 0, -er); EV[-1] = (0, 0, er)
             ang = np.arccos(np.clip(EV[:, 2] / er, -1, 1))
             p.add((K.xf(EV, Fm), EF), eye, bone="head", attrs={"eye": ang})
+            if not lids:
+                continue
             u, v = np.meshgrid(np.linspace(-1.2, 1.2, 16), np.linspace(0.0, 1.0, 8), indexing="ij")
             side = unit(np.cross((0, 0, 1.0), look)); Fl = np.eye(4)
             Fl[:3, 0] = side; Fl[:3, 1] = np.cross(look, side); Fl[:3, 2] = look; Fl[:3, 3] = ec
@@ -562,4 +728,5 @@ class Body:
                 p.add((LV, LF), skin, bone="head", attrs={"mark": np.zeros(len(LV)), "lip": np.zeros(len(LV))})
         out.append(p.object(arm))
         print("  head", round(time.time() - t0, 1), "s", flush=True)
+        out += self._extras(arm)
         return out
