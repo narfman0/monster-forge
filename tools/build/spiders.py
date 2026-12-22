@@ -69,7 +69,7 @@ def make(mid):
             bones = bones + TB
             S.box = (lambda box0, top: (lambda pad=None: (lambda lh: (np.minimum(lh[0], top - 0.6), np.maximum(lh[1], top + 0.1)))(box0())))(S.box, TI["top"])
             tone0 = tone
-            tone = lambda V, N: np.where(V[:, 2] > base[2] + 0.02, 0.0, tone0(V, N))    # the torso takes the pale (skin) end
+            tone = lambda V, N: np.where((V[:, 2] > base[2] + 0.02) & (V[:, 1] < S.WAIST[1]) & (S.leg_dist(V.astype(K.F)) > 0.11 * u), 0.0, tone0(V, N))   # the torso (not knees or abdomen) takes the pale (skin) end
         arm = K.armature(f"{pre}_Rig", bones)
         S.build(arm, skin, eye, fang, tone=tone)
         if TI:

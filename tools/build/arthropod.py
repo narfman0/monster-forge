@@ -165,10 +165,12 @@ class Arthropod:
             s.add(cone(c0, c1, 0.055 * u * self.fangs, 0.04 * u * self.fangs), 0.02 * u, "body", 0.06 * u)
             f0 = c1; f1 = c1 + np.array([-sg * 0.04, 0.03, -0.09]) * u * self.fangs
             self.FANG[side] = (f0, f1)
-            p0 = front + np.array([sg * 0.13, 0.04, -0.04]) * u
-            p1 = p0 + np.array([sg * 0.06, -0.12, 0.08]) * u * self.palps
-            p2 = p1 + np.array([sg * 0.02, -0.1, -0.06]) * u * self.palps
-            p3 = p2 + np.array([0, -0.06, -0.1]) * u * self.palps
+            # low and beside the chelicerae, under the front legs' coxae: a palp inside a coxa is one skin with the leg,
+            # which tears when the front legs rise to strike (palp surface within 1 cm of leg 1: 70% -> 6%)
+            p0 = front + np.array([sg * 0.08, -0.03, -0.11]) * u
+            p1 = p0 + np.array([sg * 0.02, -0.15, 0.0]) * u * self.palps
+            p2 = p1 + np.array([sg * 0.01, -0.1, -0.05]) * u * self.palps
+            p3 = p2 + np.array([0, -0.05, -0.1]) * u * self.palps
             self.PALP[side] = [p0, p1, p2, p3]
             r = 0.04 * u * self.palps
             s.add(cone(p0, p1, r, r * 0.9), 0.01 * u, f"palp_{side}_1", r)
