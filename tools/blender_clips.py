@@ -1392,7 +1392,7 @@ def build(clip: Clip) -> dict:
     if gaps and clip.ground != "hover":
         rep["planted_foot_gap"] = round(max(gaps), 4)  # highest a standing foot's lowest vertex floats
         rep["ik_reach_gap"] = round(max(reach[f][i] for f in range(clip.frames + 1) for i in planted(clip, f)), 4)
-    if tail and clip.ground == "rest":  # where the tail ends up against the lying body
+    if tail and clip.ground == "rest" and is_tail.any():  # where the tail ends up against the lying body (a stub tail may own no vertex)
         last = pos[-1]
         rep["tail_z_last"] = [round(float(last[is_tail, 2].min()), 3), round(float(last[is_tail, 2].max()), 3)]
         rep["body_top_last"] = round(float(last[~is_tail, 2].max()), 3)
