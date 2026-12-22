@@ -756,3 +756,154 @@ def pincers(B, arm, mat, name, size=1.0):
             p.add(K.tube(K.smooth_path(pts, 18), np.linspace(r0, 0.006, 18) * size * np.array([1] * 18), 12), mat, bone=f"hand.{S}")
         p.add(K.ball(w0, 0.075 * size, 14), mat, bone=f"hand.{S}")
     return p.object(arm, sharp=50)
+
+
+# ------------------------------------------------------------------ undead and spirit garments
+def tatters(B, arm, mat, name, z0=None, z1=None, strips=18, split=0.45, tip=0.3, ragged=0.12, off=0.03, flare=0.1,
+            loose=0.84, ripple=0.012, folds=18, arc=None, thick=0.004, lift=0.006, seed=13, swirl=0.0, wave=0.0):
+    """Cloth hanging in ragged tongues: a skirt grid from z0 down to z1 cut into `strips` strips that meet edge to edge
+    above `split` (fraction of the way down) and narrow below it into rounded, uneven ends `tip` of their width (a
+    tattered robe hem, or the smoking lower edge of a shadow), each strip up to `ragged` m shorter than z1. Every other
+    strip sits `lift` further out so neighbours overlap instead of z-fighting. Hips-dominant skirt weights (the walk
+    shears the cloth instead of tearing it). arc=(a0, a1) degrees keeps only those strips (0 = left, 90 = back, 270 = front).
+    Smoke: `swirl` degrees twists the strips round the body toward their ends, `wave` m sways each one sideways."""
+    z0 = B.T + 0.08 if z0 is None else z0
+    z1 = B.ANK[2] + 0.08 if z1 is None else z1
+    m = 5                                                        # columns per strip; neighbours share their edge column
+    na = strips * (m - 1)
+    G, D, a = B.skirt(z0, z1, off=off, flare=flare, ripple=ripple, folds=folds, loose=loose, na=na, nz=26)
+    deg = np.degrees(a) % 360
+    t = np.linspace(0, 1, G.shape[1])
+    rng = np.random.default_rng(seed)
+    p = Part(name)
+    for k in range(strips):
+        idx = (np.arange(m) + k * (m - 1)) % na
+        short, ts = rng.uniform(0, 1) ** 0.7 * ragged, split + rng.uniform(0, 0.3) * (1 - split)
+        ph = rng.uniform(0, 2 * np.pi)
+        if arc is not None and ((deg[idx[m // 2]] - arc[0]) % 360) > ((arc[1] - arc[0]) % 360):
+            continue
+        S = G[idx].copy()
+        zt, zb = S[:, :1, 2], S[:, -1:, 2]
+        S[..., 2] = zt + (S[..., 2] - zt) * (zt - zb - short) / np.maximum(1e-6, zt - zb)
+        u = np.clip((t - ts) / max(1e-3, 1 - ts), 0, 1)
+        wf = tip + (1 - tip) * np.sqrt(np.clip(1 - u ** 2, 0, 1))  # a rounded tongue, not a spike
+        c = S[m // 2]
+        S = c[None] + (S - c[None]) * wf[None, :, None]
+        S = S + (D[idx] * lift * (k % 2))[:, None, :]
+        if wave:
+            dc = D[idx[m // 2]]
+            S = S + np.array([-dc[1], dc[0], 0.0])[None, None, :] * (wave * t * np.sin(2 * np.pi * 1.3 * t + ph))[None, :, None]
+        if swirl:
+            th = np.radians(swirl) * t ** 1.5
+            x, y = S[..., 0], S[..., 1] - 0.012
+            S[..., 0], S[..., 1] = x * np.cos(th) - y * np.sin(th), x * np.sin(th) + y * np.cos(th) + 0.012
+        V, Fs = K.sheet(S, thick)
+        p.add((V, Fs), mat, weights=B.skirt_weights(V))
+    return p.object(arm, sharp=50)
+
+
+class _HeadBound(Shape):
+    """A head/neck/chest Shape clamped from below by a cheap distance bound (a sphere round the head, a capsule round the
+    neck, a plane over the chest). Very flat ellipsoids (thin lips, lips=0.2) underestimate their distance far from the
+    face, so an Offset of the head grows a slab out to the mesh box at mouth height; the bound cuts it back."""
+
+    def __init__(self, B, base):
+        self.base, self.ops = base, base.ops
+        self.hc, self.hr = B.hp(0, -0.015, -0.01), 0.15 * B.head
+        self.n0, self.n1, self.zc = B.N0 - np.array([0, 0, 0.05]), B.N1, B.J[2] + 0.06
+
+    def __call__(self, P):
+        d = self.base(P)
+        sph = np.linalg.norm(P - self.hc, axis=1) - self.hr
+        ab = self.n1 - self.n0
+        t = np.clip((P - self.n0) @ ab / (ab @ ab), 0, 1)
+        cap = np.linalg.norm(P - (self.n0 + t[:, None] * ab), axis=1) - 0.1
+        return np.maximum(d, np.minimum.reduce([sph, cap, P[:, 2] - self.zc]).astype(d.dtype))
+
+
+def cowl(B, arm, mat, name, off=0.04, peak=0.07, depth=0.015, face=(0.09, 0.1), face_z=-0.035, crown_mat=None, gem=None,
+         points=7, crown_h=0.13, crown_z=0.075, bottom=0.03):
+    """A deep hood pulled up round the head: its front edge brought `depth` forward round the face, a peak `peak` up and
+    back, down to `bottom` m above the shoulder joints (tucked under a mantle, whose offset is larger). The oval opening
+    (`face` = half width, half height in head units, centred `face_z` head units below the skull's middle) frames the
+    face from chin to brow; keep it shallow, or the hood's sides hide the face in a three-quarter view. `crown_mat`: a
+    tall spiked crown worn over the hood above the opening (`points` spikes, tallest at the front, `crown_h` head units;
+    `gem` at the front), so the silhouette keeps the crown at full-body distance."""
+    H, HC, J = B.head, B.HC, B.J
+    sub = _HeadBound(B, B.S.only(lambda b: b in ("head", "neck") or part(b) == "chest"))
+    zc, fw, fh = HC[2] + face_z * H, face[0] * H, face[1] * H
+    hole = lambda P: np.minimum(HC[1] - P[:, 1], (1.0 - np.sqrt((P[:, 0] / fw) ** 2 + ((P[:, 2] - zc) / fh) ** 2)) * 0.08 * H)
+    clips = [lambda P: (J[2] + bottom) - P[:, 2], hole, lambda P: np.abs(P[:, 0]) - 0.2 * B.shoulders]
+
+    def deform(P):
+        P = np.array(P, float)
+        up = sstep(HC[2] + 0.04 * H, B.top + 0.03, P[:, 2]) * sstep(HC[1] - 0.05, HC[1] + 0.1, P[:, 1])
+        P = P + np.array([0, 1.0, 0.7])[None, :] * (peak * up)[:, None]
+        fwd = sstep(HC[1] + 0.02 * H, HC[1] - 0.09 * H, P[:, 1]) * sstep(J[2] + 0.02, HC[2] - 0.08 * H, P[:, 2])
+        P[:, 1] -= depth * fwd
+        return P
+    lo = np.array([-0.32, HC[1] - 0.22 * H, J[2] - 0.05]); hi = np.array([0.32, HC[1] + 0.24 * H, B.top + 0.1])
+    V, Q = Offset(sub, off, clips).mesh(lo, hi, _h(B), band=8)
+    V = _folds(deform(V), Q, 0.003)
+    p = Part(name).add((V, Q), mat, weights=B.weights(V, B.S.only(lambda b: b in ("head", "neck", "chest"))))
+    if crown_mat is not None:
+        hf = Offset(_HeadBound(B, B.S.only(lambda b: b == "head")), off + 0.007)
+        c0 = np.array([HC[0], HC[1] + 0.01 * H, HC[2] + crown_z * H])
+        P, N = ring(hf, c0, 72); P2, N2 = ring(hf, c0 + np.array([0, 0, 0.016 * H]), 72)
+        P, P2 = deform(P), deform(P2)
+        for R in (P, P2):
+            p.add(K.tube(np.concatenate([R, R[:1]]), 0.0065 * H, 8, caps=False), crown_mat, bone="head")
+        front = int(np.argmin(P[:, 1]))
+        for k in range(points):
+            i = (front + int(round(k * len(P) / points))) % len(P)
+            h = crown_h * H * (0.6 + 0.4 * np.cos(2 * np.pi * k / points))
+            out = N2[i] * np.array([1.0, 1.0, 0.0]) * 0.25 * h            # flaring outward as they rise
+            pts = np.array([P[i] - (0, 0, 0.004 * H), P2[i] + (0, 0, h * 0.35) + out * 0.4, P2[i] + (0, 0, h) + out])
+            p.add(K.tube(pts, np.array([0.013, 0.008, 0.0012]) * H, 8), crown_mat, bone="head")
+        if gem is not None:
+            q = (P[front] + P2[front]) / 2 + N[front] * 0.006 * H
+            p.add(K.ball(q, 0.012 * H, 12), gem, bone="head")
+    return p.object(arm, sharp=50)
+
+
+def spiked_mantle(B, arm, mat, name, off=0.05, drop=0.15, scallops=8, collar=0.22, flare=0.14, spikes=None, n_spikes=3,
+                  spike=0.13, teeth=5):
+    """A stiff shoulder mantle and a tall standing collar: a short cape shell over the shoulders, chest and back down to
+    `drop` m below the shoulder joints and over the shoulder caps, its lower edge cut into `scallops` points per half
+    turn; a collar rising `collar` m from the neck behind and beside the head, flaring `flare` m outward to a jagged top
+    of `teeth` points per side (open at the front); `n_spikes` spikes (material `spikes`) standing up and out from each
+    shoulder. The collar is rigid to the chest, the shell follows the shoulders."""
+    J = B.J
+    p = Part(name)
+    keep = lambda b: part(b) in ("chest", "spine", "shoulder", "upper_arm", "neck")
+    zl = J[2] - drop
+    lower = lambda P: (zl + 0.045 * np.abs(np.sin(np.arctan2(P[:, 1] - 0.01, P[:, 0]) * scallops))) - P[:, 2]
+    clips = [lower, lambda P: P[:, 2] - (B.neck_z() - 0.01)] + _sleeve_clips(B, B.UP * 0.42)
+    V, Q, w = B.wear(off, keep, clips, lo=(-0.45, -0.3, zl - 0.06), hi=(0.45, 0.3, B.neck_z() + 0.04), h=_h(B))
+    V = _loosen(B, V, Q, its=15 if B.fast else 40)
+    p.add((_folds(V, Q, 0.002), Q), mat, weights=w)
+    if collar:                                                   # a fan standing round the back of the head, open in front
+        na, nz = 48, 10
+        ang = np.radians(np.linspace(4, 176, na))                # from the left side round the back to the right side
+        s_ = (ang - ang[0]) / (ang[-1] - ang[0])
+        tz = collar * (0.6 + 0.4 * np.sin(np.pi * s_)) + 0.05 * (1 - np.abs(np.sin(2 * np.pi * teeth * s_))) ** 2   # points on top
+        zb = J[2] - 0.02
+        G = np.zeros((na, nz, 3))
+        for j, tt in enumerate(np.linspace(1, 0, nz)):          # top row first: normals outward like the skirts
+            f = flare * tt ** 1.3
+            G[:, j, 0] = (0.17 * B.shoulders + f) * np.cos(ang)
+            G[:, j, 1] = 0.02 + (0.12 * np.sqrt(B.bulk) + f) * np.sin(ang) + 0.03 * tt ** 1.5
+            G[:, j, 2] = zb + tz * tt
+        V2, F2 = K.sheet(G, 0.008)
+        p.add((V2, F2), mat, bone="chest")
+    if spikes is not None:
+        shell = Offset(B.S.only(lambda b: part(b) in ("chest", "shoulder", "upper_arm")), off, [lambda P: P[:, 2] - B.neck_z()])
+        for sg, S in ((1, "L"), (-1, "R")):
+            for k in range(n_spikes):
+                x = J[0] * (1.08 + 0.35 * k / max(1, n_spikes - 1))   # along the shoulder cap, clear of a hood's cowl
+                b0 = shell.trace(np.array([sg * x, 0.02, J[2] - 0.05]), (0, 0, 1.0), 0.4)   # the shell's top
+                d = unit((sg * (0.35 + 0.25 * k / max(1, n_spikes - 1)), 0.12, 1.0))
+                L = spike * (1.0 - 0.25 * k / max(1, n_spikes - 1))
+                pts = np.array([b0 - d * 0.01, b0 + d * L * 0.5, b0 + d * L])
+                p.add(K.tube(pts, np.array([0.016, 0.009, 0.0012]), 8), spikes, bone=f"shoulder.{S}")
+    return p.object(arm, sharp=45)

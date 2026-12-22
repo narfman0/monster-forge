@@ -467,17 +467,20 @@ FOLK = {
 }
 
 FOLK.update({
-    "lich": dict(look="a lich: a desiccated undead archmage, skin like grey parchment over the skull, burning blue pinpoint eyes, "
-                      "a tall tarnished gold crown, layered black and deep purple robes with gold trim, a high collar",
+    "lich": dict(look="a lich: a desiccated undead archmage, a grey parchment skull with burning blue pinpoint eyes deep in a hood "
+                      "pulled up round it, a tall tarnished gold crown worn over the hood, a stiff spiked shoulder mantle and a high "
+                      "standing collar behind the head, layered black and deep purple robes torn into ragged hanging strips, gaunt "
+                      "bony clawed hands",
                  body=dict(height=1.8, bulk=0.62, waist=0.62, neck=0.72, cheek=0.4, brow=1.4, nose=0.6, snub=0.8, jaw=1.1, lips=0.2, skull=1.5, gaunt=1.0,
-                           hollows=1, eye_r=0.5, claws=0.024, hands=1.1, finger_len=1.15, finger_r=0.66),
+                           hollows=1, eye_r=0.5, claws=0.03, hands=1.15, finger_len=1.3, finger_r=0.52),
                  skin=(0.17, 0.16, 0.13), eye=(0.35, 0.7, 1.0), eye_glow=24.0, hair=None, beard=None, wrinkles=1.0, blotch=1.0,
                  mats={"robe": ("cloth", (0.01, 0.009, 0.012)), "over": ("cloth", (0.014, 0.004, 0.02)), "gold": ("metal", (0.55, 0.42, 0.15)),
-                       "leather": ("leather", (0.03, 0.02, 0.015)), "gem": ("glow", (0.2, 0.5, 1.0), 6.0)},
+                       "leather": ("leather", (0.03, 0.02, 0.015)), "gem": ("glow", (0.2, 0.5, 1.0), 6.0), "iron": ("metal", (0.06, 0.055, 0.06))},
                  wear=[("boots", "leather", dict(top="shin")), ("shirt", "robe", dict(sleeves="long", hem=None)),
                        ("skirt", "robe", dict(z1="ankle", loose=0.82, hem_ragged=0.1)), ("shirt", "over", dict(sleeves="long", off=0.028, hem=None, neck=0.05)),
-                       ("skirt", "over", dict(z1="ankle", loose=0.9, flare=0.12, arc=(-60, 240), off=0.04, hem_ragged=0.16, trim="gold")),
-                       ("belt", "gold", dict(width=0.04)), ("circlet", "gold", dict(gem="gem", points=9, crown=2.4))]),
+                       ("tatters", "over", dict(z1="ankle", strips=20, loose=0.9, flare=0.13, arc=(-70, 250), off=0.04, ragged=0.22, tip=0.18, split=0.35)),
+                       ("belt", "gold", dict(width=0.04)), ("spiked_mantle", "over", dict(spikes="iron", drop=0.17, collar=0.24, spike=0.16)),
+                       ("cowl", "robe", dict(crown_mat="gold", gem="gem"))]),
     "troll": dict(look="a 2.7 m troll: gangly and hunched, rubbery mottled moss-green skin, a long drooping nose, tiny black eyes, "
                        "a wild mane of dark green-black hair, long clawed arms reaching to the knees, a torn hide loincloth",
                   body=dict(height=2.7, bulk=1.05, waist=0.82, shoulders=1.15, arms=1.5, hands=1.6, feet=1.4, legs=1.12, neck=1.1, jaw=1.35, belly=0.15,
@@ -853,11 +856,14 @@ FOLK.update({
                        "face, pale cold eyes", 1.8, (0.12, 0.14, 0.17), 0.4, (0.06, 0.07, 0.09), (0.7, 0.85, 1.0),
                        bulk=0.7, cheek=0.4, nose=0.4, snub=1.0),
     "wraith": _spirit("a wraith: a tall figure of shadow in a hooded black shroud, no face but two burning red eyes, long clawed "
-                      "hands, the shroud trailing into tatters", 2.0, (0.02, 0.02, 0.025), 0.05, (0.015, 0.015, 0.018), (1.0, 0.1, 0.05),
-                      eye_glow=8.0, hood=True, bulk=0.75, hands=1.3, arms=1.1),
-    "shadow": _spirit("a shadow: a featureless, inky black humanoid silhouette with faint pale eye glints, edges smoking",
-                      1.75, (0.005, 0.005, 0.006), 0.0, (0.005, 0.005, 0.006), (0.6, 0.65, 0.7), eye_glow=2.0, bulk=0.75,
-                      nose=0.4, lips=0.2, ear=0.4, wear_extra=()),
+                      "hands, the shroud trailing into tatters", 2.0, (0.008, 0.008, 0.01), 4.0, (0.007, 0.007, 0.009), (1.0, 0.1, 0.05),
+                      eye_glow=8.0, hood=True, skin_kind="smoke", bulk=0.75, hands=1.3, arms=1.1, blank=1, noseless=1, eye_r=0.6),
+    "shadow": dict(look="a shadow: a featureless, inky black humanoid silhouette with faint pale eye glints, edges smoking",
+                   body=dict(height=1.75, bulk=0.75, cheek=0.7, legless=1, ear=0.4, blank=1, noseless=1, eye_r=0.55),
+                   skin=(0.008, 0.008, 0.009), skin_mat=("smoke", (0.008, 0.008, 0.009), 4.0), eye=(0.6, 0.65, 0.7), eye_glow=2.5,
+                   hair=None, beard=None, mats={"smoke": ("smoke", (0.007, 0.007, 0.008), 4.0)},
+                   wear=[("tatters", "smoke", dict(z0=1.22, z1=0.16, strips=12, loose=0.42, flare=0.07, ripple=0.016, ragged=0.25, tip=0.36,
+                                                   split=0.35, off=0.015, swirl=35.0, wave=0.03, thick=0.012, lift=0.01, seed=5))]),
     "invisible-stalker": _spirit("an invisible stalker made visible: a 2.4 m vague humanoid shape of swirling grey-white wind, no face, "
                                  "the lower body a tapering whirl", 2.4, (0.55, 0.6, 0.65), 0.3, None, (0.8, 0.85, 0.9),
                                  eye_glow=1.0, bulk=0.9, nose=0.3, lips=0.2, eyes=0.5),
@@ -959,6 +965,21 @@ FOLK.update({
 FOLK["glabrezu"]["extra_arms"] = ((-0.16, -0.02),)
 FOLK["glabrezu"]["mats"]["chitin"] = ("horn", (0.08, 0.025, 0.015), (0.35, 0.2, 0.12))
 FOLK["glabrezu"]["wear"].append(("pincers", "chitin", dict(size=1.5)))
+
+
+def _smoke_column(B):
+    """Smoke spirits (shadow, wraith): Body._column's three trailing wisps and its thin tip hang out below the hem and in
+    the walk read as sticks; swap the whole column (its last four ops) for a short blunt one that ends inside the hem."""
+    if B.legless != 1:
+        return
+    from kit import chain
+    B.S.ops = B.S.ops[:-4]
+    tt = np.linspace(0, 1, 8)
+    pts = np.stack([0.03 * np.sin(tt * 4.0) * tt, 0.03 + 0.04 * np.cos(tt * 4.0) * tt, np.linspace(B.T + 0.05, 0.42, 8)], 1)
+    B.S.add(chain(pts, 0.17 * (1 - 0.5 * tt)), 0.05, "hips", 0.15)
+
+
+FOLK["shadow"]["body_fn"] = FOLK["wraith"]["body_fn"] = _smoke_column
 PEOPLE.update(FOLK)
 
 
@@ -983,6 +1004,12 @@ def _mat(name, spec):
     if kind == "spirit":                                           # pale, faintly self-lit ectoplasm, matte
         m = K.glow(name, col, spec[2] if len(spec) > 2 else 0.6, base=tuple(c * 0.6 for c in col))
         m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.65
+        return m
+    if kind == "smoke":                                            # inky, light-swallowing matte black: no gloss, faint soot drift
+        m, nt, b = K._new(name); N = K.Nodes(nt)
+        n = N.noise(N.rest(), spec[2] if len(spec) > 2 else 4.0, 4.0, 0.6)
+        N.link(N.ramp(n, [(0.3, tuple(c * 0.5 for c in col)), (0.75, tuple(c * 1.5 for c in col))]), b.inputs["Base Color"])
+        K._set(b, rough=1.0, spec=0.04, sheen=0.0, coat=0.0)
         return m
     if kind == "fire":                                             # dark ember crust with saturated flame flowing through it
         m, nt, b = K._new(name); N = K.Nodes(nt)
@@ -1217,6 +1244,8 @@ def make(mid):
     def build(fast):
         pre = "".join(w[0].upper() for w in mid.split("-"))[:3] + "_"
         B = Body(pre[:-1], fast=fast, **E["body"])
+        if E.get("body_fn"):                                      # an entry's own touch to the body before it is meshed
+            E["body_fn"](B)
         M = {k: _mat(pre + k, v) for k, v in E["mats"].items()}
         if E.get("skin_mat"):                                     # constructs: the body is stone, metal or clay
             skin = _mat(pre + "Skin", E["skin_mat"])
@@ -1246,7 +1275,7 @@ def make(mid):
             for k in ("z1", "top", "hem", "bottom"):
                 if k in kw:
                     kw[k] = _z(B, kw[k])
-            for k in ("trim", "buckle", "pouch", "straps", "sole", "lining", "membrane", "leaves", "gem", "stripe", "alt"):
+            for k in ("trim", "buckle", "pouch", "straps", "sole", "lining", "membrane", "leaves", "gem", "stripe", "alt", "crown_mat", "spikes"):
                 if k in kw and isinstance(kw[k], str):
                     kw[k] = M[kw[k]]
             (XTRA.get(fn) or getattr(O, fn))(B, arm, M[mat], f"{pre}{i:02d}_{fn}", **kw)
