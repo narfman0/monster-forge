@@ -13,7 +13,8 @@ from quadruped import Quad
 
 CANID = dict(legs="digitigrade", ear_shape="point")
 FELID = dict(head_style="feline", tail_r=0.7, tail_fur=1.0, waist=0.95, hips=1.05, depth=0.9, leg_r=1.3, paws=1.35, legs="digitigrade", ear_shape="round", muzzle=0.4, muzzle_w=1.15, cranium=1.12, ears=0.55, head=1.35, nose=0.5)
-URSID = dict(waist=1.0, hips=1.05, belly=0.3, legs="plantigrade", ear_shape="round", muzzle=0.75, muzzle_w=1.15, cranium=1.15, ears=0.42, tail=0.08, tail_r=1.3, head=1.25)
+URSID = dict(waist=1.0, hips=1.05, belly=0.3, legs="plantigrade", ear_shape="round", muzzle=0.62, muzzle_w=1.3, cranium=1.3, ears=0.42, tail=0.08,
+             tail_r=1.3, head=1.3, depth=1.3, leg_r=1.6, leg_fur=1.0, jowl=0.4, head_down=22.0)
 EQUID = dict(head_style="equine", waist=1.02, hips=1.1, belly=0.2, depth=0.72, tail_lift=-15.0, legs="unguligrade", ear_shape="point", muzzle=1.35, muzzle_w=0.85, cranium=0.9, ears=0.5, neck_up=58.0, head_down=48.0, toes=0)
 CERVID = dict(waist=0.95, hips=1.05, depth=0.7, legs="unguligrade", ear_shape="point", muzzle=1.2, muzzle_w=0.75, cranium=0.95, ears=0.62, neck_up=52.0, head_down=30.0, toes=0)
 SUID = dict(waist=1.05, hips=1.0, belly=0.4, legs="unguligrade", ear_shape="point", muzzle=1.0, muzzle_w=1.05, cranium=1.05, ears=0.5, neck=0.1, neck_up=10.0, head_down=25.0, toes=0)
@@ -56,8 +57,9 @@ BEASTS = {
                         coat=((0.36, 0.28, 0.16), (0.05, 0.04, 0.03), (0.52, 0.45, 0.33), None), pattern="spots", eye=(0.3, 0.15, 0.05), hunch=True),
     # ---------------------------------------------------------------- felids
     "cat": dict(look="a tabby house cat: grey-brown with dark stripes, white chest and paws, green eyes",
-                q=dict(FELID, height=0.26, length=0.24, bulk=0.85, neck=0.07, tail=0.28, tail_droop=-20.0, tail_lift=30.0, fur=0.008, fur_cell=0.012),
-                coat=((0.22, 0.18, 0.13), (0.04, 0.035, 0.03), (0.75, 0.72, 0.65), None), pattern="stripes", eye=(0.4, 0.7, 0.15)),
+                q=dict(FELID, height=0.26, length=0.26, bulk=0.62, neck=0.07, tail=0.3, tail_droop=-20.0, tail_lift=30.0, fur=0.0045, fur_cell=0.01,
+                       head=1.75, leg_r=1.0, depth=0.85),
+                coat=((0.1, 0.08, 0.055), (0.02, 0.017, 0.014), (0.6, 0.57, 0.5), None), pattern="stripes", eye=(0.4, 0.7, 0.15)),
     "panther": dict(look="a sleek black panther, faint rosettes in the glossy coat, long tail, yellow-green eyes",
                     q=dict(FELID, height=0.7, length=0.6, bulk=1.25, neck=0.2, tail=0.8, tail_droop=40.0, fur=0.007, fur_cell=0.02),
                     coat=((0.025, 0.022, 0.022), (0.006, 0.006, 0.006), (0.06, 0.055, 0.05), None), pattern="spots", eye=(0.75, 0.8, 0.15)),
@@ -75,10 +77,10 @@ BEASTS = {
     # ---------------------------------------------------------------- ursids
     "black-bear": dict(look="an American black bear: glossy black shaggy coat, tan muzzle, round ears",
                        q=dict(URSID, height=0.9, length=0.75, bulk=1.6, neck=0.18, fur=0.03, fur_cell=0.04, ruff=1.2),
-                       coat=((0.03, 0.025, 0.022), (0.01, 0.009, 0.008), (0.3, 0.22, 0.14), None), pattern="plain", eye=(0.15, 0.08, 0.03), muzzle_pale=True),
+                       coat=((0.03, 0.025, 0.022), (0.01, 0.009, 0.008), (0.1, 0.075, 0.05), None), pattern="plain", eye=(0.15, 0.08, 0.03), muzzle_pale=True),
     "brown-bear": dict(look="a grizzly: massive shoulder hump, shaggy brown coat frosted with silver tips, long pale claws",
-                       q=dict(URSID, height=1.35, length=1.05, bulk=1.85, neck=0.24, fur=0.045, fur_cell=0.05, ruff=1.4, paws=1.3),
-                       coat=((0.16, 0.09, 0.045), (0.05, 0.03, 0.018), (0.45, 0.36, 0.26), (0.4, 0.35, 0.3)), pattern="saddle", eye=(0.15, 0.08, 0.03), hump=True),
+                       q=dict(URSID, height=1.35, length=1.05, bulk=1.85, neck=0.24, fur=0.04, fur_cell=0.05, ruff=1.4, paws=1.3, head=1.45, ears=0.45),
+                       coat=((0.07, 0.038, 0.018), (0.022, 0.013, 0.008), (0.2, 0.14, 0.09), (0.12, 0.085, 0.055)), pattern="saddle", eye=(0.15, 0.08, 0.03), hump=True),
     "polar-bear": dict(look="a polar bear: long-necked, cream-white thick fur, black nose and lips, broad paws",
                        q=dict(URSID, height=1.4, length=1.25, bulk=1.75, neck=0.4, neck_up=25.0, head=1.15, muzzle=1.0, fur=0.045, fur_cell=0.05, paws=1.4),
                        coat=((0.72, 0.68, 0.58), (0.55, 0.5, 0.42), (0.8, 0.77, 0.7), None), pattern="plain", eye=(0.08, 0.05, 0.03)),
@@ -637,7 +639,8 @@ def make(mid):
                              rough=0.5 if E["scales"] else 0.22, scale=Q.u)
         else:
             skin = K.fur_mat(f"{pre}_Fur", base=base, dark=dark, pale=pale, accent=acc,
-                             bare=E.get("face_col", (0.2, 0.11, 0.07)) if E.get("head") == "human" or E.get("torso") else (0.02, 0.016, 0.015), scale=Q.u)
+                             bare=E.get("face_col", (0.2, 0.11, 0.07)) if E.get("head") == "human" or E.get("torso") else (0.02, 0.016, 0.015), scale=Q.u,
+                             rough=E.get("rough", 0.8), spec=E.get("spec", 0.12))           # fur scatters: little specular, or it reads grey
         eye = K.eye(f"{pre}_Eye", E["eye"], white=tuple(c * 0.5 for c in E["eye"]), size=1.8)
         claw = K.flat(f"{pre}_Claw", (0.035, 0.03, 0.027), 0.35, coat=0.4)
         bones = Q.bones() + (WG.wing_bones(W) if W else [])
