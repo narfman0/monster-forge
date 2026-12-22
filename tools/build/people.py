@@ -429,7 +429,7 @@ FOLK = {
     "flesh-golem": dict(look="a 2.4 m flesh golem: a hulking patchwork of mismatched grey, pink and brown skin sewn together with "
                              "black cross-stitches, iron bolts in the neck, a flat scarred skull, torn trousers held by a rope",
                         body=dict(height=2.4, bulk=1.5, shoulders=1.22, neck=1.35, jaw=1.3, brow=1.5, nose=1.1, arms=1.12, hands=1.3, feet=1.2,
-                                  patches=0.16, hump=0.25),
+                                  patches=0.2, hump=0.25),
                         skin=(0.24, 0.17, 0.14), skin_mat=("patch", ((0.11, 0.11, 0.1), (0.2, 0.1, 0.085), (0.09, 0.05, 0.03))),
                         eye=(0.5, 0.5, 0.45), hair=None, beard=None,
                         mats={"wool": ("cloth", (0.06, 0.05, 0.04)), "rope": ("cloth", (0.2, 0.15, 0.08)), "iron": ("metal", (0.2, 0.19, 0.18))},

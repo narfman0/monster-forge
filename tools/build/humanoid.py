@@ -663,13 +663,13 @@ class Body:
             for V, Nn, E in self._seams:
                 for a, b_ in E:
                     m = (V[a] + V[b_]) / 2
-                    key = tuple(np.floor(m / 0.028).astype(int))
+                    key = tuple(np.floor(m / 0.05).astype(int))       # a stitch every ~5 cm (each is a closed piece in the game mesh)
                     if key in taken:
                         continue
                     taken.add(key)
                     t = unit(V[b_] - V[a]); n = unit(Nn[a] + Nn[b_])
-                    pts = np.array([m - t * 0.014 + n * 0.0005, m + n * 0.0025, m + t * 0.014 + n * 0.0005])
-                    TV, TF = K.tube(pts, 0.0022, 4)
+                    pts = np.array([m - t * 0.016 + n * 0.0005, m + n * 0.003, m + t * 0.016 + n * 0.0005])
+                    TV, TF = K.tube(pts, 0.0026, 4)
                     p.add((TV, TF), mat, weights=self.weights(TV))
             out.append(p.object(arm))
         return out
