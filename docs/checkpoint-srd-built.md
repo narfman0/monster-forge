@@ -41,7 +41,11 @@ Plan and kits: `docs/blender-build-plan.md`. Equipment rule: `docs/equipment.md`
    agent measured only a surrogate (re-weighting the already-promoted meshes): dragon attack 7.0 -> 4.4,
    hydra attack 7.45 -> 4.25, wolf run 5.84 -> 5.19. It was stopped before its full promote, and the
    owlbear is unmeasured.
-3. Known weak spots: bugbear face (dark mask), camel (crude), gaskin heavy and hooves small on
+3. Small quadrupeds (16:00 onward): the meshing box now grows to fit the body (the rat and weasel had been clipped
+   into open rings), blend radii are capped at 0.2u, the clips handle a root bone below the pelvis, and
+   `_leg_gap` is opt-in. `mf-batch-rebuild` was restarted with `rat weasel badger` added.
+   Heavy beasts (elephant, mammoth, rhino, hippo) have a bloated round rump; that predates today and is still to fix.
+4. Known weak spots: bugbear face (dark mask), camel (crude), gaskin heavy and hooves small on
    horses, bronze/copper horn rings subtle, hair at fast quality on grafted torsos.
-4. Memory: 8 jobs leave about 5 GB free. If export/bake OOM kills reappear (oni, sea-hag and vampire
+5. Memory: 8 jobs leave about 5 GB free. If export/bake OOM kills reappear (oni, sea-hag and vampire
    did once), lower to `--jobs 6`.
