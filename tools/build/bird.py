@@ -1,0 +1,338 @@
+"""Birds for creatures built in code: a feathered body (kit.Fur feather locks), feather-blade wings, a tail fan, scaly
+legs with talons, and a beak (hooked, owl, vulture, raven, axe).
+
+    Bd = Bird("Eag", height=0.9, span=2.2, beak="hooked", ...)      # see DEFAULTS
+    arm = K.armature("Eag_Rig", Bd.bones())
+    Bd.build(arm, M)          # M: body (fur_mat), feather (feather_mat), beak, eye, scale (legs), talon[, skin (bare head)]
+
+Real size in metres (height = standing, top of the head), Z up, facing -Y, left +X. Wings are half spread and drooped
+(the rest pose for skinning; the fly clip beats them). Skeleton: root, pelvis, spine, chest, neck_01..02, head,
+tail_01, wing_l/r_01..03 (humerus, forearm, hand: named so the anim stage takes them as wings), thigh/shin/foot/toe
+_l/r (found as legs because they reach the floor).
+"""
+import math
+import numpy as np
+import kit as K
+from kit import A, Shape, Part, sphere, ellipsoid, cone, chain, torus, sstep, unit
+
+MIR = np.array([-1.0, 1.0, 1.0])
+DEFAULTS = dict(
+    height=1.0, span=2.4, tilt=35.0,          # standing height (m), wingspan (x height), body pitch (deg, chest up)
+    bulk=1.0, neck=1.0, head=1.0, legs=1.0, feet=1.0, tail=1.0, wing_fold=0.35,
+    beak="hooked", beak_size=1.0, eyes=1.0, facing=0.0,          # facing 1: owl eyes forward in a facial disc
+    feather=0.02, feather_cell=0.025,          # body feather length and width (x height)
+    bare_head=0.0, ear_tufts=0.0, crest=0.0, trousers=1.0,
+)
+
+
+class Bird:
+    def __init__(self, prefix, fast=False, **kw):
+        bad = set(kw) - set(DEFAULTS)
+        assert not bad, f"unknown bird settings {bad}"
+        self.__dict__.update(DEFAULTS); self.__dict__.update(kw)
+        self.prefix, self.fast = prefix, fast
+        self.S = Shape()
+        self._points(); self._shape()
+
+    # ------------------------------------------------------------ joints (in metres; u = standing height)
+    def _points(self):
+        u = self.u = self.height
+        b, lg = self.bulk, self.legs
+        hip_z = 0.38 * u * lg
+        self.C = np.array([0, 0.02 * u, hip_z + 0.16 * u])                       # body centre
+        tl = math.radians(self.tilt)
+        self.AX = np.array([0, -math.cos(tl), math.sin(tl)])                     # body axis, toward the chest
+        self.BODY_R = np.array([0.15 * b, 0.27 * b, 0.17 * b]) * u
+        self.PELVIS = self.C - self.AX * 0.17 * u
+        self.CHEST = self.C + self.AX * 0.14 * u
+        self.N0 = self.C + self.AX * 0.25 * u + np.array([0, 0, 0.04 * u])
+        nk = self.neck
+        self.N1 = self.N0 + np.array([0, -0.03, 0.09]) * u * nk
+        self.N2 = self.N1 + np.array([0, -0.04, 0.07]) * u * nk
+        self.HR = 0.085 * u * self.head
+        self.HC = self.N2 + np.array([0, -0.02 * u, self.HR * 0.6])
+        self.HF = np.array([0, -1.0, -0.12]); self.HF = unit(self.HF)
+        self.TAIL0 = self.C - self.AX * 0.27 * u
+        self.TAIL1 = self.TAIL0 + unit(-self.AX + np.array([0, 0, -0.25])) * 0.28 * u * self.tail
+        # legs: knee hidden in the body, the drumstick back down to the ankle, the tarsus to the foot
+        self.LEG = {}
+        for sg in (1, -1):
+            hip = np.array([sg * 0.07 * u * b, self.PELVIS[1] + 0.02 * u, hip_z + 0.03 * u])
+            knee = np.array([sg * 0.09 * u * b, self.C[1] - 0.06 * u, hip_z - 0.04 * u])
+            ankle = np.array([sg * 0.085 * u, self.C[1] + 0.05 * u, 0.16 * u * lg])
+            foot = np.array([sg * 0.085 * u, self.C[1] - 0.0 * u, 0.025 * u])
+            self.LEG[sg] = (hip, knee, ankle, foot)
+        # wings: half spread and drooped
+        f = self.wing_fold; sp = self.span * u
+        sh = self.C + self.AX * 0.12 * u + np.array([0.11 * u * b, 0, 0.08 * u])
+        el = sh + np.array([0.16 * sp * (1 - 0.3 * f), 0.05 * sp * (0.6 + f), 0.01 * sp])
+        wr = el + np.array([0.16 * sp * (1 - 0.55 * f), -0.03 * sp + 0.12 * sp * f, -0.015 * sp])
+        tip = wr + np.array([0.16 * sp * (1 - 0.6 * f), 0.03 * sp + 0.14 * sp * f, -0.03 * sp])
+        self.WING = (sh, el, wr, tip)
+
+    def bones(self):
+        u = self.u
+        B = [("root", None, (0, 0, 0), (0, -0.2 * u, 0), (0, 0, 1), False),
+             ("pelvis", "root", tuple(self.PELVIS - self.AX * 0.05 * u), tuple(self.C), (0, 0, 1), True),
+             ("spine", "pelvis", tuple(self.C), tuple(self.CHEST), (0, 0, 1), True),
+             ("chest", "spine", tuple(self.CHEST), tuple(self.N0), (0, 0, 1), True),
+             ("neck_01", "chest", tuple(self.N0), tuple(self.N1), (0, -1, 0), True),
+             ("neck_02", "neck_01", tuple(self.N1), tuple(self.N2), (0, -1, 0), True),
+             ("head", "neck_02", tuple(self.N2), tuple(self.HC + self.HF * self.HR * 1.6), (0, 0, 1), True),
+             ("tail_01", "pelvis", tuple(self.TAIL0), tuple(self.TAIL1), (0, 0, 1), True)]
+        for sg, side in ((1, "l"), (-1, "r")):
+            m = MIR if sg < 0 else np.ones(3)
+            sh, el, wr, tip = self.WING
+            par = "chest"
+            for k, (a, b) in enumerate(((sh, el), (el, wr), (wr, tip))):
+                nm = f"wing_{side}_{k + 1:02d}"
+                B.append((nm, par, tuple(a * m), tuple(b * m), (0, 0, 1), True)); par = nm
+            hip, knee, ankle, foot = self.LEG[sg]
+            toe = foot + np.array([0, -0.09 * u * self.feet, -0.01 * u])
+            B += [(f"thigh_{side}", "pelvis", tuple(hip), tuple(knee), (0, -1, 0), True),
+                  (f"shin_{side}", f"thigh_{side}", tuple(knee), tuple(ankle), (0, -1, 0), True),
+                  (f"foot_{side}", f"shin_{side}", tuple(ankle), tuple(foot), (0, -1, 0), True),
+                  (f"toe_{side}", f"foot_{side}", tuple(foot), tuple(toe), (0, 0, 1), True)]
+        return B
+
+    def _shape(self):
+        s, u = self.S, self.u
+        Rb = np.stack([np.array([1.0, 0, 0]), -self.AX, unit(np.cross(np.array([1.0, 0, 0]), -self.AX))], 1)
+        s.add(ellipsoid(self.C, self.BODY_R, Rb), 0.04 * u, "spine", 0.15 * u)
+        s.add(ellipsoid(self.CHEST + np.array([0, -0.02, -0.02]) * u, self.BODY_R * np.array([1.05, 0.6, 0.95]), Rb), 0.06 * u, "chest", 0.15 * u)   # breast
+        s.add(ellipsoid(self.PELVIS, self.BODY_R * np.array([0.85, 0.55, 0.8]), Rb), 0.05 * u, "pelvis", 0.12 * u)
+        nr = 0.06 * u * self.bulk
+        s.add(cone(self.N0, self.N1, nr * 1.15, nr * 0.95), 0.03 * u, "neck_01", nr)
+        s.add(cone(self.N1, self.N2, nr * 0.95, nr * 0.85), 0.03 * u, "neck_02", nr)
+        s.add(sphere(self.HC, self.HR), 0.03 * u, "head", self.HR)
+        if self.facing:                                         # an owl's broad flat face
+            s.add(ellipsoid(self.HC + np.array([0, -0.2, -0.05]) * self.HR, np.array((1.25, 0.8, 1.05)) * self.HR), 0.04 * u, "head", self.HR)
+            for sg in (1, -1):
+                s.cut(sphere(self.HC + np.array([sg * 0.45, -1.35, 0.05]) * self.HR, 0.62 * self.HR), 0.12 * self.HR)
+        s.add(cone(self.TAIL0, self.TAIL0 - (self.TAIL0 - self.TAIL1) * 0.3, 0.06 * u, 0.04 * u), 0.03 * u, "tail_01", 0.05 * u)
+        for sg, side in ((1, "l"), (-1, "r")):
+            hip, knee, ankle, foot = self.LEG[sg]
+            s.add(cone(knee, ankle, 0.05 * u * self.bulk * (1 + 0.4 * self.trousers), 0.025 * u), 0.03 * u, f"shin_{side}", 0.04 * u)    # drumstick
+            s.add(cone(ankle, foot, 0.017 * u, 0.016 * u), 0.008 * u, f"foot_{side}", 0.02 * u)
+            m = MIR if sg < 0 else np.ones(3)
+            sh, el, wr, tip = [w * m for w in self.WING]
+            r0 = 0.035 * u
+            s.add(cone(sh, el, r0, r0 * 0.75), 0.02 * u, f"wing_{side}_01", r0)
+            s.add(cone(el, wr, r0 * 0.7, r0 * 0.5), 0.015 * u, f"wing_{side}_02", r0)
+            s.add(cone(wr, tip, r0 * 0.5, r0 * 0.2), 0.01 * u, f"wing_{side}_03", r0)
+            s.add(ellipsoid((sh + el) / 2 + np.array([0, 0.03, -0.01]) * u, ((el - sh)[0] * 0.5 + 0.03 * u, 0.07 * u, 0.03 * u)), 0.03 * u, f"wing_{side}_01", r0)   # the patagium
+        self.EYES = []
+        for sg in (1, -1):
+            look = unit(np.array([sg * (0.9 - 0.75 * self.facing), -0.4 - 0.9 * self.facing, 0.05]))
+            er = 0.28 * self.HR * self.eyes * (1 + 0.35 * self.facing)
+            c = s.trace(self.HC + np.array([sg * 0.3, -0.3, 0.12]) * self.HR, look, 2 * self.HR) - look * er * 0.5
+            s.cut(sphere(c, er * 1.05), 0.01 * u)
+            self.EYES.append((c, look, er))
+
+    # ------------------------------------------------------------ regions
+    def bare(self, P):
+        """Bare skin: the legs below the trousers, a vulture's head and neck."""
+        legs = np.zeros(len(P), K.F)
+        for sg in (1, -1):
+            hip, knee, ankle, foot = self.LEG[sg]
+            legs = np.maximum(legs, sstep(ankle[2] + 0.03 * self.u, ankle[2] - 0.01 * self.u, P[:, 2]) * sstep(0.08 * self.u, 0.03 * self.u, np.abs(np.abs(P[:, 0]) - abs(foot[0]))))
+        head = sstep(self.N0[2] + 0.02 * self.u, self.N1[2], P[:, 2]) * self.bare_head
+        return np.clip(np.maximum(legs, head), 0, 1)
+
+    def feather_len(self, P):
+        return (1.0 - self.bare(P)) * (1.0 - 0.5 * sstep(self.HR * 1.4, self.HR * 0.6, np.linalg.norm(P - A(self.HC), axis=1)))
+
+    def weights(self, V):
+        w = self.S.weights(V.astype(K.F), 0.12)
+        for bn in w:
+            if bn.endswith("_l"):
+                w[bn][V[:, 0] < -0.01 * self.u] = 0.0
+            elif bn.endswith("_r"):
+                w[bn][V[:, 0] > 0.01 * self.u] = 0.0
+        tot = sum(w.values()) + 1e-12
+        return {b: v / tot for b, v in w.items()}
+
+    def box(self):
+        sh, el, wr, tip = self.WING
+        P = np.array([tip, tip * MIR, self.HC + self.HR * 2, self.HC - self.HR * 2, self.TAIL1, self.C + self.BODY_R, self.C - self.BODY_R])
+        pad = 0.08 * self.u
+        lo = P.min(0) - pad; hi = P.max(0) + pad; lo[2] = -0.02 * self.u
+        return lo, hi
+
+    # ------------------------------------------------------------ making it
+    def build(self, arm, M, tone=None, accent=None):
+        import time
+        t0 = time.time()
+        u = self.u
+        fl = [((0, 1.0, -0.35), None)]
+        fur = K.Fur(self.S, self.feather * u, self.feather_cell * u, 2.0, fl, self.feather_len, soft=2.0,
+                    feathers=lambda P: np.ones(len(P), K.F), feather_cell=self.feather_cell * u)
+        lo, hi = self.box()
+        h = u * (0.01 if self.fast else 0.0042)
+        V, Q = fur.mesh(lo, hi, h, band=8)
+        Nn = K.vertex_normals(V, Q)
+        Vf = V.astype(K.F)
+        attrs = {"tone": np.clip(tone(V, Nn) if tone else np.full(len(V), 0.5), 0, 1), "groove": (1 - fur.clump(Vf)) * self.feather_len(Vf),
+                 "bare": self.bare(Vf), "accent": np.clip(accent(V, Nn), 0, 1) if accent else np.zeros(len(V))}
+        body = Part(f"{self.prefix}_Body").add((V, Q), M["body"], weights=self.weights(V), attrs=attrs).object(arm)
+        env = K.Fur(self.S, self.feather * u, self.feather_cell * u, 2.0, fl, self.feather_len, soft=2.0, envelope=True)
+        EV, EQ = env.mesh(lo, hi, h * 1.6, band=8)
+        K.game_proxy(body, Part(f"{self.prefix}_Body_GameProxy").add((EV, EQ), M["body"], weights=self.weights(EV)).object(arm))
+        print("  body", len(V), "verts", round(time.time() - t0, 1), "s", flush=True)
+        self._wings(arm, M["feather"]); self._tail(arm, M["feather"]); self._beak(arm, M["beak"]); self._feet(arm, M["scale"], M["talon"])
+        p = Part(f"{self.prefix}_Eyes")
+        for c, look, er in self.EYES:
+            tt = np.linspace(0, np.pi, 18)[1:-1]
+            EV, EF = K.lathe(np.stack([np.sin(tt) * er, np.cos(tt) * er], 1)[::-1], 22)
+            EV[-2] = (0, 0, -er); EV[-1] = (0, 0, er)
+            p.add((K.xf(EV, K.frame(c, look, (0, 0, 1))), EF), M["eye"], bone="head", attrs={"eye": np.arccos(np.clip(EV[:, 2] / er, -1, 1))})
+        p.object(arm)
+        if self.ear_tufts or self.crest:
+            p = Part(f"{self.prefix}_Tufts")
+            for sg in (1, -1):
+                if self.ear_tufts:
+                    for k in range(3):
+                        root = self.HC + np.array([sg * (0.45 + 0.1 * k), -0.2 + 0.15 * k, 0.75]) * self.HR
+                        d = unit(np.array([sg * 0.35, 0.2, 1.0]))
+                        V2, F2, al, ac = feather(root, d, unit(np.cross(d, (0, 1.0, 0))), 0.9 * self.HR * self.ear_tufts * (1 - 0.15 * k), 0.12 * self.HR)
+                        p.add((V2, F2), M["feather"], bone="head", attrs={"along": al, "across": ac})
+            if self.crest:
+                for k in range(5):
+                    root = self.HC + np.array([0, 0.1 + 0.2 * k, 0.85 - 0.1 * k]) * self.HR
+                    d = unit(np.array([0, 1.0, 0.5]))
+                    V2, F2, al, ac = feather(root, d, np.array([1.0, 0, 0]), self.HR * self.crest * (1.1 - 0.12 * k), 0.15 * self.HR)
+                    p.add((V2, F2), M["feather"], bone="head", attrs={"along": al, "across": ac})
+            p.object(arm)
+        print("  wings, tail, beak, feet", round(time.time() - t0, 1), "s", flush=True)
+
+    def _wings(self, arm, mat):
+        u, sp = self.u, self.span * self.u
+        p = Part(f"{self.prefix}_Wings")
+        rng = np.random.default_rng(3)
+        for sg, side in ((1, "l"), (-1, "r")):
+            m = MIR if sg < 0 else np.ones(3)
+            sh, el, wr, tip = [w * m for w in self.WING]
+            back = np.array([0, 1.0, -0.12])
+            rows = []
+            hand = tip - wr
+            for i in range(10):                                         # primaries fan from the hand
+                t = i / 9.0
+                root = wr + hand * (1.0 - 0.75 * t)
+                d = unit(unit(hand) * (1.0 - 0.85 * t) + back * (0.15 + 0.9 * t) + np.array([0, 0, -0.06]))
+                rows.append((root, d, (0.3 - 0.08 * t) * sp * 0.5, 0.045 * sp * 0.5, f"wing_{side}_03", 0.0))
+            for i in range(12):                                         # secondaries along the forearm
+                t = i / 11.0
+                root = wr + (el - wr) * t
+                d = unit(back + unit(hand) * (0.25 - 0.3 * t))
+                rows.append((root, d, (0.24 - 0.03 * t) * sp * 0.5, 0.05 * sp * 0.5, f"wing_{side}_02", 0.0))
+            for i in range(6):                                          # tertials at the elbow
+                t = i / 5.0
+                root = el + (sh - el) * t * 0.6
+                rows.append((root, unit(back - unit(hand) * 0.3), (0.2 - 0.05 * t) * sp * 0.5, 0.05 * sp * 0.5, f"wing_{side}_01", 0.0))
+            for i in range(18):                                         # greater coverts over them
+                t = i / 17.0
+                root = wr + hand * 0.45 + (sh - wr - hand * 0.45) * t
+                d = unit(back + unit(hand) * (0.4 - 0.5 * t))
+                bone = f"wing_{side}_03" if t < 0.15 else f"wing_{side}_02" if t < 0.65 else f"wing_{side}_01"
+                rows.append((root + np.array([0, 0, 0.012 * u]), d, 0.11 * sp * 0.5, 0.04 * sp * 0.5, bone, 0.15))
+            for i in range(16):                                         # lesser coverts on the leading edge
+                t = i / 15.0
+                root = (wr + hand * 0.2) + (sh - wr - hand * 0.2) * t
+                bone = f"wing_{side}_03" if t < 0.1 else f"wing_{side}_02" if t < 0.6 else f"wing_{side}_01"
+                rows.append((root + np.array([0, -0.01 * u, 0.02 * u]), unit(back + unit(hand) * 0.2), 0.06 * sp * 0.5, 0.03 * sp * 0.5, bone, 0.25))
+            for kind_i, (root, d, L, w, bone, curl) in enumerate(rows):
+                d = unit(d + rng.normal(0, 0.025, 3))
+                sd = unit(np.cross((0, 0, 1.0), d)) * (1 if d[1] > 0 else -1)
+                V, Fs, al, ac = feather(root, d, sd, L * rng.uniform(0.95, 1.05), w, curl=0.05 + curl)
+                if sg < 0:
+                    Fs = [f[:, ::-1] for f in Fs]
+                p.add((V, Fs), mat, bone=bone, attrs={"along": al, "across": ac})
+        p.object(arm)
+
+    def _tail(self, arm, mat):
+        u = self.u
+        p = Part(f"{self.prefix}_TailFan")
+        d0 = unit(self.TAIL1 - self.TAIL0)
+        for i in range(12):
+            a = math.radians(-34 + 68 * i / 11)
+            d = unit(K.rotz(math.degrees(a))[:3, :3] @ d0)
+            root = self.TAIL0 + d0 * 0.03 * u + np.array([0, 0, 0.004 * u * (i % 2)])
+            V, Fs, al, ac = feather(root, d, unit(np.cross((0, 0, 1.0), d)), 0.33 * u * self.tail * (1 - 0.15 * abs(i - 5.5) / 5.5), 0.045 * u, curl=0.04)
+            p.add((V, Fs), mat, bone="tail_01", attrs={"along": al, "across": ac})
+        p.object(arm)
+
+    def _beak(self, arm, mat):
+        H, hc, hf = self.HR, self.HC, self.HF
+        p = Part(f"{self.prefix}_Beak")
+        bs = self.beak_size
+        base = hc + hf * H * (0.75 if not self.facing else 0.6) + np.array([0, 0, -0.05 * H])
+        if self.beak == "hooked":
+            pts = [base, base + hf * 0.5 * H * bs, base + hf * 0.85 * H * bs + np.array([0, 0, -0.15 * H * bs]), base + hf * 0.88 * H * bs + np.array([0, 0, -0.45 * H * bs])]
+            r = [0.42, 0.3, 0.16, 0.03]
+        elif self.beak == "owl":
+            pts = [base, base + hf * 0.25 * H * bs + np.array([0, 0, -0.1 * H]), base + hf * 0.3 * H * bs + np.array([0, 0, -0.35 * H * bs])]
+            r = [0.18, 0.12, 0.03]
+        elif self.beak == "vulture":
+            pts = [base, base + hf * 0.7 * H * bs, base + hf * 1.1 * H * bs + np.array([0, 0, -0.12 * H * bs]), base + hf * 1.12 * H * bs + np.array([0, 0, -0.38 * H * bs])]
+            r = [0.3, 0.24, 0.14, 0.03]
+        elif self.beak == "axe":
+            pts = [base, base + hf * 0.8 * H * bs, base + hf * 1.4 * H * bs + np.array([0, 0, -0.2 * H * bs]), base + hf * 1.45 * H * bs + np.array([0, 0, -0.7 * H * bs])]
+            r = [0.7, 0.6, 0.35, 0.05]
+        else:                                                           # raven: straight and strong
+            pts = [base, base + hf * 0.6 * H * bs, base + hf * 1.15 * H * bs + np.array([0, 0, -0.12 * H * bs])]
+            r = [0.34, 0.22, 0.03]
+        n = 20
+        path = K.smooth_path(pts, n)
+        rr = np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(r)), np.array(r) * H)
+        p.add(K.tube(path, rr, 14, up=(0, 0, 1), squash=0.75), mat, bone="head")
+        p.object(arm, sharp=50)
+
+    def _feet(self, arm, scale, talon):
+        u, ft = self.u, self.feet
+        p = Part(f"{self.prefix}_Feet")
+        for sg, side in ((1, "l"), (-1, "r")):
+            hip, knee, ankle, foot = self.LEG[sg]
+            for ang, L in ((-22, 0.09), (0, 0.11), (22, 0.09), (180, 0.06)):
+                d = np.array([math.sin(math.radians(ang)) * sg, -math.cos(math.radians(ang)), 0.0])
+                t0 = foot + d * 0.01 * u
+                t1 = t0 + d * L * u * ft + np.array([0, 0, -0.012 * u])
+                bone = f"toe_{side}" if ang != 180 else f"foot_{side}"
+                p.add(K.tube(K.smooth_path([t0, (t0 + t1) / 2 + np.array([0, 0, 0.006 * u]), t1], 8), np.linspace(0.014, 0.009, 8) * u * ft, 10), scale, bone=bone)
+                c1 = t1 + d * 0.045 * u * ft + np.array([0, 0, -0.012 * u])
+                p.add(K.tube(K.smooth_path([t1, t1 + d * 0.035 * u * ft + np.array([0, 0, 0.006 * u]), c1], 8), np.linspace(0.009, 0.001, 8) * u * ft, 10), talon, bone=bone)
+        p.object(arm, sharp=50)
+
+
+def feather(root, d, side, L, w, curl=0.1, n=10):
+    """A tapered feather blade on the plane of d and side: (V, faces, along, across)."""
+    t = np.linspace(0, 1, n)[:, None]; v = np.linspace(-1, 1, 5)[None, :]
+    up = unit(np.cross(d, side))
+    if up[2] < 0:
+        up = -up
+    width = w * np.sqrt(np.clip(1 - t, 0, 1)) * (0.55 + 0.45 * np.sin(np.pi * np.clip(t * 1.25, 0, 1))) + 0.0015 * L
+    G = (A(root)[None, None, :] + A(d)[None, None, :] * (t * L)[..., None] + A(side)[None, None, :] * (v * width)[..., None]
+         + A(up)[None, None, :] * (-curl * L * t ** 2 + 0.08 * w * (1 - v ** 2))[..., None])
+    G = np.broadcast_to(G, (n, 5, 3)).copy()
+    V, Fs = K.sheet(G, max(0.0015, 0.04 * w))
+    along = np.concatenate([np.repeat(np.linspace(0, 1, n), 5)] * 2)
+    across = np.concatenate([np.tile(np.abs(np.linspace(-1, 1, 5)), n)] * 2)
+    return V, Fs, along, across
+
+
+def feather_mat(name, dark, light, rough=0.6, bars=0.0):
+    """Flight feathers: `along` 0 root .. 1 tip ramps dark to light, a pale shaft (`across` near 0), vanes, optional bars."""
+    m, nt, b = K._new(name); N = K.Nodes(nt)
+    col = N.ramp(N.attr("along"), [(0.0, tuple(c * 1.3 for c in dark)), (0.6, dark), (0.95, light), (1.0, tuple(c * 0.7 for c in light))])
+    rach = N.ramp(N.attr("across"), [(0.0, (1, 1, 1)), (0.07, (0, 0, 0))])
+    col = N.mix(N.math("MULTIPLY", rach, 0.7), col, (0.5, 0.46, 0.4))
+    if bars:
+        bar = N.ramp(N.math("SINE", N.math("MULTIPLY", N.attr("along"), 40.0)), [(0.3, (0, 0, 0)), (0.6, (1, 1, 1))])
+        col = N.mix(N.math("MULTIPLY", bar, bars), col, N.mix(1.0, col, (0.4, 0.4, 0.4), "MULTIPLY"))
+    vane = N.node("ShaderNodeTexWave"); vane.inputs["Scale"].default_value = 60.0; vane.inputs["Distortion"].default_value = 1.5
+    N.link(N.rest(), vane.inputs["Vector"])
+    v = K._o(vane, "Factor", "Fac")
+    col = N.mix(N.math("MULTIPLY", v, 0.2), col, N.mix(1.0, col, (0.6, 0.6, 0.6), "MULTIPLY"))
+    N.link(N.grime(col, 0.25), b.inputs["Base Color"])
+    K._set(b, rough=rough, sheen=0.3)
+    N.link(N.bump(N.math("ADD", v, N.math("MULTIPLY", rach, 1.5)), 0.35, 0.0015), b.inputs["Normal"])
+    return m
