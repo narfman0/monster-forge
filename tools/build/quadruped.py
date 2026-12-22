@@ -58,6 +58,10 @@ class Quad:
                 self.__dict__.pop(a, None)
             self._legs()
         self._neck_head(); self._tail()
+        # most blend radii are absolute metres (0.05 for a shoulder): on a rat or weasel (u ~0.1) they melted head, legs
+        # and trunk into one peanut. Cap each at 0.2u (cat-sized and larger builds are untouched).
+        cap = 0.2 * self.u
+        self.S.ops = [(o[0], o[1], min(o[2], cap), *o[3:]) for o in self.S.ops]
 
     # ------------------------------------------------------------ joints
     def _skeleton_points(self):
