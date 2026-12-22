@@ -56,13 +56,13 @@ COLOURS = {
                   horn=((0.5, 0.55, 0.6), (0.9, 0.95, 1.0)), eye=(0.4, 0.75, 1.0), horns="straight", frill=0.7, snout=0.85, chin=0.0),
 }
 AGES = {
-    "wyrmling": dict(height=0.7, length=0.62, neck=0.55, head=1.55, tail=1.0, bulk=1.6, wing_span=1.2, horn_len=0.55, spikes=0.6,
+    "wyrmling": dict(height=0.7, length=0.62, neck=0.55, head=1.55, tail=1.0, bulk=1.5, wing_span=1.2, horn_len=0.55, spikes=0.6,
                      paws=1.25, scale_size=0.7),
-    "young": dict(height=1.4, length=1.35, neck=1.2, head=2.4, tail=2.4, bulk=1.9, wing_span=2.8, horn_len=0.95, spikes=1.0,
+    "young": dict(height=1.4, length=1.35, neck=1.2, head=2.4, tail=2.4, bulk=1.7, wing_span=2.8, horn_len=0.95, spikes=1.0,
                   paws=1.6, scale_size=1.0),
-    "adult": dict(height=2.6, length=2.6, neck=2.5, head=4.2, tail=4.6, bulk=2.1, wing_span=5.6, horn_len=1.15, spikes=1.25,
+    "adult": dict(height=2.6, length=2.6, neck=2.5, head=4.2, tail=4.6, bulk=1.8, wing_span=5.6, horn_len=1.15, spikes=1.25,
                   paws=2.6, scale_size=1.6),
-    "ancient": dict(height=5.0, length=5.1, neck=5.0, head=7.6, tail=9.5, bulk=2.3, wing_span=11.5, horn_len=1.35, spikes=1.5,
+    "ancient": dict(height=5.0, length=5.1, neck=5.0, head=7.6, tail=9.5, bulk=1.9, wing_span=11.5, horn_len=1.35, spikes=1.5,
                     paws=4.8, scale_size=2.6),
 }
 
@@ -75,13 +75,13 @@ def make(colour, age):
         u = a["height"] / 0.8
         D = Dragon(colour.capitalize()[:3], fast=fast, height=a["height"], length=a["length"], bulk=a["bulk"], chest=1.25,
                    waist=0.9, neck=a["neck"], neck_up=40.0, neck_r=1.3, head=a["head"] / u * (1.0 if age != "wyrmling" else 1.0),
-                   head_down=8.0, legs="digitigrade", leg_r=2.1, paws=a["paws"] / u * 1.25, stance=1.4,
+                   head_down=8.0, legs="digitigrade", leg_r=1.8, paws=a["paws"] / u * 1.25, stance=1.4,
                    tail=a["tail"], tail_r=1.6, tail_droop=35.0, tail_lift=12.0, tail_bones=9,
                    snout=c.get("snout", 1.0), horns=c["horns"], horn_len=a["horn_len"] * c.get("horn_len", 1.0), horn_r=c.get("horn_r", 1.0),
                    frill=c.get("frill", 0.0), chin_spikes=c.get("chin", 0.0), cheek_spikes=1.0 if colour in ("red", "black", "green") else 0.6,
                    wings=1.0, wing_span=a["wing_span"] / u * 1.45, wing_fold=0.45, spikes=a["spikes"] * c.get("spikes", 1.0),
                    tail_tip="spade" if colour in ("gold", "silver", "brass") else "spikes", scale_size=a["scale_size"])
-        M = {"skin": scale_mat(f"{D.prefix}_Hide", c["base"], c["dark"], c["pale"], accent=c.get("accent"), size=a["scale_size"] / u * 1.0,
+        M = {"skin": scale_mat(f"{D.prefix}_Hide", c["base"], c["dark"], c["pale"], accent=c.get("accent"), size=1.0,
                                metal=c.get("metal", 0.15), rough=c.get("rough", 0.38), scale=u),
              "membrane": membrane_mat(f"{D.prefix}_Membrane", c["membrane"], tuple(x * 0.5 for x in c["membrane"]), scale=u),
              "horn": horn_mat(f"{D.prefix}_Horn", *c["horn"]),

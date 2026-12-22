@@ -1,0 +1,473 @@
+"""Clothes, armour, hair and small body extras for humanoid.Body: the garments a table of people (tools/build/people.py)
+picks from. Every function takes the Body, the armature and materials, makes one Part and returns it.
+
+Units are the Body's reference metres (Z up, facing -Y, left +X, A-pose); `B.T` is the hip-joint height, `B.J` the left
+shoulder joint, `B.KNEE`/`B.ANK` the left knee/ankle, `B.HC` the head centre, `B.hp(x, y, z)` a point on the head.
+Shell garments are the body grown outward over chosen bones (B.wear) and clipped; skirts, cloaks and tabards are grids
+traced around the body; straps are ribbons traced on an offset surface.
+"""
+import math
+import numpy as np
+import kit as K
+from kit import Part, Offset, Shape, Union, sphere, ellipsoid, cone, chain, sstep, unit, A
+from humanoid import MIR
+
+part = lambda b: (b or "").split(".")[0]
+
+
+def zclip(lo=None, hi=None):
+    out = []
+    if lo is not None:
+        out.append(lambda P, lo=lo: lo - P[:, 2])
+    if hi is not None:
+        out.append(lambda P, hi=hi: P[:, 2] - hi)
+    return out
+
+
+def ring(field, c, n=64, far=0.4):
+    a = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    D = np.stack([np.cos(a), np.sin(a), np.zeros(n)], 1)
+    P = K.trace(field, np.tile(c, (n, 1)), D, far=far)
+    return P, K.grad(field, P)
+
+
+def _h(B):
+    return 0.006 if B.fast else 0.0032
+
+
+def _folds(V, Q, amt=0.004, freq=60):
+    return V + K.vertex_normals(V, Q) * (amt * K.lumps(V * np.array([1, 1, 0.35]), freq, 2, 6))[:, None]
+
+
+def _sleeve_clips(B, upto):
+    """Keep the arms out to `upto` along them (0 = none, B.UP = to the elbow, B.W = to the wrist)."""
+    out = []
+    for sg in (1, -1):
+        axf = B.arm_x(sg)
+        out.append(lambda P, axf=axf: axf(P) - upto)
+    return out
+
+
+# ------------------------------------------------------------------ shells
+def shirt(B, arm, mat, name, sleeves="long", hem=None, off=0.012, folds=0.003, neck=0.03):
+    """A shirt, tunic, jerkin or gambeson: torso and arms to `sleeves` (none|short|elbow|long), down to `hem` (z)."""
+    T = B.T
+    hem = T + 0.02 if hem is None else hem
+    upto = {"none": 0.07, "short": B.UP * 0.45, "elbow": B.UP + 0.03, "long": B.W - 0.015}[sleeves]
+    bones = {"spine", "chest", "shoulder", "upper_arm", "forearm", "neck"} | ({"hips", "thigh"} if hem < T + 0.1 else set())
+    keep = lambda b: part(b) in bones
+    clips = zclip(hem, B.neck_z() - 0.025 + neck) + _sleeve_clips(B, upto)
+    V, Q, w = B.wear(off, keep, clips, h=_h(B))
+    if folds:
+        V = _folds(V, Q, folds)
+    return Part(name).add((V, Q), mat, weights=w).object(arm, sharp=40)
+
+
+def trousers(B, arm, mat, name, bottom=None, off=0.014, folds=0.004):
+    T, KZ = B.T, B.KNEE[2]
+    bottom = B.ANK[2] + 0.06 if bottom is None else bottom
+    keep = lambda b: part(b) in ("hips", "thigh", "shin")
+    V, Q, w = B.wear(off, keep, zclip(bottom, T + 0.1), lo=(-0.34, -0.3, bottom - 0.05), hi=(0.34, 0.3, T + 0.14), h=_h(B))
+    if folds:
+        V = _folds(V, Q, folds)
+    return Part(name).add((V, Q), mat, weights=w).object(arm, sharp=40)
+
+
+def boots(B, arm, mat, name, top=None, off=0.013, sole=None):
+    top = B.KNEE[2] - 0.06 if top is None else top
+    keep = lambda b: part(b) in ("shin", "foot", "toe")
+    V, Q, w = B.wear(off, keep, zclip(None, top), lo=(-0.32, -0.36, -0.02), hi=(0.32, 0.25, top + 0.04), h=_h(B))
+    p = Part(name).add((V, Q), mat, weights=w)
+    if sole is not None:                                         # a dark sole band and a turned-down cuff
+        for sg, S in ((1, "L"), (-1, "R")):
+            field = Offset(B.S.only(lambda b, S=S: part(b) in ("shin",) and b.endswith(S)), off + 0.004)
+            m = MIR if sg < 0 else np.ones(3)
+            P, N = ring(field, np.array([B.KNEE[0] * 0.98, 0.0, top - 0.02]) * m, 48, far=0.15)
+            p.add(K.ribbon(P + N * 0.002, N, 0.035, 0.006, closed=True), sole, bone=f"shin.{S}")
+    return p.object(arm, sharp=40)
+
+
+def gloves(B, arm, mat, name, off=0.004, cuff=0.07):
+    """Gloves over the hands up past the wrist."""
+    p = Part(name)
+    for sg, S in ((1, "L"), (-1, "R")):
+        g = B.hand_region(sg)
+        axf = B.arm_x(sg)
+        sub = B.S.only(lambda b, S=S: b.endswith(S) and part(b) not in ("thigh", "shin", "foot", "toe", "shoulder", "upper_arm"))
+        f = Offset(sub, off, [lambda P, axf=axf: (B.W - cuff) - axf(P)])
+        c = B.arm_pt((B.W + 0.05 * B.hands, 0, 0), sg); rad = 0.2 * B.hands
+        V, Q = f.mesh(c - rad, c + rad, 0.003 if B.fast else 0.0018, band=8)
+        p.add((V, Q), mat, weights=B.weights(V, sub))
+    return p.object(arm, sharp=40)
+
+
+def breastplate(B, arm, mat, name, off=0.032, top=None, bottom=None, ridge=True):
+    T = B.T
+    top = B.neck_z() - 0.05 if top is None else top
+    bottom = T + 0.1 if bottom is None else bottom
+    keep = lambda b: part(b) in ("chest", "spine")
+    V, Q, w = B.wear(off, keep, zclip(bottom, top) + _sleeve_clips(B, 0.02), h=_h(B))
+    p = Part(name).add((V, Q), mat, weights=w)
+    if ridge:                                                  # a raised rim round the neck and the bottom edge
+        field = Offset(B.S.only(keep), off + 0.002)
+        for z, wd in ((bottom + 0.012, 0.022), (top - 0.01, 0.018)):
+            P, N = ring(field, np.array([0, 0.012, z]), 96, far=0.4)
+            p.add(K.tube(np.concatenate([P + N * 0.003, P[:1] + N[:1] * 0.003]), 0.007, 8, caps=False), mat, bone="chest" if z > T + 0.3 else "spine")
+    return p.object(arm, sharp=30)
+
+
+def greaves(B, arm, mat, name, off=0.02):
+    keep = lambda b: part(b) == "shin"
+    lo, hi = B.ANK[2] + 0.05, B.KNEE[2] + 0.04
+    V, Q, w = B.wear(off, keep, zclip(lo, hi), lo=(-0.3, -0.3, lo - 0.03), hi=(0.3, 0.25, hi + 0.03), h=_h(B))
+    p = Part(name).add((V, Q), mat, weights=w)
+    for sg, S in ((1, "L"), (-1, "R")):                         # a knee cop
+        m = MIR if sg < 0 else np.ones(3)
+        c = B.KNEE * m + np.array([0, -0.05, 0.0])
+        p.add(K.ball(c, 0.055 * math.sqrt(B.bulk), 18, squash=(1.0, 0.6, 1.0)), mat, bone=f"shin.{S}")
+    return p.object(arm, sharp=30)
+
+
+def bracers(B, arm, mat, name, straps=None, off=0.012):
+    T, J, b, W, UP = B.T, B.J, B.bulk, B.W, B.UP
+    p = Part(name)
+    for S, sg in (("L", 1), ("R", -1)):
+        axf = B.arm_x(sg)
+        clips = [lambda P, axf=axf: (UP + 0.06) - axf(P), lambda P, axf=axf: axf(P) - (W - 0.004)]
+        s2 = B.S.only(lambda bn, S=S: bn == f"forearm.{S}")
+        e0, e1 = B.arm_pt((UP, 0, 0), sg), B.arm_pt((W + 0.02, 0, 0), sg)
+        V, Q = Offset(s2, off, clips).mesh(np.minimum(e0, e1) - 0.09, np.maximum(e0, e1) + 0.09, _h(B), band=8)
+        p.add((V, Q), mat, bone=f"forearm.{S}")
+        if straps is not None:
+            axis = B.arm_pt((1, 0, 0), sg) - B.arm_pt((0, 0, 0), sg)
+            for x in np.linspace(UP + 0.07, W - 0.015, 3):
+                rr = 0.04 * b + (0.027 * math.sqrt(b) - 0.04 * b) * (x - UP) / (W - UP) + off + 0.005
+                p.add(K.hoop(B.arm_pt((x, 0, 0.002), sg), axis, rr, 0.0045, 28, 6, squash=0.6), straps, bone=f"forearm.{S}")
+    return p.object(arm, sharp=40)
+
+
+def pauldrons(B, arm, mat, name, trim=None, lames=2, size=1.0):
+    """A domed cap on each shoulder and `lames` overlapping plates below it."""
+    J, b = B.J, B.bulk
+    p = Part(name)
+    ax = unit((0.55, 0.0, 0.84)); Fm = K.frame(J, ax, (1, 0, 0))
+    rows = [(0.1, 4, 50)] + [(0.106 + 0.008 * k, 40 + 14 * k, 66 + 12 * k) for k in range(lames)]
+    for k, (rad, th0, th1) in enumerate(rows):
+        t_, az = np.meshgrid(np.radians(np.linspace(th0, th1, 10)), np.linspace(0, 2 * np.pi, 40, endpoint=False), indexing="ij")
+        rr = rad * b ** 0.5 * size
+        G = np.stack([rr * np.sin(t_) * np.cos(az), rr * np.sin(t_) * np.sin(az), rr * np.cos(t_)], -1)
+        V, Fs = K.sheet(np.transpose(G, (1, 0, 2)), 0.006, closed_u=True, flip=True)
+        bone = "shoulder.L" if k < 1 else "upper_arm.L"
+        for sg in (1, -1):
+            mm = MIR if sg < 0 else np.ones(3)
+            bn = bone if sg > 0 else bone.replace(".L", ".R")
+            p.add((K.xf(V, Fm) * mm, [f[:, ::-1] for f in Fs] if sg < 0 else Fs), mat, bone=bn)
+            if trim is not None:
+                rim = K.xf(G[-1], Fm) * mm
+                p.add(K.tube(np.concatenate([rim, rim[:1]]), 0.005, 8, caps=False), trim, bone=bn)
+    return p.object(arm, sharp=40)
+
+
+def helmet(B, arm, mat, name, style="cap", trim=None, off=0.016):
+    """style: cap (skullcap with a nasal bar) | full (cap, cheek plates and neck guard, face open) | hood_mail (a mail coif)."""
+    H, hp, HC = B.head, B.hp, B.HC
+    p = Part(name)
+    sub = B.S.only(lambda b: b == "head")
+    brow = HC[2] + 0.015 * H
+    if style == "cap":
+        clips = [lambda P: brow - P[:, 2]]
+    else:
+        low = B.neck_z() - (0.0 if style == "full" else 0.04)
+        face = lambda P: np.minimum.reduce([(HC[1] - 0.02 * H) - P[:, 1], 0.062 * H - np.abs(P[:, 0]), P[:, 2] - (HC[2] - 0.1 * H), (brow + 0.005) - P[:, 2]])
+        clips = [lambda P: low - P[:, 2], face]
+    lo = HC + np.array([-0.17, -0.2, -0.2]) * H; hi = HC + np.array([0.17, 0.18, 0.2]) * H
+    f = Offset(sub if style != "hood_mail" else B.S.only(lambda b: b in ("head", "neck")), off * (1.6 if style == "hood_mail" else 1.0), clips)
+    V, Q = f.mesh(lo, hi, 0.0045 if B.fast else 0.0024, band=8)
+    p.add((V, Q), mat, weights=B.weights(V, B.S.only(lambda b: b in ("head", "neck"))))
+    if style == "cap":
+        top = B.S.trace(hp(0, -0.06, 0.06), (0, -1.0, 0.25), 0.3)
+        a = B.S.trace(hp(0, -0.05, 0.01), (0, -1.0, 0.0), 0.3) + np.array([0, -off, 0])
+        b = a + np.array([0, -0.006, -0.055 * H])
+        p.add(K.tube(np.array([a + np.array([0, 0.004, 0.02]), a, b]), np.array([0.008, 0.008, 0.006]) * H, 8, squash=0.5), trim or mat, bone="head")
+        P, N = ring(Offset(sub, off + 0.002), np.array([HC[0], HC[1] + 0.005, brow + 0.01]), 80, far=0.4)
+        p.add(K.tube(np.concatenate([P, P[:1]]), 0.006 * H, 8, caps=False), trim or mat, bone="head")
+    return p.object(arm, sharp=35)
+
+
+# ------------------------------------------------------------------ hanging cloth
+def skirt(B, arm, mat, name, z0=None, z1=None, under=None, off=0.024, flare=0.05, ripple=0.008, folds=16, loose=0.78,
+          arc=None, thick=0.005, hem_ragged=0.0, seed=7, trim=None):
+    """A skirt, kilt, robe bottom or tassets from z0 down to z1; `arc`=(a0, a1) degrees keeps only that part
+    (0 = left side, 90 = back, 270 = front)."""
+    z0 = B.T + 0.08 if z0 is None else z0
+    z1 = B.KNEE[2] - 0.05 if z1 is None else z1
+    G, D, a = B.skirt(z0, z1, under=under, off=off, flare=flare, ripple=ripple, folds=folds, loose=loose)
+    if arc is not None:
+        deg = np.degrees(a) % 360
+        a0, a1 = arc
+        idx = np.where(((deg - a0) % 360) <= ((a1 - a0) % 360))[0]
+        idx = idx[np.argsort((deg[idx] - a0) % 360)]
+        G = G[idx]
+    if hem_ragged:
+        rng = np.random.default_rng(seed)
+        hem = hem_ragged * np.abs(np.sin(np.linspace(0, 7 * np.pi, len(G)))) + rng.uniform(0, hem_ragged * 0.5, len(G))
+        for i in range(len(G)):
+            z0_ = G[i, 0, 2]; zb = G[i, -1, 2] + hem[i]
+            G[i, :, 2] = z0_ + (G[i, :, 2] - z0_) * (z0_ - zb) / max(1e-6, z0_ - G[i, -1, 2])
+    V, Fs = K.sheet(G, thick, closed_u=arc is None)
+    p = Part(name).add((V, Fs), mat, weights=B.skirt_weights(V))
+    if trim is not None:                                         # a band along the hem (and the open edges)
+        Nh = K.grid_normals(G, closed_u=arc is None)
+        edges = [(G[:, -2] + Nh[:, -2] * 0.004, arc is None)]
+        if arc is not None:
+            edges += [(G[0] + Nh[0] * 0.004, False), (G[-1] + Nh[-1] * 0.004, False)]
+        for e, closed in edges:
+            e = np.concatenate([e, e[:1]]) if closed else e
+            p.add(K.tube(e, 0.006, 8, caps=False), trim, weights=B.skirt_weights(e))
+    return p.object(arm, sharp=50)
+
+
+def cloak(B, arm, mat, name, z1=None, lining=None, hood_up=False, off=0.05):
+    """A cloak from the shoulders down the back to z1, clear of the A-pose arms (it hangs behind them)."""
+    T, J = B.T, B.J
+    z1 = B.ANK[2] + 0.12 if z1 is None else z1
+    trunk = Offset(B.S.only(lambda b: part(b) in ("chest", "spine", "hips", "thigh", "shin", "neck", "shoulder")), off)
+    na, nz = 56, 30
+    a = np.radians(np.linspace(-14, 194, na))                   # round the back, from the left side to the right
+    D = np.stack([np.cos(a), np.sin(a), np.zeros(na)], 1)
+    G = np.zeros((na, nz, 3))
+    zt = J[2] + 0.06
+    for j, z in enumerate(np.linspace(zt, z1, nz)):
+        t = j / (nz - 1)
+        O = np.tile([0, 0.02, z], (na, 1))
+        r = np.clip(((K.trace(trunk, O, D, far=0.6) - O) * D).sum(1), 0.05, 0.5)
+        r = np.maximum(r, (0.15 + 0.06 * t) * (0.7 + 0.3 * np.abs(np.sin(a))) * B.shoulders)
+        if j == 0:                                              # gathered at the neck
+            r = r * (0.65 + 0.35 * np.abs(np.cos(a)))
+        for _ in range(4):
+            r = (np.roll(r, 1) + 2 * r + np.roll(r, -1)) / 4
+        r = r + 0.05 * t ** 1.4 + 0.012 * np.sin(a * 11) * sstep(0.1, 0.6, t)
+        G[:, j] = O + D * r[:, None]
+        G[:, j, 1] += 0.03 * t                                  # hangs a little back
+    V, Fs = K.sheet(G, 0.006, flip=True)
+    z = V[:, 2]
+    wc = sstep(T + 0.25, T + 0.42, z)
+    sk = B.skirt_weights(V)
+    wh = sk["hips"] * (1 - wc)
+    w = {"chest": wc, "spine": (1 - wc) * sstep(T + 0.02, T + 0.2, z) * (1 - sk["hips"]) * 0 + (1 - wc) * sstep(T, T + 0.25, z) * 0.5,
+         "hips": wh * 0.5 + (1 - wc) * sstep(T, T + 0.25, z) * 0.5}
+    w["thigh.L"] = sk["thigh.L"] * (1 - wc); w["thigh.R"] = sk["thigh.R"] * (1 - wc)
+    tot = sum(w.values()) + 1e-9
+    w = {k: v / tot for k, v in w.items()}
+    p = Part(name).add((V, Fs), mat, weights=w)
+    return p.object(arm, sharp=50)
+
+
+def hood(B, arm, mat, name, off=0.032, peak=0.04):
+    """A hood up over the head, open at the face, a cowl over the shoulders."""
+    H, HC = B.head, B.HC
+    sub = B.S.only(lambda b: b in ("head", "neck") or part(b) == "chest")
+    face = lambda P: np.minimum.reduce([(HC[1] - 0.0 * H) - P[:, 1], 0.075 * H - np.abs(P[:, 0]), P[:, 2] - (HC[2] - 0.13 * H), (HC[2] + 0.07 * H) - P[:, 2]])
+    clips = [lambda P: (B.J[2] - 0.0) - P[:, 2], face, lambda P: np.abs(P[:, 0]) - 0.2 * B.shoulders]
+    f = Offset(sub, off, clips)
+    lo = np.array([-0.3, HC[1] - 0.2 * H, B.J[2] - 0.04]); hi = np.array([0.3, HC[1] + 0.22 * H, B.top + 0.08])
+    V, Q = f.mesh(lo, hi, _h(B), band=8)
+    V = V + np.array([0, 1, 0.6])[None, :] * (peak * sstep(HC[2] + 0.05 * H, B.top + 0.03, V[:, 2]) * sstep(HC[1] - 0.05, HC[1] + 0.1, V[:, 1]))[:, None]
+    V = _folds(V, Q, 0.003)
+    return Part(name).add((V, Q), mat, weights=B.weights(V, B.S.only(lambda b: b in ("head", "neck", "chest")))).object(arm, sharp=50)
+
+
+def tabard(B, arm, mat, name, z1=None, width=72, trim=None):
+    """Front and back panels hanging from the shoulders past the belt (a surcoat or vestment)."""
+    T = B.T
+    z1 = B.KNEE[2] + 0.02 if z1 is None else z1
+    body = Offset(B.S.only(lambda b: part(b) in ("chest", "spine", "hips", "thigh")), 0.035)
+    p = Part(name)
+    for c_deg in (270, 90):
+        a = np.radians(np.linspace(c_deg - width / 2, c_deg + width / 2, 18))
+        D = np.stack([np.cos(a), np.sin(a), np.zeros(len(a))], 1)
+        nz = 26
+        G = np.zeros((len(a), nz, 3))
+        rprev = None
+        for j, z in enumerate(np.linspace(B.neck_z() - 0.06, z1, nz)):
+            O = np.tile([0, 0.012, z], (len(a), 1))
+            r = np.clip(((K.trace(body, O, D, far=0.5) - O) * D).sum(1), 0.05, 0.45)
+            if rprev is not None and z < T + 0.1:                 # hangs straight below the belt
+                r = np.maximum(r, rprev)
+            for _ in range(2):
+                r = np.concatenate([r[:1], (r[:-2] + 2 * r[1:-1] + r[2:]) / 4, r[-1:]])
+            rprev = r
+            G[:, j] = O + D * r[:, None]
+        V, Fs = K.sheet(G, 0.004, flip=c_deg == 90)
+        p.add((V, Fs), mat, weights=_torso_skirt_weights(B, V))
+        if trim is not None:
+            for edge in (G[0], G[-1], G[:, -1]):
+                p.add(K.tube(edge + 0.002, 0.004, 6, caps=False), trim, weights=_torso_skirt_weights(B, edge))
+    return p.object(arm, sharp=50)
+
+
+def _torso_skirt_weights(B, V):
+    V = np.asarray(V, float)
+    T = B.T
+    sk = B.skirt_weights(V)
+    wc = sstep(T + 0.2, T + 0.35, V[:, 2])
+    ws = sstep(T + 0.05, T + 0.15, V[:, 2]) * (1 - wc)
+    rest = 1 - wc - ws
+    return {"chest": wc, "spine": ws, "hips": rest * sk["hips"], "thigh.L": rest * sk["thigh.L"], "thigh.R": rest * sk["thigh.R"]}
+
+
+# ------------------------------------------------------------------ straps
+def belt(B, arm, mat, name, buckle=None, z=None, width=0.05, under=None, pouch=None):
+    T = B.T
+    z = T + 0.085 if z is None else z
+    sub = B.S.only(lambda b: part(b) in ("hips", "spine"))
+    field = Offset(sub, 0.022) if under is None else (lambda P: np.minimum(Offset(sub, 0.022)(P), under(P) - 0.004))
+    P, N = ring(field, np.array([0, 0.012, z]), 96, far=0.4)
+    p = Part(name)
+    V, Fs = K.ribbon(P + N * 0.002, N, width, 0.009, closed=True)
+    p.add((V, Fs), mat, weights=B.weights(V, sub))
+    f = int(np.argmin(P[:, 1]))
+    Fm = K.frame(P[f] + np.array([0, -0.012, 0]), (0, -1, 0), (1, 0, 0))
+    if buckle is not None:
+        p.add(K.superbox((0.055, width * 1.1, 0.01), Fm, e=0.3, n=12), buckle, bone="hips")
+    if pouch is not None:
+        k = int(np.argmin(np.abs(np.arctan2(P[:, 1], P[:, 0]) - np.radians(-30))))
+        c = P[k] * np.array([-1, 1, 1]) + N[k] * np.array([-1, 1, 1]) * 0.03 + np.array([0, 0, -0.05])
+        Fp = K.frame(c, N[k] * np.array([-1, 1, 1]), (0, 0, 1))
+        p.add(K.superbox((0.07, 0.085, 0.04), Fp, e=0.35, n=14), pouch, bone="hips")
+    return p.object(arm, sharp=40)
+
+
+def baldric(B, arm, mat, name, width=0.045, left=True):
+    """A strap from one shoulder across the chest to the opposite hip."""
+    T = B.T
+    sub = B.S.only(lambda b: b in ("spine", "chest", "shoulder.L", "shoulder.R", "hips"))
+    field = Offset(sub, 0.016)
+    zt, zb = B.J[2] + 0.06, T + 0.05
+    sx = 1 if left else -1
+    c = np.array([0.0, 0.012, (zt + zb) / 2])
+    e1 = unit((sx * 0.3, 0.0, zt - zb)); e2 = np.array([0.0, 1.0, 0.0])
+    th = np.linspace(0, 2 * np.pi, 120, endpoint=False)
+    Dd = np.cos(th)[:, None] * e1 + np.sin(th)[:, None] * e2
+    P = K.trace(field, np.tile(c, (120, 1)), Dd, far=0.7); N = K.grad(field, P)
+    V, Fs = K.ribbon(P + N * 0.002, N, width, 0.008, closed=True)
+    return Part(name).add((V, Fs), mat, weights=B.weights(V, sub)).object(arm, sharp=40)
+
+
+# ------------------------------------------------------------------ head and body extras
+def hair(B, arm, mat, name, style="short", length=1.0, seed=3):
+    """style: short | long | ponytail | topknot | wild. Locks are chains of balls, lumped for strands."""
+    hp, H, HC, T = B.hp, B.head, B.HC, B.T
+    cap = Shape(); cap.add(ellipsoid(hp(0, 0.014, 0.02), np.array((0.089, 0.106, 0.104)) * H), bone="head", r=0.1)
+    n = unit((0.0, 0.55, 0.84)); p0 = hp(0, -0.075, 0.045)
+    parts = [Offset(cap, 0.0, [lambda P: -((P - A(p0)) @ A(n))])]
+    locks = Shape()
+    rng = np.random.default_rng(seed)
+    if style in ("long", "wild"):
+        zs = np.linspace(B.N1[2] + 0.04, B.N1[2] - 0.22 * length, 6)
+        for x0 in np.linspace(-0.08, 0.08, 7):
+            sway = rng.normal(0, 0.012 if style == "long" else 0.03, 6)
+            pts = [hp(x0, 0.06, 0.06), hp(x0 * 1.1, 0.1, 0.0)] + [np.array([x0 * (1.3 + 0.4 * i / 5) * H + sway[i], 0.1 + 0.018 * i, zs[i]]) for i in range(6)]
+            locks.add(chain(pts, [0.026 * H, 0.03 * H] + list(np.linspace(0.03, 0.012, 6))), 0.02, "head", 0.1)
+        for sg in (1, -1):
+            pts = [hp(sg * 0.07, -0.03, 0.06), hp(sg * 0.09, -0.0, -0.03), hp(sg * 0.1, 0.02, -0.1), np.array([sg * 0.11 * H, 0.03, B.N0[2] + 0.02])]
+            locks.add(chain(pts, [0.02 * H, 0.024 * H, 0.02 * H, 0.012]), 0.016, "head", 0.1)
+    elif style == "ponytail":
+        pts = [hp(0, 0.09, 0.05), hp(0, 0.14, 0.0), hp(0, 0.15, -0.08), np.array([0, 0.11, B.N0[2] - 0.08 * length])]
+        locks.add(chain(pts, [0.03 * H, 0.026 * H, 0.02 * H, 0.01]), 0.02, "head", 0.1)
+    elif style == "topknot":
+        locks.add(sphere(hp(0, 0.04, 0.115), 0.035 * H), 0.02, "head", 0.1)
+    if locks.ops:
+        parts.append(locks)
+    f = Union(*parts) if len(parts) > 1 else parts[0]
+    lo = np.array([-0.26, -0.22, min(T + 0.22, B.N0[2] - 0.3 * length)]); hi = np.array([0.26, 0.34, B.top + 0.05])
+    V, Q = f.mesh(lo, hi, 0.005 if B.fast else 0.0026, band=8)
+    Nn = K.vertex_normals(V, Q)
+    V = V + Nn * (0.003 * K.lumps(V * np.array([1.0, 1.0, 0.2]), 240, 3, 11) + 0.004 * K.lumps(V * np.array([1.0, 1.0, 0.3]), 45, 4, 7))[:, None]
+    wh = sstep(B.N0[2] + 0.01, B.N1[2] + 0.03, V[:, 2])
+    return Part(name).add((V, Q), mat, weights={"head": wh, "chest": 1 - wh}).object(arm, sharp=40)
+
+
+def beard(B, arm, mat, name, length=1.0, width=1.0, moustache=True):
+    hp, H = B.hp, B.head
+    s = Shape()
+    L = length
+    for x in np.linspace(-0.055, 0.055, 7):                      # strands of beard across the jaw, meeting below the chin
+        top = hp(x * width, -0.085 + 0.25 * abs(x), -0.07 + 0.3 * abs(x))
+        mid = hp(x * 0.75 * width, -0.1 + 0.1 * abs(x), -0.13 - 0.03 * L)
+        end = hp(x * 0.3 * width, -0.085, -0.15 - 0.1 * L)
+        s.add(chain([top, mid, end], [0.026 * H * width, 0.026 * H * width, 0.012 * H]), 0.02, "head", 0.1)
+    for sg in (1, -1):                                             # sideburns into the jaw line
+        s.add(chain([hp(sg * 0.07, -0.02, -0.02), hp(sg * 0.068, -0.05, -0.07), hp(sg * 0.05, -0.08, -0.1)], [0.016 * H, 0.022 * H, 0.026 * H * width]), 0.02, "head", 0.1)
+        if moustache:
+            s.add(chain([hp(sg * 0.004, -0.106, -0.052), hp(sg * 0.03, -0.1, -0.062), hp(sg * 0.045, -0.088, -0.085)], [0.008 * H, 0.009 * H, 0.004 * H]), 0.006, "head", 0.1)
+    a, b = hp(-0.15, -0.2, -0.4), hp(0.15, 0.05, 0.0)
+    V, Q = s.mesh(np.minimum(a, b), np.maximum(a, b), 0.0035 if B.fast else 0.002, band=8)
+    Nn = K.vertex_normals(V, Q)
+    V = V + Nn * (0.0025 * K.lumps(V * np.array([1.0, 1.0, 0.15]), 300, 5, 11))[:, None]
+    return Part(name).add((V, Q), mat, weights={"head": np.ones(len(V))}).object(arm, sharp=40)
+
+
+def horns(B, arm, mat, name, kind="ram", size=1.0):
+    """kind: ram (curled), swept (back), straight (up), bull (out and forward), small (nubs)."""
+    hp, H = B.hp, B.head
+    p = Part(name)
+    for sg in (1, -1):
+        base = B.S.trace(hp(sg * 0.045, -0.035, 0.07), (sg * 0.4, -0.15, 1.0), 0.3)
+        L = 0.16 * H * size
+        if kind == "ram":
+            pts = [base, base + np.array([sg * 0.3, 0.5, 0.6]) * L, base + np.array([sg * 0.85, 0.9, 0.1]) * L,
+                   base + np.array([sg * 1.0, 0.35, -0.6]) * L, base + np.array([sg * 0.85, -0.3, -0.5]) * L]
+        elif kind == "swept":
+            pts = [base, base + np.array([sg * 0.2, 0.5, 0.7]) * L, base + np.array([sg * 0.35, 1.4, 0.9]) * L, base + np.array([sg * 0.4, 2.2, 0.7]) * L]
+        elif kind == "straight":
+            pts = [base, base + np.array([sg * 0.15, 0.1, 0.9]) * L, base + np.array([sg * 0.25, 0.25, 1.9]) * L]
+        elif kind == "bull":
+            pts = [base, base + np.array([sg * 0.9, 0.1, 0.25]) * L, base + np.array([sg * 1.5, -0.2, 0.8]) * L, base + np.array([sg * 1.6, -0.6, 1.3]) * L]
+        else:
+            pts = [base, base + np.array([sg * 0.1, 0.2, 0.45]) * L]
+        n = 22
+        path = K.smooth_path(pts, n)
+        rr = 0.03 * H * size * np.linspace(1.0, 0.06, n) ** 0.8
+        V, Fs = K.tube(path, rr, 12)
+        along = np.concatenate([np.repeat(np.linspace(0, 1, n), 12), [0.0, 1.0]])
+        p.add((V, Fs), mat, bone="head", attrs={"along": along})
+    return p.object(arm, sharp=50)
+
+
+def tail(B, arm, mat, name, length=1.0, r=0.022, tip=None, attrs=None):
+    """A tail from the base of the spine curving down to the floor and back (static: weighted to the hips)."""
+    T = B.T
+    L = 0.9 * length
+    pts = [np.array([0, 0.09, T + 0.04]), np.array([0, 0.2, T - 0.08]), np.array([0, 0.34, T - 0.35 * length]),
+           np.array([0.06, 0.48, max(0.04, T - 0.75 * length)]), np.array([0.14, 0.62 * length, 0.03])]
+    n = 28
+    path = K.smooth_path(pts, n)
+    rr = r * np.linspace(1.0, 0.25, n)
+    V, Fs = K.tube(path, rr, 12)
+    t = np.concatenate([np.repeat(np.linspace(0, 1, n), 12), [0.0, 1.0]])
+    wl = sstep(0.4, 1.0, t) * 0.5
+    w = {"hips": 1 - wl, "thigh.L": wl * 0.5, "thigh.R": wl * 0.5}
+    p = Part(name).add((V, Fs), mat, weights=w, attrs=attrs and {k: np.full(len(V), v) for k, v in attrs.items()})
+    if tip == "spade":
+        d = unit(path[-1] - path[-2]); side = unit(np.cross(d, (0, 0, 1)))
+        G = np.array([[path[-1] + d * v * 0.07 + side * x * (1 - abs(v - 0.3)) * 0.05 for v in np.linspace(-0.2, 1, 7)] for x in np.linspace(-1, 1, 7)])
+        p.add(K.sheet(G, 0.006), mat, weights={"hips": np.full(98, 0.5), "thigh.L": np.full(98, 0.25), "thigh.R": np.full(98, 0.25)})
+    return p.object(arm, sharp=40)
+
+
+def ears_long(B, arm, mat, name, length=1.0):
+    """Long pointed ears (elves, fey, fiends) on top of the Body's own ears."""
+    H = B.head
+    p = Part(name)
+    for sg in (1, -1):
+        root = B.hp(sg * 0.07, 0.012, 0.01)
+        e1 = unit((sg * 0.7, 0.45, 0.55)); e2 = unit(np.cross((0, -1.0, 0), e1)) * sg
+        e2 = unit(e2 - e1 * (e2 @ e1))
+        L = 0.12 * H * length; Wm = 0.035 * H
+        u = np.linspace(0, 1, 20)[:, None]; v = np.linspace(-1, 1, 10)[None, :]
+        hw = Wm * (1 - u) ** 1.1
+        G = root + e1 * (u * L)[..., None] + e2 * (v * hw)[..., None]
+        G = np.broadcast_to(G, (20, 10, 3)).copy()
+        p.add(K.sheet(G, 0.006), mat, bone="head")
+    return p.object(arm, sharp=50)

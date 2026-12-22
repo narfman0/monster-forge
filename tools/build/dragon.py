@@ -59,12 +59,16 @@ class Dragon(Quad):
             for sg, side in ((1, "l"), (-1, "r")):
                 m = MIR if sg < 0 else np.ones(3)
                 W = self.WING
+                # the canonical dragon wing chain (as the fly mocap has it): humerus, forearm, hand, then the leading
+                # finger in two; the other fingers hang off the hand as extras
+                mid = W["hand"] + (W["tips"][0] - W["hand"]) * 0.5
                 par_ = "chest"
-                for k, (a, b) in enumerate(((W["root"], W["elbow"]), (W["elbow"], W["wrist"]), (W["wrist"], W["hand"]))):
+                for k, (a, b) in enumerate(((W["root"], W["elbow"]), (W["elbow"], W["wrist"]), (W["wrist"], W["hand"]),
+                                            (W["hand"], mid), (mid, W["tips"][0]))):
                     nm = f"wing_{side}_{k + 1:02d}"
                     B.append((nm, par_, tuple(a * m), tuple(b * m), (0, 0, 1), True)); par_ = nm
-                for j, tip in enumerate(W["tips"]):
-                    B.append((f"wing_{side}_f{j + 1}", f"wing_{side}_03", tuple(W["hand"] * m), tuple(tip * m), (0, 0, 1), True))
+                for j, tip in enumerate(W["tips"][1:], 2):
+                    B.append((f"wing_{side}_f{j}", f"wing_{side}_03", tuple(W["hand"] * m), tuple(tip * m), (0, 0, 1), True))
         return B
 
     def _wings_points(self):
@@ -214,7 +218,7 @@ class Dragon(Quad):
             return
         hp, H = self.hp, self.HS
         p = Part(f"{self.prefix}_Horns")
-        L = self.horn_len; r = 0.2 * H * self.horn_r
+        L = self.horn_len; r = 0.2 * H * self.horn_r * min(1.0, 0.45 + 0.55 * L)
         for sg in (1, -1):
             for k in range(self.horn_count // 2 if self.horn_count > 1 else 1):
                 off = 0.12 * k
@@ -319,7 +323,7 @@ class Dragon(Quad):
         for sg, side in ((1, "l"), (-1, "r")):
             m = MIR if sg < 0 else np.ones(3)
             arm_line = [W["root"] * m, W["elbow"] * m, W["wrist"] * m, W["hand"] * m]
-            ribs = [(np.array([W["hand"] * m, t * m]), f"wing_{side}_f{j + 1}") for j, t in enumerate(W["tips"])]
+            ribs = [(np.array([W["hand"] * m, t * m]), f"wing_{side}_f{j + 1}" if j else "lead") for j, t in enumerate(W["tips"])]
             body = (np.array(W["body"]) * m)
             # finger panels
             for j in range(len(ribs) - 1):
@@ -332,7 +336,13 @@ class Dragon(Quad):
                         scallop = math.sin(math.pi * v) * s_ ** 2 * 0.34
                         G[i, k] = q - (q - W["hand"] * m) * scallop
                         wa[i, k] = 1 - v
-                self._panel(p, mat, G, {ba: wa, bb: 1 - wa})
+                wts = {bb: 1 - wa}
+                if ba == "lead":                                    # the leading finger is two bones
+                    sl = sstep(0.35, 0.65, np.linspace(0, 1, nu))[:, None]
+                    wts[f"wing_{side}_04"] = wa * (1 - sl); wts[f"wing_{side}_05"] = wa * sl
+                else:
+                    wts[ba] = wa
+                self._panel(p, mat, G, wts)
             # the inner panel: the last finger and the forearm back to the body side
             last, bl = ribs[-1]
             G = np.zeros((nu, nv, 3)); wb = np.zeros((nu, nv)); warm = np.zeros((nu, nv))
@@ -374,7 +384,8 @@ def scale_mat(name, base, dark, pale, accent=None, size=1.0, metal=0.15, rough=0
     m, nt, b = K._new(name); N = K.Nodes(nt)
     P = N.rest()
     mp = N.node("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1.0, 1.0, 1.0); N.link(P, mp.inputs[0])
-    vo = N.voronoi(mp.outputs[0], 70.0 / (size * scale), "DISTANCE_TO_EDGE"); cell = N.voronoi(mp.outputs[0], 70.0 / (size * scale), "F1")
+    dens = 38.0 / (size * scale)                      # scales per metre: ~2.5 cm on a wyrmling, ~16 cm on an ancient
+    vo = N.voronoi(mp.outputs[0], dens, "DISTANCE_TO_EDGE"); cell = N.voronoi(mp.outputs[0], dens, "F1")
     dist = vo.outputs["Distance"]
     col = N.ramp(N.attr("tone"), [(0.0, pale), (0.5, base), (1.0, dark)])
     shade = N.ramp(K._o(cell, "Color"), [(0.2, (0, 0, 0)), (0.9, (1, 1, 1))])

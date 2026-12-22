@@ -28,9 +28,10 @@ SOURCE = "srd-built"
 HUMANOID_PLANS = {"biped", "winged_biped"}
 
 
-def ext_entry(mid: str) -> dict:
+def ext_entry(mid: str, mon: dict) -> dict:
     return {"provider": "built", "uid": mid, "title": f"{mid} (Blender build)", "author": "monster-forge tools/build",
-            "license": "CC-BY-4.0", "tri_budget": 400000, "pose": "REST",
+            "license": "CC-BY-4.0", "tri_budget": 400000, "pose": "REST", "keep_props": True,
+            "upright": False,                                   # built Z up, facing -Y then turned: never re-stand it
             "note": "built in Blender from tools/build/recipes/" + mid + ".py"}
 
 
@@ -53,7 +54,7 @@ def main() -> int:
     for mid in a.ids:
         if mid not in reg:
             raise SystemExit(f"{mid}: not in the srd-built registry (no out/srd-built/{mid}/game.glb?)")
-        mon, ext = reg[mid], ext_entry(mid)
+        mon = reg[mid]; ext = ext_entry(mid, mon)
         glb = forge.OUT_ROOT / SOURCE / mid / "game.glb"
         if "import" in stages:
             of = sources.overrides_dir(SOURCE) / f"{mid}.json"            # game.glb already faces +Y: no auto facing

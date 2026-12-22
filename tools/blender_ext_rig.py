@@ -110,7 +110,7 @@ if job.get("drop_cards"):
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()  # re-evaluate: the bake below must see the edited meshes
 _b = ext.basis(arm, dg)
-R = ext.upright(_b)
+R = ext.upright(_b) if job.get("upright", True) is not False else Matrix.Identity(4)  # built quadrupeds: already Z up
 _props = [] if job.get("keep_props") else ext.outliers(meshes, dg, _b, R)
 _isl = []
 meshes = [o for o in meshes if o.name not in _props]  # filter first: a removed object has no .name

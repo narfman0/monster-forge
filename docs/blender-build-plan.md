@@ -4,8 +4,34 @@ Goal: a hand-modelled-quality model for each of the 330 SRD 5.2.1 monsters, buil
 Blender by script (no image or mesh generation), rigged, animated, and exported in the same
 layout the AI route writes, so Godot, the viewer and the shots read either one.
 
-Status: wave 0 done and the first pilot (goblin-warrior) runs end to end; see "Pipeline" below. `data/build_plan.json` holds the
-per-monster kit, wave and status; `python3 tools/build_plan.py` regenerates it (and prints the wave lists).
+Status (2026-12-22): all six pilot kits exist and five pilots run end to end (goblin-warrior, wolf, giant-spider, owlbear,
+harpy, young-red-dragon: built, baked, rigged, animated, in the viewer as `srd-built`). Three tables turn kits into many
+recipes: `dragons.py` (40 true dragons), `people.py` (25 human NPCs on `outfit.py`) and `beasts.py` (37 furred beasts,
+draft). `data/build_plan.json` holds the per-monster kit, wave and status; `python3 tools/build_plan.py` regenerates it
+(and prints the wave lists). Batch with `tools/build/batch.py` (see "Batches").
+
+### Kit and table status
+
+| kit / table | covers | state | known problems (next pass) |
+|---|---|---|---|
+| `humanoid.py` + `outfit.py` + `people.py` | 25 NPCs (115 humanoid-kit monsters) | knight, mage, guard look right | tabard panels flat; hood cowl gaps at the shoulders; beards blocky |
+| `quadruped.py` | wolf, owlbear | good (wolf), plush (owlbear) | owlbear: facial disc rim, barring, claws |
+| `beasts.py` | 37 beasts | **draft, not up to the bar** | big bodies split at a wasp waist, hindquarters balloon; horse head too long (muzzle ratio); cat faces still canine; lion mane swallows the face |
+| `arthropod.py` | giant-spider (15 arthropods) | good | insects, scorpions, crabs, centipedes not yet |
+| `dragon.py` + `dragons.py` | 40 true dragons | young red good; wing chain now `wing_x_01..05` like the fly mocap | wing backs bake pale (two-sided thin membrane); wings spread too high; metallic scales glitter when small |
+| harpy recipe | winged bipeds | reads as a harpy | feathers sparse; plumage reads like a tube top |
+
+### Lessons (kept here so the next pass does not relearn them)
+
+- Surface-nets meshes have non-manifold pinch edges; Collapse decimation never touches them and stalls (101k for a 30k
+  budget). `export_game.py` splits them first.
+- Furred bodies bake onto a smooth `*_GameProxy` envelope (kit.Fur envelope=True, kit.game_proxy) instead of the
+  decimated fur itself; smart-UV on decimated fur gave one island per triangle and black specks.
+- The bake reaches `BAKE_REACH` x height out and 2.5x that back (default 0.022).
+- Built quadrupeds must not be re-stood upright by ext_prep/ext_rig (`ext.upright: false`); quadcanon re-runs on
+  already-canonical names so `canon.json` exists and the mocap (fox, dragon) drives them.
+- Scale density follows body size (`dragon.scale_mat`: ~38 scales per metre / u): fixed density looked like glitter.
+- Long batches die with the Hermes terminal (SIGTERM ~10 min): run them as `systemd-run --user --unit=mf-batch-<name>`.
 
 ## Where we start
 
@@ -44,6 +70,8 @@ env -i HOME=$HOME PATH=/usr/bin:/bin PIL_PYTHON=~/.cache/mf-venv/bin/python \
   ~/.cache/mf-venv/bin/python tools/build/promote.py <id>     # import, QA, LODs, rig, clips (source srd-built)
 tools/build/bl.sh tools/build/look_clip.py -- <id>             # clip sheet of the rigged model
 python3 -I tools/sync_assets.py push --sources srd-built       # the private viewer, ?source=srd-built
+systemd-run --user --unit=mf-batch-x --working-directory=$PWD --setenv=HOME=$HOME --setenv=PATH=/usr/bin:/bin \
+  /usr/bin/python3 tools/build/batch.py <ids...> --jobs 4    # build+export+promote many; one line each in out/srd-built/_batch.log
 ```
 
 - `tools/build/recipes/<id>.py` defines `build(fast)` with `kit.py` / `humanoid.py` (moved from the private

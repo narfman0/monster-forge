@@ -168,8 +168,8 @@ def plan(mon: dict, parts: dict, kept: set) -> dict:
     kids = rt._children(bones)
     h = parts["height"]
     fail, problems = [], []
-    if parts.get("canon"):
-        return {"status": "fail", "problems": ["already canonical"], "names": {}}
+    # a rig already named canonically (a Blender-built creature) goes through the same gate: its map is the identity
+    # apart from extras, and canon.json gets the measures the quadruped mocap needs
     quad, changes = {}, []
     legs = parts["legs"]
     if parts.get("partial_legs") or parts.get("stand_fallback") or len(legs) != 4:
@@ -388,7 +388,7 @@ def run(mid: str, root: Path, dry: bool = False, blender: str = BLENDER, mon: di
     man = json.loads((d / "manifest.json").read_text())
     if (man.get("rig") or {}).get("tool") not in ("skintokens", None):
         return {"id": mid, "status": "skip", "problems": [f"rig tool {man['rig'].get('tool')}"]}
-    if all(f"{g}_foot" in joint_names(d / "model_rigged.glb") for g in rt.CANON_LEGS):
+    if all(f"{g}_foot" in joint_names(d / "model_rigged.glb") for g in rt.CANON_LEGS) and (d / "canon.json").exists():
         return {"id": mid, "status": "skip", "problems": ["already canonical"]}
     kept = set((man.get("rig") or {}).get("sockets") or {})
     parts = detect(mon, d, blender)
