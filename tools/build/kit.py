@@ -1122,7 +1122,7 @@ class Fur(Shape):
         return out / F(self.soft)
 
 
-def fur_mat(name, base, dark, pale, bare=(0.02, 0.018, 0.017), accent=None, rough=0.72, scale=1.0):
+def fur_mat(name, base, dark, pale, bare=(0.02, 0.018, 0.017), accent=None, rough=0.72, scale=1.0, spec=None):
     """Fur coloured from vertex attributes: `tone` 0 pale .. 0.5 base .. 1 dark, `accent` 0..1 toward `accent`,
     `groove` 0..1 (deep between clumps: darker), `bare` 0..1 (nose, pads, lips, eye rims: `bare` colour, glossier).
     Fine strands along the fur in the bump and a streaked colour, so a baked texture keeps them."""
@@ -1140,5 +1140,7 @@ def fur_mat(name, base, dark, pale, bare=(0.02, 0.018, 0.017), accent=None, roug
     N.link(col, b.inputs["Base Color"])
     N.link(N.math("SUBTRACT", rough, N.math("MULTIPLY", N.attr("bare"), rough - 0.3)), b.inputs["Roughness"])
     b.inputs["Sheen Weight"].default_value = 0.06
+    if spec is not None:                                       # dull the specular on dark hairy hides that read grey under the key
+        b.inputs["Specular IOR Level"].default_value = spec
     N.link(N.bump(N.math("ADD", strand, N.math("MULTIPLY", N.attr("groove"), -0.6)), 0.45, 0.0015 * scale), b.inputs["Normal"])
     return m

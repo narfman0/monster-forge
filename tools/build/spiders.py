@@ -56,7 +56,7 @@ def make(mid):
             return np.clip(t, 0, 1)
 
         base, dark, pale, bare = E["col"]
-        skin = K.fur_mat(f"{pre}_Skin", base=base, dark=dark, pale=pale, bare=bare, rough=0.6, scale=1.0)
+        skin = K.fur_mat(f"{pre}_Skin", base=base, dark=dark, pale=pale, bare=bare, rough=E.get("rough", 0.78), scale=1.0, spec=E.get("spec", 0.22))
         eye = K.glow(f"{pre}_Eye", E["eye"], E["glow"], base=tuple(c * 0.3 for c in E["eye"])) if E["glow"] else K.flat(f"{pre}_Eye", (0.01, 0.01, 0.01), 0.1, coat=1.0)
         fang = K.flat(f"{pre}_Fang", (0.012, 0.01, 0.01), 0.22, coat=0.6)
         TI = None
