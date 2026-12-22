@@ -178,7 +178,7 @@ class Quad:
                 s.add(ellipsoid((P["top"] + P["sh"]) / 2 + np.array([sg * 0.01, 0.02, 0]) * u, (0.05 * u * lr, 0.085 * u, 0.15 * u), R), 0.05, f"{leg}_shoulder", 0.1 * u)
                 s.add(cone(P["sh"], P["elbow"], 0.062 * u * lr, 0.046 * u * lr), 0.05, f"{leg}_upper", 0.08 * u)
                 s.add(ellipsoid((P["sh"] + P["elbow"]) / 2 + np.array([0, 0.035, 0.0]) * u, (0.05 * u * lr, 0.06 * u * lr, 0.11 * u)), 0.04, f"{leg}_upper", 0.08 * u)   # triceps
-                s.add(sphere(P["elbow"] + np.array([0, 0.02, 0]) * u, 0.042 * u * lr), 0.03, f"{leg}_lower", 0.06 * u)
+                s.add(sphere(P["elbow"] + np.array([0, 0.02, 0]) * u, 0.042 * u * lr), 0.03, f"{leg}_lower", 0.03 * u)   # short reach: the elbow lies on the ribs
                 s.add(cone(P["elbow"], P["wrist"], 0.042 * u * lr, 0.025 * u * lr), 0.03, f"{leg}_lower", 0.05 * u)
                 s.add(ellipsoid(P["elbow"] + (P["wrist"] - P["elbow"]) * 0.3, (0.036 * u * lr, 0.038 * u * lr, 0.1 * u)), 0.03, f"{leg}_lower", 0.05 * u)
                 ank_r = 0.024 * u * lr
@@ -186,7 +186,7 @@ class Quad:
                 s.add(cone(P["hip"], P["knee"], 0.08 * u * lr, 0.05 * u * lr), 0.05, f"{leg}_upper", 0.1 * u)
                 ung = self.legs == "unguligrade"                                 # a horse's thigh sits inside the body wall
                 th = (P["hip"] + P["knee"]) / 2 + np.array([0, 0.045, 0.06 if ung else 0.01]) * u
-                s.add(ellipsoid(th, (0.07 * u * lr, 0.12 * u * min(lr, 1.4), 0.16 * u * (0.8 if ung else 1.0))), 0.09 if ung else 0.05, f"{leg}_upper", 0.1 * u)   # thigh / ham
+                s.add(ellipsoid(th, (0.07 * u * lr, 0.12 * u * min(lr, 1.4), 0.16 * u * (0.8 if ung else 1.0))), 0.09 if ung else 0.05, f"{leg}_upper", 0.05 * u)   # thigh / ham (short reach: off the flank)
                 s.add(cone(P["knee"], P["hock"], 0.05 * u * lr, 0.028 * u * lr), 0.04, f"{leg}_lower", 0.06 * u)
                 s.add(ellipsoid(P["knee"] + (P["hock"] - P["knee"]) * 0.3 + np.array([0, 0.012, 0]) * u, (0.042 * u * lr, 0.05 * u * lr * (0.75 if ung else 1.0), 0.1 * u)), 0.04, f"{leg}_lower", 0.06 * u)   # gaskin
                 s.add(sphere(P["hock"] + np.array([0, 0.012, 0]) * u, 0.03 * u * lr), 0.02, f"{leg}_ankle", 0.04 * u)

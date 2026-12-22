@@ -25,6 +25,7 @@ OUT = os.path.join(MF, "out", "srd-built")
 PLAN = json.load(open(os.path.join(MF, "data", "build_plan.json")))["monsters"]
 BUDGET = {"tiny": 12500, "small": 20000, "medium": 30000, "large": 37500, "huge": 50000, "gargantuan": 62500}
 MOVE = {"walk", "run", "swim", "fly", "hover", "slither", "crawl", "burrow"}
+STRETCH_MAX = 7.0          # skin stretch p99.9 per clip (tools/build/stretch.py); the forge's UAL gate is 7 (10 for death)
 
 
 def check(mid):
@@ -66,6 +67,11 @@ def check(mid):
             p.append("missing " + ",".join(sorted(need - clips)))
         if not clips & MOVE:
             p.append("no locomotion clip")
+    sj = os.path.join(d, "anims", "stretch.json")
+    if os.path.exists(sj) and os.path.getmtime(sj) >= os.path.getmtime(os.path.join(d, "model_rigged.glb")):
+        bad = {c: v["p999"] for c, v in json.load(open(sj)).items() if v["p999"] > (10.0 if c == "death" else STRETCH_MAX)}
+        if bad:
+            p.append("stretch " + ", ".join(f"{c} {v}" for c, v in sorted(bad.items())))
     if PLAN.get(mid, {}).get("body_plan") in ("biped", "winged_biped") and clips:     # UAL clips, not the A-pose fallback
         wj = os.path.join(d, "anims", "walk.json")
         if os.path.exists(wj) and '"ual_clip"' not in open(wj).read():
