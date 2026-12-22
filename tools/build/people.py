@@ -334,9 +334,9 @@ FOLK = {
                                  "bear muzzle with a black nose, upright furry ears, small yellow eyes, clawed hands; patched hide "
                                  "armour and a hide kilt; morningstar and javelins are props",
                             body=dict(height=2.1, bulk=1.25, shoulders=1.15, arms=1.3, hands=1.3, feet=1.2, ears="round", ear=0.6, jaw=1.2,
-                                      brow=1.45, nose=0.8, lips=0.6, mouth=1.2, eyes=0.8, neck=1.2, snout="canine", snout_len=0.7,
+                                      brow=1.15, nose=0.8, lips=0.6, mouth=1.2, eyes=0.9, neck=1.2, snout="ape", snout_len=1.4,
                                       hump=0.9, claws=0.03),
-                            skin=(0.035, 0.024, 0.014), eye=(0.65, 0.42, 0.05), hair=("wild", (0.05, 0.032, 0.015)), beard=(0.5, (0.05, 0.032, 0.015)),
+                            skin=(0.035, 0.024, 0.014), eye=(0.75, 0.5, 0.06), eye_glow=1.5, hair=("wild", (0.05, 0.032, 0.015)), beard=None,
                             wrinkles=0.8, blotch=0.5,
                             mats={"pelt": ("fur", (0.12, 0.075, 0.032), (0.035, 0.022, 0.012), (0.22, 0.16, 0.08)),
                                   "hide": ("leather", (0.1, 0.065, 0.035)), "dark": ("leather", (0.035, 0.022, 0.014)),
@@ -348,9 +348,9 @@ FOLK = {
     "bugbear-stalker": dict(look="a lean, hunched bugbear ambusher: dark brown shaggy fur, a short bear muzzle, upright furry ears, "
                                  "long clawed arms, a dark hide kilt, a baldric and a short hide mantle over the hump",
                             body=dict(height=2.15, bulk=1.1, shoulders=1.1, arms=1.32, hands=1.3, feet=1.2, ears="round", ear=0.6, jaw=1.2,
-                                      brow=1.45, nose=0.8, lips=0.6, mouth=1.2, eyes=0.8, neck=1.15, snout="canine", snout_len=0.7,
+                                      brow=1.15, nose=0.8, lips=0.6, mouth=1.2, eyes=0.9, neck=1.15, snout="ape", snout_len=1.4,
                                       hump=1.0, claws=0.035),
-                            skin=(0.03, 0.022, 0.014), eye=(0.7, 0.45, 0.05), hair=("wild", (0.03, 0.02, 0.01)), beard=None, wrinkles=0.8, blotch=0.5,
+                            skin=(0.03, 0.022, 0.014), eye=(0.75, 0.5, 0.06), eye_glow=1.5, hair=("wild", (0.03, 0.02, 0.01)), beard=None, wrinkles=0.8, blotch=0.5,
                             mats={"pelt": ("fur", (0.075, 0.05, 0.025), (0.02, 0.014, 0.008), (0.16, 0.12, 0.07)),
                                   "hide": ("leather", (0.035, 0.026, 0.02)), "dark": ("leather", (0.018, 0.014, 0.012)),
                                   "iron": ("metal", (0.22, 0.22, 0.23))},
