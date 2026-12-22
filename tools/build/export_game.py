@@ -139,6 +139,42 @@ bpy.ops.object.vertex_group_normalize_all(lock_active=False)
 bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.mesh.normals_make_consistent(inside=False)
 bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def orient_islands(me):
+    """Flip every connected piece whose signed volume is negative (normals_make_consistent can turn a big decimated
+    body inside-out, which renders black in the game and bakes black AO). Returns how many pieces were flipped."""
+    nv = len(me.vertices)
+    ev = np.empty(len(me.edges) * 2, np.int64); me.edges.foreach_get("vertices", ev); ev = ev.reshape(-1, 2)
+    lab = np.arange(nv)
+    while True:                                                  # connected components by min-label propagation
+        m = np.minimum(lab[ev[:, 0]], lab[ev[:, 1]])
+        new = lab.copy(); np.minimum.at(new, ev[:, 0], m); np.minimum.at(new, ev[:, 1], m)
+        new = new[new]
+        if np.array_equal(new, lab):
+            break
+        lab = new
+    n = len(me.polygons)
+    ls = np.empty(n, np.int64); me.polygons.foreach_get("loop_start", ls)
+    lv = np.empty(len(me.loops), np.int64); me.loops.foreach_get("vertex_index", lv)
+    isl = lab[lv[ls]]
+    c = np.empty(n * 3); me.polygons.foreach_get("center", c)
+    nr = np.empty(n * 3); me.polygons.foreach_get("normal", nr)
+    ar = np.empty(n); me.polygons.foreach_get("area", ar)
+    contrib = np.einsum("ij,ij->i", c.reshape(-1, 3), nr.reshape(-1, 3)) * ar
+    keys, inv = np.unique(isl, return_inverse=True)
+    vol = np.bincount(inv, weights=contrib)
+    bad = np.nonzero(vol < 0)[0]
+    if len(bad):
+        flip = np.isin(inv, bad)
+        bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
+        bmesh.ops.reverse_faces(bm, faces=[bm.faces[i] for i in np.nonzero(flip)[0]])
+        bm.to_mesh(me); bm.free(); me.update()
+    return len(bad), len(keys)
+
+
+_fl = orient_islands(low.data)
+log("orient: flipped", _fl[0], "of", _fl[1], "pieces")
 low.data.shade_smooth()
 
 # ---------------------------------------------------------------- 3. UVs
