@@ -894,6 +894,41 @@ FOLK.update({
                      mats={"scales": ("scale", (0.12, 0.13, 0.03), 110.0), "gold": ("metal", (0.7, 0.52, 0.18))},
                      wear=[("tail_scales", "scales", {}), ("belt", "gold", dict(width=0.05))]),
 })
+
+FOLK.update({
+    "ettin": _giant("an ettin: a 4 m two-headed giant, filthy and brutish, each head with its own matted hair and snarling tusked "
+                    "face, hide armour and furs", 4.0, (0.2, 0.12, 0.08), None, None,
+                    {"hide": ("leather", (0.12, 0.08, 0.05)), "fur": ("cloth", (0.15, 0.1, 0.06)), "rope": ("leather", (0.06, 0.05, 0.03))},
+                    [("skirt", "hide", dict(z1="knee", loose=0.8, hem_ragged=0.08)), ("shirt", "fur", dict(sleeves="none", off=0.03, hem=None)),
+                     ("belt", "rope", {})],
+                    heads=(-0.11, 0.11), bulk=1.5, shoulders=1.35, jaw=1.3, brow=1.5, nose=1.3),
+    "glabrezu": _fiend("a glabrezu: a 4.5 m demon with a dog-like snarling head, curling ram horns, rust-red hide, two massive "
+                       "pincer arms and a smaller pair of clawed arms below them", 4.5, (0.1, 0.03, 0.02), wings=None, horns=("ram", 1.2), tail=0,
+                       snout="canine", snout_len=0.9, bulk=1.5, shoulders=1.3, hands=1.6, neck=1.2, eye=(0.9, 0.5, 0.05)),
+    "treant": dict(look="a treant: a 9 m living oak, a gnarled trunk of deep-furrowed bark for a body, root-like legs, branch arms, a "
+                        "craggy bark face with knot-hole eyes, a crown of leafy boughs",
+                   body=dict(height=9.0, bulk=1.6, waist=1.2, shoulders=1.15, arms=1.15, hands=1.5, legs=0.85, feet=1.6, neck=1.6, brow=1.7,
+                             nose=1.6, jaw=1.3, eyes=0.7, ears="round", ear=0.3),
+                   skin=(0.12, 0.08, 0.05), skin_mat=("stone", (0.13, 0.09, 0.05), 6.0), eye=(0.6, 0.5, 0.1), eye_glow=1.5, hair=None, beard=None,
+                   mats={"bark": ("stone", (0.11, 0.075, 0.045), 4.0), "leaves": ("cloth", (0.06, 0.14, 0.03))},
+                   wear=[("branches", "bark", dict(leaves="leaves", n=12, size=1.3))]),
+    "shambling-mound": dict(look="a shambling mound: a 2.4 m heap of rotting vines, moss and muck shaped roughly like a hunched man, "
+                                 "dripping weeds and leaves, no face",
+                            body=dict(height=2.4, bulk=1.7, waist=1.3, belly=0.8, shoulders=1.2, neck=1.5, arms=1.15, hands=1.3, nose=0.3, eyes=0.4,
+                                      brow=1.6, ears="round", ear=0.2, lid=-40.0, lid_low=-40.0),
+                            skin=(0.06, 0.08, 0.03), skin_mat=("stone", (0.06, 0.08, 0.03), 18.0), eye=(0.06, 0.08, 0.03), hair=("wild", (0.05, 0.08, 0.02)),
+                            beard=None, mats={"vines": ("cloth", (0.05, 0.09, 0.025)), "moss": ("cloth", (0.08, 0.11, 0.03))},
+                            wear=[("bandages", "vines", dict(rows=2.0, loose=1.0)), ("skirt", "moss", dict(z1="knee", loose=0.85, hem_ragged=0.15))]),
+    "tarrasque": dict(look="the tarrasque: a 15 m reptilian titan standing upright, a reflective armoured carapace on its back, two "
+                             "great forward horns, a mouth of sword-length teeth, massive clawed limbs, a long spiked tail",
+                      body=dict(height=15.0, bulk=2.0, shoulders=1.3, neck=1.6, legs=0.85, hands=1.5, feet=1.5, snout="reptile", snout_len=1.4,
+                                brow=1.7, jaw=1.4, eyes=0.6, ears="round", ear=0.2),
+                      skin=(0.08, 0.07, 0.04), skin_mat=("scale", (0.09, 0.08, 0.04), 40.0), eye=(0.9, 0.6, 0.05), eye_glow=3.0, hair=None, beard=None,
+                      mats={"shell": ("metal", (0.15, 0.14, 0.1)), "horn": ("horn", (0.1, 0.08, 0.05), (0.6, 0.55, 0.45)), "tail": ("scale", (0.09, 0.08, 0.04), 40.0)},
+                      wear=[("breastplate", "shell", dict(off=0.05, ridge=False)), ("pauldrons", "shell", dict(lames=2, size=1.3)),
+                            ("horns", "horn", dict(kind="bull", size=1.6)), ("tail", "tail", dict(length=2.0, r=0.08))]),
+})
+FOLK["glabrezu"]["extra_arms"] = ((-0.16, -0.02),)
 PEOPLE.update(FOLK)
 
 
@@ -986,7 +1021,7 @@ def make(mid):
             for k in ("z1", "top", "hem", "bottom"):
                 if k in kw:
                     kw[k] = _z(B, kw[k])
-            for k in ("trim", "buckle", "pouch", "straps", "sole", "lining", "membrane"):
+            for k in ("trim", "buckle", "pouch", "straps", "sole", "lining", "membrane", "leaves"):
                 if k in kw and isinstance(kw[k], str):
                     kw[k] = M[kw[k]]
             getattr(O, fn)(B, arm, M[mat], f"{pre}{i:02d}_{fn}", **kw)

@@ -33,6 +33,7 @@ DEFAULTS = dict(
     legless=0,                   # 1: no legs; the body tapers from the hips into a whirling column (spirits, elementals, genies)
                                  # 2: a snake / fish tail instead of legs (nagas, merfolk): leg bones dropped, tail_01..N from the hips
     tail_len=2.4, tail_r=0.13, tail_segments=10, flukes=0.0,
+    heads=(),                    # x offsets (reference m) of extra copies of the head and neck (an ettin: (-0.13, 0.13))
 )
 
 
@@ -71,6 +72,8 @@ class Body:
                      "ring": (0.0090, 0.0084, 0.0078, 0.0064), "pinky": (0.0082, 0.0076, 0.0070, 0.0058), "thumb": (0.0115, 0.0105, 0.0095, 0.0076)}.items()}
         self.S = Shape(); self.lipf = None
         self._torso(); self._legs(); self._arms(); self._head(); self._snout()
+        if self.heads:
+            self._more_heads()
         if self.skeleton:
             self._bones_only()
         if self.legless == 1:
@@ -307,6 +310,21 @@ class Body:
                 o_ = self.arm_R(sg) @ np.array([0, off, 0])
                 b(cone(p1 + o_, p2 + o_ * 1.2, 0.009, 0.008), f"forearm.{S_}", 0.003)
 
+    def _more_heads(self):
+        """Copies of the head and neck shapes (and the cuts that shape the face) at x offsets; the original is dropped."""
+        H = self.head
+        probe = np.array([self.hp(x, y, z) for x in (-0.06, 0, 0.06) for y in (-0.09, -0.04, 0.02) for z in (-0.08, 0, 0.06)]).astype(K.F)
+        ops = []
+        for o in self.S.ops:
+            headish = (o[0] == "u" and o[3] in ("head", "neck")) or (o[0] == "c" and float(np.min(o[1](probe))) < 0.0)
+            if headish:
+                for dx in self.heads:
+                    d = np.array([dx, 0, 0])
+                    ops.append((o[0], (lambda P, f=o[1], d=d: f(P - d.astype(P.dtype))), o[2], o[3], o[4]))
+            else:
+                ops.append(o)
+        self.S.ops = ops
+
     def tail_points(self):
         """The tail's spine: down from the hips to the floor, then coiled away along it (reference units)."""
         T, L = self.T, self.tail_len
@@ -510,15 +528,16 @@ class Body:
         print("  hands", round(time.time() - t0, 1), "s", flush=True)
         head = Offset(S_, 0.0, [lambda P: (zc - 0.004) - P[:, 2]])
         H = self.head
-        lo = self.HC + np.array([-0.13, -0.16 - self.snout_reach(), 0]) * H; lo[2] = zc - 0.012
-        hi = self.HC + np.array([0.13, 0.14, 0.13]) * H
+        hx = max([abs(x) for x in self.heads] + [0.0])
+        lo = self.HC + np.array([-0.13, -0.16 - self.snout_reach(), 0]) * H - np.array([hx, 0, 0]); lo[2] = zc - 0.012
+        hi = self.HC + np.array([0.13, 0.14, 0.13]) * H + np.array([hx, 0, 0])
         V, Q = head.mesh(lo, hi, 0.004 if fast else 0.002, band=8)
         lip = sstep(0.0022, 0.0, self.lipf(V.astype(K.F))) if lipcol else np.zeros(len(V))
         face = sstep(0.02, -0.03, (V[:, 1] - self.HC[1]) / H)
         p = Part(f"{pre}_Head").add((V, Q), skin, weights=self.weights(V), attrs={"mark": mark * (1 - 0.8 * face), "lip": lip})
         er = self.EYE_R * H
-        for sg in (1, -1):
-            ec = self.hp(sg * self.EYE[0], self.EYE[1], self.EYE[2]); look = unit((sg * 0.07, -1.0, 0.0))
+        for sg, dx in [(sg_, dx_) for dx_ in (self.heads or (0.0,)) for sg_ in (1, -1)]:
+            ec = self.hp(sg * self.EYE[0], self.EYE[1], self.EYE[2]) + np.array([dx, 0, 0]); look = unit((sg * 0.07, -1.0, 0.0))
             Fm = K.frame(ec, look, (0, 0, 1))
             t = np.linspace(0, np.pi, 20)[1:-1]
             EV, EF = K.lathe(np.stack([np.sin(t) * er, np.cos(t) * er], 1)[::-1], 24)

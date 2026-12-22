@@ -662,3 +662,25 @@ def tail_scales(B, arm, mat, name, top=None, off=0.006):
     V, Q, w = B.wear(off, lambda b: (b or "").startswith("tail") or b == "hips", [lambda P: P[:, 2] - zt])
     n = len(V)
     return Part(name).add((V, Q), mat, weights=w, attrs={"tone": np.full(n, 0.5), "belly": np.zeros(n), "bare": np.zeros(n), "accent": np.zeros(n)}).object(arm)
+
+
+def branches(B, arm, mat, name, leaves=None, n=9, size=1.0, seed=11):
+    """Gnarled branches growing up and out of the head and shoulders, forking once, with clumps of leaves (`leaves`)."""
+    rng = np.random.default_rng(seed)
+    p = Part(name)
+    roots = [(B.hp(0, 0.01, 0.08), "head")] + [(np.array([sg * 0.16, 0.06, B.T + 0.5]), "chest") for sg in (1, -1)]
+    for k in range(n):
+        root, bone = roots[k % len(roots)]
+        d = unit(np.array([rng.uniform(-0.8, 0.8), rng.uniform(-0.2, 0.6), 1.0]))
+        L = rng.uniform(0.25, 0.45) * size
+        mid = root + d * L * 0.5 + rng.normal(0, 0.03, 3)
+        tip = root + d * L + np.array([d[0] * 0.15, 0, 0])
+        p.add(K.tube(K.smooth_path([root, mid, tip], 12), np.linspace(0.035, 0.008, 12) * size, 10), mat, bone=bone)
+        f = mid + unit(np.array([-d[0] + rng.uniform(-0.5, 0.5), rng.uniform(-0.3, 0.3), 0.6])) * L * 0.4
+        p.add(K.tube(K.smooth_path([mid, (mid + f) / 2 + np.array([0, 0, 0.02]), f], 8), np.linspace(0.018, 0.005, 8) * size, 8), mat, bone=bone)
+        if leaves is not None:
+            for c in (tip, f):
+                for j in range(5):
+                    q = c + rng.normal(0, 0.04 * size, 3)
+                    p.add(K.ball(q, rng.uniform(0.035, 0.06) * size, 10, squash=(1.0, 1.0, 0.6)), leaves, bone=bone)
+    return p.object(arm, sharp=40)
