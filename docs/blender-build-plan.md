@@ -21,7 +21,7 @@ draft). `data/build_plan.json` holds the per-monster kit, wave and status; `pyth
 | `dragon.py` + `dragons.py` | 40 true dragons | young red good; wing chain now `wing_x_01..05` like the fly mocap | wing backs bake pale (two-sided thin membrane); wings spread too high; metallic scales glitter when small; attack_melee skin stretch ~8x at the armpits (forearms fused to the chest keel: narrow the keel or splay the elbows) |
 | harpy recipe | winged bipeds | reads as a harpy | feathers sparse; plumage reads like a tube top |
 | `people.py` FOLK | 25 monstrous people (giants, ogre, hobgoblins, bugbears, vampires, ghouls, zombies, mummies, wight, flesh golem, oni, hags) | hill giant, mummy, oni, bugbear checked | hair still helmet-like; clothes skin-tight |
-| `spiders.py` | spider, giant-wolf-spider, phase-spider | build | slightly greyish still (matte spec 0.22 since 12-22) |
+| `spiders.py` | spider, giant-wolf-spider, phase-spider | build | slightly greyish still (matte spec 0.22 since 12-22); death clip skin stretch ~7x where the hind legs touch the abdomen (splay them clear) |
 | `serpent.py` + `snakes.py` | 5 snakes + purple worm | viper and worm read | done 12-22: worm rears with hooked tooth rings and a dark throat, anaconda spots bold, hides matte |
 | `bugs.py` (Bug on arthropod) | scorpions, crabs, fire beetle, wasp, ankheg | all read | done 12-22: insects low and stocky, elytra in body colour; centipede kind added |
 | `oozes.py`, `swimmer.py` + `sea.py`, birds, REPTILE/AMPHIB beasts | oozes, mimic, sharks, whales, fish, raptors, bats, crocodiles, frogs | read | drafts |
