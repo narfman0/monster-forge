@@ -643,7 +643,10 @@ def fit_skintokens():
             J[f"ball_{s}"] = J[f"foot_{s}"] + Vector((0, 0.08 * HEIGHT, -0.04 * HEIGHT))
         J[f"ball_{s}"].z = max(J[f"ball_{s}"].z, GROUND + 0.005 * HEIGHT)
         foot = VERTS[(VERTS[:, 2] < GROUND + 0.06 * HEIGHT) & ((VERTS[:, 0] - J["pelvis"].x) * (1 if s == "r" else -1) > 0)]
-        toe = foot[np.argmax(foot[:, 1])]
+        if len(foot):
+            toe = foot[np.argmax(foot[:, 1])]
+        else:  # no foot on the floor (a floating spirit's smoking column): the toe leaf runs straight ahead of the ball
+            toe = (J[f"ball_{s}"] + Vector((0, 0.05 * HEIGHT, 0)))[:]
         J[f"ball_leaf_{s}"] = Vector((toe[0], toe[1], J[f"ball_{s}"].z))
         if f"clavicle_{s}" not in J:
             J[f"clavicle_{s}"] = J["spine_03"] + (J[f"upperarm_{s}"] - J["spine_03"]) * 0.1
