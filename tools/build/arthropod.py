@@ -169,6 +169,15 @@ class Arthropod:
 
     def weights(self, V, sharp=0.12):
         w = self.S.weights(V.astype(K.F), sharp)
+        # a leg's outer segments may lie against the abdomen (hind knees arch past it): on the trunk's own surface only
+        # the coxa may pull, or the abdomen's side tears when the legs fold (spider death clip stretched 13x)
+        limb = lambda b: (b or "").startswith(("leg_", "palp_"))
+        trunk = self.S.only(lambda b: b is not None and not limb(b), cuts=False)
+        if trunk.ops:
+            on = trunk(V.astype(K.F)) <= 0.004 * self.u + 1.5 * self.hair         # fur stands off the skin by its length
+            for bn in w:
+                if limb(bn) and not bn.endswith("_1"):
+                    w[bn][on] = 0.0
         for bn in w:
             side = "l" if ("_l" in bn) else "r" if ("_r" in bn) else None
             if side == "l":
