@@ -295,7 +295,7 @@ BEASTS.update({
                             coat=((0.12, 0.05, 0.02), (0.03, 0.015, 0.008), (0.3, 0.18, 0.1), None), pattern="plain", eye=(0.2, 0.12, 0.05),
                             mane=(0.08, 0.04, 0.02), face_col=(0.27, 0.15, 0.09),
                             torso=dict(scale=1.15, hair=(0.08, 0.045, 0.02), hair_len=1.2, beard=0.45, eye=(0.25, 0.15, 0.06),
-                                       armor=((0.13, 0.1, 0.06), (0.05, 0.028, 0.014)), held=(("longbow", "L"),))),
+                                       armor=((0.13, 0.1, 0.06), (0.05, 0.028, 0.014)))),
     "lamia": dict(look="a lamia: the body of a tawny lion with the torso, arms and head of a beautiful dark-haired woman; golden "
                          "jewellery", q=dict(_LION, head_style="none", ear_shape=None, height=1.2, neck=0.1, ruff=1.0),
                   coat=((0.34, 0.22, 0.09), (0.07, 0.045, 0.02), (0.6, 0.5, 0.32), None), pattern="plain", eye=(0.5, 0.3, 0.1),
@@ -731,8 +731,7 @@ def make(mid):
                 ac, rc = tw["armor"]
                 TS.cuirass(arm, Q.S, TI, K.scales(f"{pre}_Cuirass", ac, tuple(c * 0.25 for c in ac), size=60.0, metal=0.6, rough=0.45),
                            f"{pre}_Cuirass", trim=K.leather(f"{pre}_CuirassRim", rc), fast=Q.fast)
-            for kind, side in tw.get("held", ()):                  # weapons.py items in the human hands
-                TS.held(arm, TI, kind, pre, side)
+            # no "held" items: hands stay empty, weapons are runtime props (docs/equipment.md)
         if E.get("tail_spikes"):                                     # a manticore's tail: a fan of iron-dark spikes at the tip
             p = K.Part(f"{pre}_Spikes")
             hm = K.flat(f"{pre}_SpikeMat", (0.05, 0.04, 0.035), 0.3, coat=0.5)

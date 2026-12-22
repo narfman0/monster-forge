@@ -1236,7 +1236,7 @@ def make(mid):
                 if k in kw and isinstance(kw[k], str):
                     kw[k] = M[kw[k]]
             (XTRA.get(fn) or getattr(O, fn))(B, arm, M[mat], f"{pre}{i:02d}_{fn}", **kw)
-        import weapons                                             # held weapons and shields (weapons.WEAPONS[mid])
-        weapons.equip(B, arm, mid)
+        # no held weapons: docs/equipment.md (user rule) keeps hands empty; weapons and shields are runtime props.
+        # weapons.py can still make them (weapons.equip) for prop export, but never on the creature.
         return arm
     return build, look
