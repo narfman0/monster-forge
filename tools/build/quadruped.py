@@ -30,6 +30,10 @@ DEFAULTS = dict(
     leg_gap=0.0,                 # 1: spread lower legs fused to their pair (opt-in: by default it hollowed the rat and weasel
                                  # into rings and bloated elephant/hippo/rhino/mammoth rumps)
     forearm_clear=0.0,           # 0..1: push the forelegs out of a deep ribcage (fused skin tears in motion); dragons use 1
+    croup_drop=0.0,              # >0 (x u): lower the croup, rump, hip joints and tail root, the back sloping down from the
+                                 # withers to the tail (elephants, mammoths); off: 0
+    thigh=0.0,                   # >0: radius factor of the hind leg from hip to knee in place of leg_r*sqrt(bulk) (off: 0). Pillar-
+                                 # legged heavyweights (leg_r ~2, bulk ~2) grew a ~1 m round thigh standing above the croup as a ball
     junction=2.5, midline=0.05,  # skin weights where a leg meets the trunk (see weights): blend widening, midline fade (x u)
     equine=0.0,                  # 1: a horse's build (deep straight-bellied barrel, round quarters, deep flat neck, long wedge head)
     tail=0.46, tail_r=1.0, tail_droop=55.0, tail_bones=5, tail_lift=20.0,
@@ -126,6 +130,9 @@ class Quad:
             for k in ("elbow", "wrist", "paw", "toe"):
                 F[k] = F[k] + np.array([need, 0, 0])
         # leg_len is applied by the caller choosing `height` (shoulder height); joints are fixed fractions of it
+        if self.croup_drop:                             # opt-in: the back slopes down to a lower croup
+            for k in ("top", "hip"):
+                H[k] = H[k] - np.array([0.0, 0.0, self.croup_drop * u])
         self.F, self.H, self.u = F, H, u
         # neck and head
         nu = math.radians(self.neck_up)
@@ -141,6 +148,8 @@ class Quad:
         # tail
         n = self.tail_bones
         base = np.array([0.0, Yh + 0.13 * u, self.spine_z - 0.02 * u])
+        if self.croup_drop:
+            base = base - np.array([0.0, 0.0, self.croup_drop * u])
         pts = [base]
         for i in range(n):
             t = i / max(1, n - 1)
@@ -198,14 +207,15 @@ class Quad:
         mid = (Ys + Yh) / 2
         span = max(1.0, (Yh - Ys) / (0.62 * u))                               # a long body: stretch the barrel to meet chest and croup
         s.add(ellipsoid((0, mid - 0.06 * u, z(0.19)), (0.11 * u * bb, 0.17 * u * span, r(0.15 * (0.5 + 0.5 * w + 0.3 * self.belly)))), 0.06, "spine_02", 0.12 * u)
-        s.add(ellipsoid((0, mid + 0.13 * u * span, z(0.15) + 0.03 * u * (1 - w)), (0.1 * u * bb * (0.6 + 0.4 * w), 0.16 * u * span, r(0.115 * w + 0.03 * self.belly))), 0.06, "spine_01", 0.1 * u)
+        dc = self.croup_drop * u                                              # opt-in sloping back (0: off)
+        s.add(ellipsoid((0, mid + 0.13 * u * span, z(0.15) + 0.03 * u * (1 - w) - 0.5 * dc if dc else z(0.15) + 0.03 * u * (1 - w)), (0.1 * u * bb * (0.6 + 0.4 * w), 0.16 * u * span, r(0.115 * w + 0.03 * self.belly))), 0.06, "spine_01", 0.1 * u)
         if self.belly:
             s.add(ellipsoid((0, mid, z(0.3)), (0.12 * u * bb, 0.22 * u * span, r(0.12 * self.belly))), 0.06, "spine_02", 0.12 * u)
         if self.equine:                                                       # its own croup: no rump bulging out under the tail
             self._trunk_equine()
         else:
-            s.add(ellipsoid((0, Yh + 0.03 * u, z(0.12)), (0.11 * u * bb * hp_, 0.15 * u, r(0.12) * 1.1)), 0.05, "pelvis", 0.12 * u)          # croup
-            s.add(ellipsoid((0, Yh + 0.1 * u, hs - 0.1 * u), (0.075 * u * hp_, 0.1 * u, 0.08 * u)), 0.04, "pelvis", 0.1 * u)                   # rump
+            s.add(ellipsoid((0, Yh + 0.03 * u, z(0.12) - dc if dc else z(0.12)), (0.11 * u * bb * hp_, 0.15 * u, r(0.12) * 1.1)), 0.05, "pelvis", 0.12 * u)          # croup
+            s.add(ellipsoid((0, Yh + 0.1 * u, hs - 0.1 * u - dc if dc else hs - 0.1 * u), (0.075 * u * hp_, 0.1 * u, 0.08 * u)), 0.04, "pelvis", 0.1 * u)                   # rump
 
     def _trunk_equine(self):
         """A horse's barrel: deep, the back level and the underline straight from the girth to the flank (the separate
@@ -277,12 +287,13 @@ class Quad:
                 s.add(ellipsoid(P["elbow"] + (P["wrist"] - P["elbow"]) * 0.3, (0.036 * u * lr, 0.038 * u * lr, 0.1 * u)), 0.03, f"{leg}_lower", 0.05 * u)
                 ank_r = 0.024 * u * lr
             else:
-                s.add(cone(P["hip"], P["knee"], 0.08 * u * lr, 0.05 * u * lr), 0.05, f"{leg}_upper", 0.1 * u)
+                tl = self.thigh or lr                                            # hip..knee radius factor (opt-in, see DEFAULTS)
+                s.add(cone(P["hip"], P["knee"], 0.08 * u * tl, 0.05 * u * tl), 0.05, f"{leg}_upper", 0.1 * u)
                 ung = self.legs == "unguligrade"                                 # a horse's thigh sits inside the body wall
                 th = (P["hip"] + P["knee"]) / 2 + np.array([0, 0.045, 0.06 if ung else 0.01]) * u
-                s.add(ellipsoid(th, (0.07 * u * lr, 0.12 * u * min(lr, 1.4), 0.16 * u * (0.8 if ung else 1.0))), 0.09 if ung else 0.05, f"{leg}_upper", 0.05 * u)   # thigh / ham (short reach: off the flank)
-                s.add(cone(P["knee"], P["hock"], 0.05 * u * lr, 0.028 * u * lr), 0.04, f"{leg}_lower", 0.06 * u)
-                s.add(ellipsoid(P["knee"] + (P["hock"] - P["knee"]) * 0.3 + np.array([0, 0.012, 0]) * u, (0.042 * u * lr, 0.05 * u * lr * (0.75 if ung else 1.0), 0.1 * u)), 0.04, f"{leg}_lower", 0.06 * u)   # gaskin
+                s.add(ellipsoid(th, (0.07 * u * tl, 0.12 * u * min(tl, 1.4), 0.16 * u * (0.8 if ung else 1.0))), 0.09 if ung else 0.05, f"{leg}_upper", 0.05 * u)   # thigh / ham (short reach: off the flank)
+                s.add(cone(P["knee"], P["hock"], 0.05 * u * tl, 0.028 * u * lr), 0.04, f"{leg}_lower", 0.06 * u)
+                s.add(ellipsoid(P["knee"] + (P["hock"] - P["knee"]) * 0.3 + np.array([0, 0.012, 0]) * u, (0.042 * u * tl, 0.05 * u * tl * (0.75 if ung else 1.0), 0.1 * u)), 0.04, f"{leg}_lower", 0.06 * u)   # gaskin
                 s.add(sphere(P["hock"] + np.array([0, 0.012, 0]) * u, 0.03 * u * lr), 0.02, f"{leg}_ankle", 0.04 * u)
                 ank_r = 0.023 * u * lr
             s.add(cone(P["wrist" if front else "hock"], P["paw"], ank_r, ank_r * 0.95), 0.02, f"{leg}_ankle", 0.04 * u)
