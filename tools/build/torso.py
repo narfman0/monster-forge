@@ -1,16 +1,54 @@
 """A human torso, arms and head to graft onto a non-human body (centaur, lamia, drider): shapes added to the body's
 Shape and bones parented to one of its bones, in metres.
 
-    bones = add_torso(S, base, scale, parent="chest", female=False)    # base: the waist point on the creature's body
+    bones, info = add_torso(S, base, scale, parent="chest", female=False)    # base: the waist point on the creature's body
+    box = grow_box(box, info)                       # the body's meshing box must reach the hands and the crown
     # ... build the body as usual (with the torso's region marked bare if it is furred), then:
-    torso_eyes(arm, info, eye_mat)
+    torso_eyes(arm, info, eye_mat, name, skin=skin_mat)    # eyes in their sockets (+ lids when given the skin)
+    hair(arm, info, hair_mat, name, length=1.2)            # outfit.hair on the grafted head
+    beard(arm, info, hair_mat, name)                       # outfit.beard
+    cuirass(arm, S, info, mat, name)                       # a shell of armour over the human torso
 
-The torso faces -Y. scale 1.0 is a man-sized torso (waist to crown about 0.85 m). Bone names follow the humanoid kit
-(torso_01, torso_02, neck, head, shoulder/upper_arm/forearm/hand .L/.R) so the anim stage finds the arms and the head.
+The torso faces -Y. scale 1.0 is a man-sized torso (waist to crown about 0.85 m). The head is the humanoid kit's own
+(humanoid.Body: skull, face, nose, lips, ears, eye sockets), moved and scaled onto the graft's neck, so hair and beards
+come from outfit.py unchanged. Bone names follow the humanoid kit (torso_01, torso_02, neck, head,
+shoulder/upper_arm/forearm/hand .L/.R) so the anim stage finds the arms and the head.
 """
 import numpy as np
 import kit as K
-from kit import A, Part, sphere, ellipsoid, cone, chain, unit
+from kit import A, Part, Offset, sphere, ellipsoid, cone, chain, unit, sstep
+
+
+def _ref_body(female=False, fast=False):
+    """The humanoid kit's reference body, made without touching the global kit.SCALE (Body sets it)."""
+    import humanoid as HU
+    sc = K.SCALE
+    try:
+        kw = dict(jaw=0.92, brow=0.9, chin=0.95, lips=1.15, cheek=1.05, nose=0.92) if female else dict(jaw=1.08, brow=1.12, nose=1.05)
+        B = HU.Body("TorsoRef", fast=fast, **kw)
+    finally:
+        K.SCALE = sc
+    return B
+
+
+def _moved(f, hb, ht, s):
+    """A field defined around the reference body's head centre `hb`, moved to `ht` and scaled by `s` (stays a distance)."""
+    hb, ht = A(hb), A(ht)
+    return lambda P: f(((P - ht) / K.F(s) + hb).astype(P.dtype)) * K.F(s)
+
+
+def _bounded(f, c, R, margin):
+    """f (all inside the ball c, R) as one cheap field: points farther than `margin` outside the ball get the distance to
+    the ball (a lower bound, far from any surface or blend), only the rest pay for the ~50 pieces of a humanoid head."""
+    c = A(c)
+
+    def g(P):
+        d = (np.linalg.norm(P - c.astype(P.dtype), axis=1) - R).astype(P.dtype)
+        near = d < margin
+        if near.any():
+            d[near] = f(P[near])
+        return d
+    return g
 
 
 def add_torso(S, base, scale=1.0, parent="chest", female=False, bulk=1.0):
@@ -24,28 +62,33 @@ def add_torso(S, base, scale=1.0, parent="chest", female=False, bulk=1.0):
     if female:
         for sg in (1, -1):
             add(sphere(P(sg * 0.07, -0.1, 0.33), 0.065 * s), 0.03, "torso_02", 0.08)
-    add(cone(P(0, 0.01, 0.48), P(0, 0.0, 0.6), 0.055 * s, 0.05 * s), 0.03, "neck", 0.06)
-    hc = P(0, -0.01, 0.7)
-    add(ellipsoid(hc, (0.08 * s, 0.095 * s, 0.105 * s)), 0.02, "head", 0.1)                                   # skull
-    add(ellipsoid(hc + np.array([0, -0.035, -0.04]) * s, (0.065 * s, 0.065 * s, 0.08 * s)), 0.03, "head", 0.1)   # face
-    add(ellipsoid(hc + np.array([0, -0.03, -0.085]) * s, (0.05 * s, 0.055 * s, 0.035 * s)), 0.02, "head", 0.1)  # jaw
-    add(cone(hc + np.array([0, -0.085, 0.0]) * s, hc + np.array([0, -0.108, -0.035]) * s, 0.012 * s, 0.017 * s), 0.008, "head", 0.05)
+    add(cone(P(0, 0.01, 0.46), P(0, -0.005, 0.63), 0.056 * s, 0.05 * s), 0.03, "neck", 0.06)
+    add(cone(P(0, 0.02, 0.44), P(0, 0.01, 0.52), 0.075 * s, 0.05 * s), 0.04, "neck", 0.06)                         # the trapezius into the neck
+    # the head: the humanoid kit's (skull, face, nose, lips, ears, sockets), its centre put where the old egg head was
+    RB = _ref_body(female)
+    hc = P(0, -0.0, 0.705)
+    hb = A(RB.HC)
+    probe = (hb + np.stack(np.meshgrid(*[np.linspace(-0.14, 0.14, 9)] * 3, indexing="ij"), -1).reshape(-1, 3)).astype(K.F)
+    probe = probe[probe[:, 2] > RB.N1[2] - 0.02]
+    hs = K.Shape()                                                              # the head's own pieces and cuts, in order
+    hs.ops = [o for o in RB.S.ops if (o[0] == "u" and o[3] == "head") or (o[0] == "c" and float(np.min(o[1](probe))) < 0.0)]
+    S.add(_bounded(_moved(hs, hb, hc, s), hc, 0.17 * s * RB.head, 0.08 * s), 0.03 * s, "head", 0.1 * s)
     eyes = []
+    er = RB.EYE_R * RB.head * s
     for sg in (1, -1):
-        add(cone(hc + np.array([sg * 0.012, -0.085, 0.022]) * s, hc + np.array([sg * 0.05, -0.07, 0.022]) * s, 0.009 * s, 0.009 * s), 0.014, "head", 0.05)
-        ec = hc + np.array([sg * 0.031, -0.068, 0.004]) * s
-        S.cut(sphere(ec, 0.0135 * s), 0.003 * s)
-        eyes.append((ec, unit(np.array([sg * 0.07, -1.0, 0.0])), 0.0122 * s))
+        ec = hc + (A(RB.hp(sg * RB.EYE[0], RB.EYE[1], RB.EYE[2])) - hb) * s
+        eyes.append((ec, unit(np.array([sg * 0.07, -1.0, 0.0])), er))
+    top_z = hc[2] + (RB.top - hb[2]) * s
     B = [("torso_01", parent, tuple(P(0, 0.01, -0.02)), tuple(P(0, 0.01, 0.2)), (0, -1, 0), True),
          ("torso_02", "torso_01", tuple(P(0, 0.01, 0.2)), tuple(P(0, 0.01, 0.48)), (0, -1, 0), True),
-         ("neck", "torso_02", tuple(P(0, 0.01, 0.48)), tuple(P(0, 0.0, 0.6)), (0, -1, 0), True),
-         ("head", "neck", tuple(P(0, 0.0, 0.6)), tuple(P(0, 0.0, 0.82)), (0, -1, 0), True)]
+         ("neck", "torso_02", tuple(P(0, 0.01, 0.48)), tuple(P(0, 0.0, 0.61)), (0, -1, 0), True),
+         ("head", "neck", tuple(P(0, 0.0, 0.61)), (0.0, float(hc[1]), float(top_z)), (0, -1, 0), True)]
     for sg, side in ((1, "L"), (-1, "R")):
         sh0, sh = P(sg * 0.05, 0.01, 0.45), P(sg * 0.19, 0.01, 0.44)
         el, wr, hd = P(sg * 0.33, 0.03, 0.24), P(sg * 0.4, -0.06, 0.04), P(sg * 0.42, -0.1, -0.05)
-        add(sphere(sh, 0.055 * s), 0.04, f"upper_arm.{side}", 0.06)
-        add(cone(sh, el, 0.045 * s * bulk, 0.035 * s), 0.025, f"upper_arm.{side}", 0.05)
-        add(cone(el, wr, 0.035 * s, 0.026 * s), 0.02, f"forearm.{side}", 0.04)
+        add(sphere(sh, 0.06 * s * bulk), 0.04, f"upper_arm.{side}", 0.06)
+        add(cone(sh, el, 0.052 * s * bulk, 0.038 * s), 0.025, f"upper_arm.{side}", 0.05)
+        add(cone(el, wr, 0.04 * s * bulk, 0.027 * s), 0.02, f"forearm.{side}", 0.04)
         add(ellipsoid((wr + hd) / 2, (0.022 * s, 0.04 * s, 0.05 * s)), 0.015, f"hand.{side}", 0.03)
         for k in range(4):
             f0 = hd + np.array([sg * (0.012 * (k - 1.5)) * 0.8, -0.01, -0.02]) * s
@@ -54,8 +97,21 @@ def add_torso(S, base, scale=1.0, parent="chest", female=False, bulk=1.0):
               (f"upper_arm.{side}", f"shoulder.{side}", tuple(sh), tuple(el), (0, -1, 0), True),
               (f"forearm.{side}", f"upper_arm.{side}", tuple(el), tuple(wr), (0, -1, 0), True),
               (f"hand.{side}", f"forearm.{side}", tuple(wr), tuple(hd), (0, -1, 0), True)]
-    info = {"head": hc, "eyes": eyes, "base": b, "scale": s, "top": P(0, 0, 0.82)}
+    info = {"head": hc, "eyes": eyes, "base": b, "scale": s, "top": np.array([0.0, hc[1], top_z]), "ref": RB, "female": female}
     return B, info
+
+
+def grow_box(box, info, pad=0.04):
+    """Wrap a body's box(pad=None) -> (lo, hi) so it also holds the torso: hands, hair down the back, and the crown.
+    Without it a centaur's head is clipped off at the top of the horse's box (a neck stump under floating eyes)."""
+    b, s = info["base"], info["scale"]
+    tlo = b + np.array([-0.5, -0.25, -0.12]) * s - pad
+    thi = np.array([b[0] + 0.5 * s, b[1] + 0.25 * s, info["top"][2]]) + pad
+
+    def f(pad_=None):
+        lo, hi = box(pad_)
+        return np.minimum(lo, tlo), np.maximum(hi, thi)
+    return f
 
 
 def torso_region(info):
@@ -68,25 +124,114 @@ def torso_region(info):
     return f
 
 
-def torso_eyes(arm, info, eye_mat, name):
+def torso_eyes(arm, info, eye_mat, name, skin=None, skin_attrs=None):
+    """The eyeballs in the head's sockets; with `skin`, upper and lower lids over them (as humanoid.Body.build)."""
+    RB = info["ref"]
+    H = RB.head * info["scale"]
     p = Part(name)
     for c, look, er in info["eyes"]:
-        tt = np.linspace(0, np.pi, 18)[1:-1]
-        EV, EF = K.lathe(np.stack([np.sin(tt) * er, np.cos(tt) * er], 1)[::-1], 22)
+        tt = np.linspace(0, np.pi, 20)[1:-1]
+        EV, EF = K.lathe(np.stack([np.sin(tt) * er, np.cos(tt) * er], 1)[::-1], 24)
         EV[-2] = (0, 0, -er); EV[-1] = (0, 0, er)
         p.add((K.xf(EV, K.frame(c, look, (0, 0, 1))), EF), eye_mat, bone="head", attrs={"eye": np.arccos(np.clip(EV[:, 2] / er, -1, 1))})
+        if skin is None:
+            continue
+        u, v = np.meshgrid(np.linspace(-1.2, 1.2, 16), np.linspace(0.0, 1.0, 8), indexing="ij")
+        side = unit(np.cross((0, 0, 1.0), look)); Fl = np.eye(4)
+        Fl[:3, 0] = side; Fl[:3, 1] = np.cross(look, side); Fl[:3, 2] = look; Fl[:3, 3] = c
+        for lo_, sgn in ((RB.lid, 1.0), (RB.lid_low, -1.0)):
+            el = np.radians(lo_ + (82 - lo_) * v) * sgn
+            loc = np.stack([np.cos(el) * np.sin(u), np.sin(el), np.cos(el) * np.cos(u)], -1) * (er + 0.0012 * H)
+            G = K.xf(loc.reshape(-1, 3), Fl).reshape(16, 8, 3)
+            LV, LF = K.sheet(G, 0.002 * H, flip=(sgn < 0))
+            at = {k: np.full(len(LV), float(x)) for k, x in (skin_attrs or {}).items()}
+            p.add((LV, LF), skin, bone="head", attrs={"eye": np.zeros(len(LV)), **at})
     return p.object(arm)
 
 
-def hair(arm, info, mat, name, length=1.0, seed=5):
-    """Long locks falling from the crown down the back."""
-    rng = np.random.default_rng(seed)
-    hc, s = info["head"], info["scale"]
-    p = Part(name)
-    for k in range(40):
-        a = rng.uniform(-1.8, 1.8)
-        root = hc + np.array([np.sin(a) * 0.075, np.cos(a) * 0.07 + 0.02, 0.07]) * s
-        tip = root + np.array([np.sin(a) * 0.04, 0.06, -0.32 * length]) * s + rng.normal(0, 0.01, 3) * s
-        mid = (root + tip) / 2 + np.array([np.sin(a) * 0.04, 0.04, 0.03]) * s
-        p.add(K.tube(K.smooth_path([root, mid, tip], 10), np.linspace(0.012, 0.004, 10) * s, 6), mat, bone="head")
-    return p.object(arm)
+def _place(ob, info, rename=None):
+    """Move an object made on the reference body (outfit.py) onto the grafted head: same map as the head's fields."""
+    hb, hc, s = A(info["ref"].HC), A(info["head"]), float(info["scale"])
+    drop = np.array([0.0, 0.0, K.DROP])
+    me = ob.data
+    V = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", V)
+    V = ((V.reshape(-1, 3) / K.SCALE + drop - hb) * s + hc - drop) * K.SCALE
+    me.vertices.foreach_set("co", V.astype(np.float32).ravel())
+    if "rest" in me.attributes:
+        me.attributes["rest"].data.foreach_set("vector", V.astype(np.float32).ravel())
+    me.update()
+    for a, b in (rename or {}).items():
+        if a in ob.vertex_groups:
+            ob.vertex_groups[a].name = b
+    return ob
+
+
+def hair(arm, info, mat, name, length=1.0, seed=5, style="long", fast=False):
+    """outfit.hair on the grafted head: a scalp, combed tufts and (long) locks down the back of the neck."""
+    import outfit as OF
+    RB = info["ref"]; RB.fast = fast
+    return _place(OF.hair(RB, arm, mat, name, style=style, length=length, seed=seed), info, {"chest": "torso_02"})
+
+
+def beard(arm, info, mat, name, length=0.5, style=None, fast=False):
+    import outfit as OF
+    RB = info["ref"]; RB.fast = fast
+    return _place(OF.beard(RB, arm, mat, name, length=length, style=style), info)
+
+
+def cuirass(arm, S, info, mat, name, trim=None, off=0.022, fast=False):
+    """A shell of armour over the human torso (waist, over the shoulders, open round the neck and the arm joints), grown
+    from the torso's own shapes so it moves with them, with a belt round the bottom edge."""
+    from outfit import ring
+    b, s = info["base"], info["scale"]
+    keep = lambda bn: bn in ("torso_01", "torso_02")
+    sub = S.only(keep)
+    z0 = b[2] + 0.06 * s
+    nc = A(b + np.array([0, 0.005, 0]) * s)
+    clips = [lambda P: (z0 - P[:, 2]).astype(P.dtype),
+             lambda P: np.minimum(0.068 * s - np.linalg.norm(P[:, :2] - nc[:2], axis=1), P[:, 2] - (b[2] + 0.4 * s)).astype(P.dtype)]   # the neck hole
+    clips += [lambda P, c=A(b + np.array([sg * 0.2, 0.01, 0.44]) * s): (0.06 * s - np.linalg.norm((P - c) * np.array([1.0, 1.0, 1.3]), axis=1)).astype(P.dtype)
+              for sg in (1, -1)]                                 # open round each shoulder joint, so the arms swing free
+    f = Offset(sub, off * s, clips)
+    lo = b + np.array([-0.3, -0.25, 0.02]) * s; hi = b + np.array([0.3, 0.25, 0.56]) * s
+    V, Q = f.mesh(lo, hi, (0.007 if fast else 0.0035) * s, band=8)
+    p = Part(name).add((V, Q), mat, weights=sub.weights(V))
+    if trim is not None:
+        field = Offset(sub, off * s + 0.002)
+        Pr, Nr = ring(field, np.array([0, b[1], z0 + 0.014 * s]), 96, far=0.5 * s)
+        p.add(K.tube(np.concatenate([Pr + Nr * 0.003, Pr[:1] + Nr[:1] * 0.003]), 0.014 * s, 8, caps=False), trim, bone="torso_01")
+    return p.object(arm, sharp=30)
+
+
+def held(arm, info, kind, pre, side="L", tilt=8.0):
+    """An item from weapons.py (kind: longbow, pike, spear ...) upright in the torso's hand of `side`, rigid on hand.L/R:
+    its +Z (toward the tip) up and tipped `tilt` degrees forward, its +X (the bow's belly, the blade's edge) forward.
+    weapons.py owns the item shapes and materials; if it is missing or fails, the creature is built without it."""
+    try:
+        import math
+        import weapons as W
+        mats = W.Mats(f"{pre}_W")
+        chunks = getattr(W, kind)()
+        b, s = info["base"], info["scale"]
+        sg = 1.0 if side == "L" else -1.0
+        wr, hd = b + np.array([sg * 0.4, -0.06, 0.04]) * s, b + np.array([sg * 0.42, -0.1, -0.05]) * s
+        t = math.radians(tilt)
+        Z = np.array([0.0, -math.sin(t), math.cos(t)]); X = np.array([0.0, -math.cos(t), -math.sin(t)])
+        M = np.eye(4); M[:3, 0] = X * s; M[:3, 1] = np.cross(Z, X) * s; M[:3, 2] = Z * s; M[:3, 3] = (wr + hd) / 2 + np.array([sg * 0.012, 0, 0]) * s
+        p = Part(f"{pre}_{kind.capitalize()}")
+        local = []
+        for ch in chunks:
+            V, Fs, mk = ch[:3]
+            m = mats(mk) if isinstance(mk, str) else mats(*mk)
+            p.add((K.xf(V, M), Fs), m, bone=f"hand.{side}", attrs=ch[3] if len(ch) > 3 else None)
+            local.append(np.asarray(V, float) * s)
+        ob = p.object(arm, sharp=50)
+        L = np.concatenate(local) * K.SCALE                       # grain along the stave, not the world
+        if len(L) == len(ob.data.vertices):
+            ob.data.attributes["rest"].data.foreach_set("vector", L.astype(np.float32).ravel())
+        return ob
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        print(f"torso.held: no {kind} (weapons.py missing or failed); built without it", flush=True)
+        return None

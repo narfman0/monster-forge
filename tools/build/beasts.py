@@ -294,7 +294,8 @@ BEASTS.update({
                             q=dict(EQUID, head_style="none", ear_shape=None, height=1.6, length=0.95, bulk=1.15, neck=0.1, fur=0.006, fur_cell=0.02),
                             coat=((0.12, 0.05, 0.02), (0.03, 0.015, 0.008), (0.3, 0.18, 0.1), None), pattern="plain", eye=(0.2, 0.12, 0.05),
                             mane=(0.08, 0.04, 0.02), face_col=(0.27, 0.15, 0.09),
-                            torso=dict(scale=1.15, hair=(0.08, 0.045, 0.02), hair_len=1.2, eye=(0.25, 0.15, 0.06))),
+                            torso=dict(scale=1.15, hair=(0.08, 0.045, 0.02), hair_len=1.2, beard=0.45, eye=(0.25, 0.15, 0.06),
+                                       armor=((0.13, 0.1, 0.06), (0.05, 0.028, 0.014)), held=(("longbow", "L"),))),
     "lamia": dict(look="a lamia: the body of a tawny lion with the torso, arms and head of a beautiful dark-haired woman; golden "
                          "jewellery", q=dict(_LION, head_style="none", ear_shape=None, height=1.2, neck=0.1, ruff=1.0),
                   coat=((0.34, 0.22, 0.09), (0.07, 0.045, 0.02), (0.6, 0.5, 0.32), None), pattern="plain", eye=(0.5, 0.3, 0.1),
@@ -535,7 +536,9 @@ def _mane(Q, arm, E, mat):
     rng = np.random.default_rng(4)
     p = K.Part(f"{Q.prefix}_Mane")
     u = Q.u
-    if E.get("torso") or not hasattr(Q, "neck_axis"):              # no horse neck (centaur) or an older build: the plain crest
+    if E.get("torso"):                                              # a centaur: a human torso, not a horse neck, so no crest
+        pass                                                        # (traced from the withers it sprouted off the human head)
+    elif not hasattr(Q, "neck_axis"):                               # an older build: the plain crest
         N0, N2 = Q.N0, Q.N2
         for i, t in enumerate(np.linspace(0.0, 1.0, 26)):
             q = N0 + (N2 - N0) * t
@@ -644,6 +647,7 @@ def make(mid):
             base = np.array([0, Q.Ys - 0.04 * Q.u, Q.height - 0.06 * Q.u])
             TB, TI = TS.add_torso(Q.S, base, tw.get("scale", 1.0), parent="chest", female=tw.get("female", False), bulk=tw.get("bulk", 1.0))
             Q.bare_regions.append((TS.torso_region(TI), 1.0))
+            Q.box = TS.grow_box(Q.box, TI)                          # or the head is clipped off at the top of the horse's box
         if E.get("heads"):                                          # several heads: the neck and head shapes copied side by side
             offs = [np.array([dx * Q.u, 0, 0]) for dx in E["heads"]]
             probe = np.array([Q.hp(f, x, z) for f in (0.0, 0.8, 1.6, 2.4) for x in (-0.5, 0, 0.5) for z in (-0.4, 0, 0.4)])
@@ -716,9 +720,19 @@ def make(mid):
             WG.beak_part(Q, arm, beak, K.flat(f"{pre}_Beak", E.get("beak_col", (0.6, 0.48, 0.1)), 0.3, coat=0.4), E.get("head_size", 1.0))
         if TI:
             import torso as TS
-            TS.torso_eyes(arm, TI, K.eye(f"{pre}_TEye", E["torso"].get("eye", (0.25, 0.15, 0.06))), f"{pre}_TorsoEyes")
-            if E["torso"].get("hair"):
-                TS.hair(arm, TI, K.hair(f"{pre}_Hair", E["torso"]["hair"]), f"{pre}_Hair", length=E["torso"].get("hair_len", 1.0))
+            tw = E["torso"]
+            TS.torso_eyes(arm, TI, K.eye(f"{pre}_TEye", tw.get("eye", (0.25, 0.15, 0.06))), f"{pre}_TorsoEyes", skin=skin, skin_attrs={"bare": 1.0, "tone": 0.5})
+            if tw.get("hair"):
+                hm = K.hair(f"{pre}_Hair", tw["hair"], sheen=0.08)
+                TS.hair(arm, TI, hm, f"{pre}_Hair", length=tw.get("hair_len", 1.0), fast=Q.fast)
+                if tw.get("beard"):
+                    TS.beard(arm, TI, hm, f"{pre}_Beard", length=tw["beard"], fast=Q.fast)
+            if tw.get("armor"):                                      # (colour, rim colour): a scale cuirass over the human torso
+                ac, rc = tw["armor"]
+                TS.cuirass(arm, Q.S, TI, K.scales(f"{pre}_Cuirass", ac, tuple(c * 0.25 for c in ac), size=60.0, metal=0.6, rough=0.45),
+                           f"{pre}_Cuirass", trim=K.leather(f"{pre}_CuirassRim", rc), fast=Q.fast)
+            for kind, side in tw.get("held", ()):                  # weapons.py items in the human hands
+                TS.held(arm, TI, kind, pre, side)
         if E.get("tail_spikes"):                                     # a manticore's tail: a fan of iron-dark spikes at the tip
             p = K.Part(f"{pre}_Spikes")
             hm = K.flat(f"{pre}_SpikeMat", (0.05, 0.04, 0.035), 0.3, coat=0.5)
