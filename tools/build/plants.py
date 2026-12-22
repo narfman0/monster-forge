@@ -143,9 +143,11 @@ class Plant:
                     for j, (armp, rr, segs) in enumerate(self.limbs):
                         if np.linalg.norm(armp[-1] - c) < 1e-6:
                             bn = f"branch_{j + 1}_{segs}"
-                    for q in range(26 if k == "tree" else 18):
-                        pos = c + rng.normal(0, 0.12 * h if k == "tree" else 0.15 * h, 3) * np.array([1, 1, 0.7])
-                        p.add(K.ball(pos, rng.uniform(0.04, 0.08) * h, 10, squash=(1, 1, 0.7)), mats["leaves"], bone=bn)
+                    sig = 0.07 * h if k == "tree" else 0.06 * h          # dense clumps hugging the branch tips
+                    for q in range(40 if k == "tree" else 34):
+                        off = rng.normal(0, sig, 3) * np.array([1, 1, 0.75])
+                        pos = c + off * min(1.0, 2.2 * sig / (np.linalg.norm(off) + 1e-6))
+                        p.add(K.ball(pos, rng.uniform(0.035, 0.065) * h, 10, squash=(1, 1, 0.7)), mats["leaves"], bone=bn)
                 p.object(arm)
             if self.EYES:
                 p = Part(f"{self.prefix}_Eyes")
