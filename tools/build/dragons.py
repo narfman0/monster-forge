@@ -75,7 +75,7 @@ def make(colour, age):
         u = a["height"] / 0.8
         D = Dragon(colour.capitalize()[:3], fast=fast, height=a["height"], length=a["length"], bulk=a["bulk"], chest=1.25,
                    waist=0.9, neck=a["neck"], neck_up=40.0, neck_r=1.3, head=a["head"] / u * (1.0 if age != "wyrmling" else 1.0),
-                   head_down=8.0, legs="digitigrade", leg_r=1.8, paws=a["paws"] / u * 1.25, stance=1.4,
+                   head_down=8.0, legs="digitigrade", leg_r=1.8, paws=a["paws"] / u * 1.25, stance=1.4, forearm_clear=1.0,
                    tail=a["tail"], tail_r=1.6, tail_droop=35.0, tail_lift=12.0, tail_bones=9,
                    snout=c.get("snout", 1.0), horns=c["horns"], horn_len=a["horn_len"] * c.get("horn_len", 1.0), horn_r=c.get("horn_r", 1.0),
                    frill=c.get("frill", 0.0), chin_spikes=c.get("chin", 0.0), cheek_spikes=1.0 if colour in ("red", "black", "green") else 0.6,
@@ -136,7 +136,7 @@ def make_other(mid):
         u = dd["height"] / 0.8
         pre = mid[:3].capitalize()
         D = Dragon(pre, fast=fast, height=dd["height"], length=dd["length"], bulk=dd["bulk"], chest=1.2, waist=0.9, neck=dd["neck"], neck_up=40.0,
-                   neck_r=dd.get("neck_r", 1.2), head=dd["head"], head_down=8.0, legs="digitigrade", leg_r=dd["leg_r"], paws=dd["paws"], stance=1.3,
+                   neck_r=dd.get("neck_r", 1.2), head=dd["head"], head_down=8.0, legs="digitigrade", leg_r=dd["leg_r"], paws=dd["paws"], stance=1.3, forearm_clear=1.0,
                    tail=dd["tail"], tail_r=1.4, tail_droop=30.0, tail_lift=12.0, tail_bones=9, snout=dd["snout"], horns=dd["horns"],
                    wings=dd.get("wings", 1.0), wing_span=dd["wing_span"], wing_fold=0.45, wing_arms=dd.get("wing_arms", False), spikes=dd["spikes"],
                    tail_tip=dd["tail_tip"], scale_size=1.0)

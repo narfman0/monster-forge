@@ -27,6 +27,7 @@ DEFAULTS = dict(
     head=1.0, muzzle=1.0, muzzle_w=1.0, cranium=1.0, head_down=14.0, # head size, muzzle length / width, skull, head tilt
     ears=1.0, ear_shape="point", eyes=1.0, nose=1.0, jowl=0.0, head_style="canine",   # "none": the recipe makes the head
     legs="digitigrade", leg_len=1.0, leg_r=1.0, paws=1.0, toes=4, stance=1.0,
+    forearm_clear=0.0,           # 0..1: push the forelegs out of a deep ribcage (fused skin tears in motion); dragons use 1
     tail=0.46, tail_r=1.0, tail_droop=55.0, tail_bones=5, tail_lift=20.0,
     fur=0.022, fur_cell=0.03, fur_stretch=2.4, ruff=1.5, tail_fur=1.9, leg_fur=0.5, face_fur=0.45,
 )
@@ -86,6 +87,25 @@ class Quad:
             H["hock"] = np.array([0.085 * u * st, Yh + 0.13 * u, hs * 0.25])
             H["paw"] = np.array([0.085 * u * st, Yh + 0.065 * u, 0.045 * u])
             H["toe"] = np.array([0.085 * u * st, Yh + 0.0 * u, 0.02 * u])
+        # the forearm must hang clear of the ribcage (the same ellipsoid _shape makes): a deep, broad chest (dragons) put
+        # the elbow inside it and the skin fused, tearing ~8x when the leg swung. Push elbow..toe out just enough.
+        bb, cd, dp = math.sqrt(self.bulk), self.chest, self.depth
+        top = hs - 0.03 * u
+        zc = top - (top - (hs - 0.25 * cd * u)) * dp
+        rx, ry, rz = 0.125 * u * bb, 0.25 * u, 0.2 * cd * u * dp
+        yc = Ys + 0.05 * u
+        lr = self.leg_r * math.sqrt(self.bulk)
+        need = 0.0
+        for k in ("elbow", "wrist"):
+            p = F[k]
+            q = 1 - ((p[2] - zc) / rz) ** 2 - ((p[1] - yc) / ry) ** 2
+            if q > 0:
+                need = max(need, rx * math.sqrt(q) + 0.05 * u * lr - p[0])
+        need *= self.forearm_clear                      # opt-in: dragons splay well; bears and elephants go bow-legged
+        self.forearm_push = need / u
+        if need > 0:
+            for k in ("elbow", "wrist", "paw", "toe"):
+                F[k] = F[k] + np.array([need, 0, 0])
         # leg_len is applied by the caller choosing `height` (shoulder height); joints are fixed fractions of it
         self.F, self.H, self.u = F, H, u
         # neck and head
