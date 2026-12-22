@@ -334,9 +334,9 @@ FOLK = {
                                  "bear muzzle with a black nose, upright furry ears, small yellow eyes, clawed hands; patched hide "
                                  "armour and a hide kilt; morningstar and javelins are props",
                             body=dict(height=2.1, bulk=1.25, shoulders=1.15, arms=1.3, hands=1.3, feet=1.2, ears="round", ear=0.6, jaw=1.2,
-                                      brow=1.15, nose=0.8, lips=0.6, mouth=1.2, eyes=0.9, neck=1.2, snout="ape", snout_len=1.4,
-                                      hump=0.9, claws=0.03),
-                            skin=(0.035, 0.024, 0.014), eye=(0.75, 0.5, 0.06), eye_glow=1.5, hair=("wild", (0.05, 0.032, 0.015)), beard=None,
+                                      brow=1.0, nose=0.8, lips=0.6, mouth=1.2, eyes=1.3, eye_fwd=0.02, lid=30, lid_low=38, neck=1.2, snout="ape", snout_len=1.4,
+                                      hump=0.9, claws=0.03, nosepad=0.026, muzzle_mouth=1),
+                            skin=(0.11, 0.068, 0.034), eye=(0.75, 0.42, 0.04), hair=None, beard=None,   # no fringe: "wild" tufts droop over the eyes; the pelt furs the head
                             wrinkles=0.8, blotch=0.5,
                             mats={"pelt": ("fur", (0.12, 0.075, 0.032), (0.035, 0.022, 0.012), (0.22, 0.16, 0.08)),
                                   "hide": ("leather", (0.1, 0.065, 0.035)), "dark": ("leather", (0.035, 0.022, 0.014)),
@@ -348,9 +348,9 @@ FOLK = {
     "bugbear-stalker": dict(look="a lean, hunched bugbear ambusher: dark brown shaggy fur, a short bear muzzle, upright furry ears, "
                                  "long clawed arms, a dark hide kilt, a baldric and a short hide mantle over the hump",
                             body=dict(height=2.15, bulk=1.1, shoulders=1.1, arms=1.32, hands=1.3, feet=1.2, ears="round", ear=0.6, jaw=1.2,
-                                      brow=1.15, nose=0.8, lips=0.6, mouth=1.2, eyes=0.9, neck=1.15, snout="ape", snout_len=1.4,
-                                      hump=1.0, claws=0.035),
-                            skin=(0.03, 0.022, 0.014), eye=(0.75, 0.5, 0.06), eye_glow=1.5, hair=("wild", (0.03, 0.02, 0.01)), beard=None, wrinkles=0.8, blotch=0.5,
+                                      brow=1.0, nose=0.8, lips=0.6, mouth=1.2, eyes=1.3, eye_fwd=0.02, lid=30, lid_low=38, neck=1.15, snout="ape", snout_len=1.4,
+                                      hump=1.0, claws=0.035, nosepad=0.026, muzzle_mouth=1),
+                            skin=(0.085, 0.055, 0.03), eye=(0.75, 0.42, 0.04), hair=None, beard=None, wrinkles=0.8, blotch=0.5,
                             mats={"pelt": ("fur", (0.075, 0.05, 0.025), (0.02, 0.014, 0.008), (0.16, 0.12, 0.07)),
                                   "hide": ("leather", (0.035, 0.026, 0.02)), "dark": ("leather", (0.018, 0.014, 0.012)),
                                   "iron": ("metal", (0.22, 0.22, 0.23))},
@@ -468,16 +468,16 @@ FOLK = {
 
 FOLK.update({
     "lich": dict(look="a lich: a desiccated undead archmage, skin like grey parchment over the skull, burning blue pinpoint eyes, "
-                      "a tarnished gold circlet, layered black and deep purple robes with gold trim, a high collar",
-                 body=dict(height=1.8, bulk=0.66, waist=0.66, cheek=0.5, brow=1.3, nose=0.6, snub=0.8, jaw=1.1, lips=0.3, skull=1.0, gaunt=0.7,
-                           eye_r=0.38, claws=0.022, hands=1.1),
-                 skin=(0.17, 0.16, 0.13), eye=(0.35, 0.7, 1.0), eye_glow=14.0, hair=None, beard=None, wrinkles=1.0, blotch=1.0,
+                      "a tall tarnished gold crown, layered black and deep purple robes with gold trim, a high collar",
+                 body=dict(height=1.8, bulk=0.62, waist=0.62, neck=0.72, cheek=0.4, brow=1.4, nose=0.6, snub=0.8, jaw=1.1, lips=0.2, skull=1.5, gaunt=1.0,
+                           hollows=1, eye_r=0.5, claws=0.024, hands=1.1, finger_len=1.15, finger_r=0.66),
+                 skin=(0.17, 0.16, 0.13), eye=(0.35, 0.7, 1.0), eye_glow=24.0, hair=None, beard=None, wrinkles=1.0, blotch=1.0,
                  mats={"robe": ("cloth", (0.01, 0.009, 0.012)), "over": ("cloth", (0.014, 0.004, 0.02)), "gold": ("metal", (0.55, 0.42, 0.15)),
                        "leather": ("leather", (0.03, 0.02, 0.015)), "gem": ("glow", (0.2, 0.5, 1.0), 6.0)},
                  wear=[("boots", "leather", dict(top="shin")), ("shirt", "robe", dict(sleeves="long", hem=None)),
-                       ("skirt", "robe", dict(z1="ankle", loose=0.82, hem_ragged=0.1)), ("shirt", "over", dict(sleeves="long", off=0.028, hem=None, neck=0.08)),
+                       ("skirt", "robe", dict(z1="ankle", loose=0.82, hem_ragged=0.1)), ("shirt", "over", dict(sleeves="long", off=0.028, hem=None, neck=0.05)),
                        ("skirt", "over", dict(z1="ankle", loose=0.9, flare=0.12, arc=(-60, 240), off=0.04, hem_ragged=0.16, trim="gold")),
-                       ("belt", "gold", dict(width=0.04)), ("circlet", "gold", dict(gem="gem"))]),
+                       ("belt", "gold", dict(width=0.04)), ("circlet", "gold", dict(gem="gem", points=9, crown=2.4))]),
     "troll": dict(look="a 2.7 m troll: gangly and hunched, rubbery mottled moss-green skin, a long drooping nose, tiny black eyes, "
                        "a wild mane of dark green-black hair, long clawed arms reaching to the knees, a torn hide loincloth",
                   body=dict(height=2.7, bulk=1.05, waist=0.82, shoulders=1.15, arms=1.5, hands=1.6, feet=1.4, legs=1.12, neck=1.1, jaw=1.35, belly=0.15,
@@ -485,11 +485,13 @@ FOLK.update({
                   skin=(0.07, 0.12, 0.05), eye=(0.02, 0.02, 0.02), hair=("wild", (0.02, 0.035, 0.02)), beard=None, wrinkles=1.0, blotch=1.0,
                   mats={"hide": ("leather", (0.06, 0.05, 0.035))},
                   wear=[("skirt", "hide", dict(z1="midthigh", loose=0.82, hem_ragged=0.08))]),
-    "doppelganger": dict(look="a doppelganger in its true form: a lean grey humanoid with smooth hairless skin, an elongated "
-                              "featureless face with huge pale silver eyes, long fingers, a plain grey wrap",
-                         body=dict(height=1.85, bulk=0.72, waist=0.68, shoulders=0.95, neck=0.85, nose=0.3, snub=1.0, lips=0.3, mouth=0.75, brow=0.6,
-                                   eyes=1.5, ears="round", ear=0.25, hands=1.35, arms=1.12, legs=1.06, chin=1.5, jaw=0.85, cheek=0.5),
-                         skin=(0.21, 0.21, 0.22), eye=(0.9, 0.9, 0.92), eye_glow=1.2, hair=None, beard=None, wrinkles=0.2,
+    "doppelganger": dict(look="a doppelganger in its true form: a lean, slightly stooped grey-white humanoid with smooth hairless skin, "
+                              "an elongated skull, huge blank white eyes, no nose but two slits, a thin lipless mouth, overly long "
+                              "thin limbs and fingers, a plain grey wrap",
+                         body=dict(height=1.88, bulk=0.6, waist=0.6, shoulders=0.9, neck=0.7, noseless=1, cranium=1.0, stoop=0.7,
+                                   lips=0.1, mouth=0.95, brow=0.45, eyes=1.45, eye_shape=0.9, eye_fwd=0.012, ears="round", ear=0.2,
+                                   hands=1.15, finger_len=1.5, finger_r=0.78, arms=1.2, legs=1.1, chin=1.25, jaw=0.78, cheek=0.4),
+                         skin=(0.25, 0.255, 0.27), eye=(0.92, 0.93, 0.95), eye_glow=2.5, hair=None, beard=None, wrinkles=0.2,
                          mats={"wrap": ("cloth", (0.06, 0.06, 0.065))},
                          wear=[("skirt", "wrap", dict(z1="midthigh", loose=0.74, flare=0.02)), ("belt", "wrap", dict(width=0.04))]),
     "dryad": dict(look="a dryad: a slender fey woman with smooth pale-green skin faintly grained like bark, long hair of trailing "
@@ -1036,15 +1038,27 @@ def patch_skin(name, tones, seam=(0.02, 0.012, 0.012)):
     return m
 
 
-def circlet(B, arm, mat, name, points=5, gem=None, off=0.004):
-    """A thin metal band round the brow with low points standing up from it and a stone at the front."""
+def circlet(B, arm, mat, name, points=5, gem=None, off=0.004, crown=0.0):
+    """A thin metal band round the brow with low points standing up from it and a stone at the front.
+    crown > 0: a crown instead, a deeper band with `points` tall spikes all the way round, tallest at the front and
+    flaring outward, `crown` times the circlet's point height (reads at full-body distance)."""
     H, HC = B.head, B.HC
     z = HC[2] + 0.035 * H
     field = Offset(B.S.only(lambda b: b == "head"), off)
     P, N = O.ring(field, np.array([HC[0], HC[1] + 0.008 * H, z]), 72, far=0.4)
     p = Part(name).add(K.tube(np.concatenate([P, P[:1]]), 0.0055 * H, 8, caps=False), mat, bone="head")
     front = np.argsort(P[:, 1])[:1][0]
-    for k in range(points):                                         # points across the front
+    if crown:
+        P2, N2 = O.ring(field, np.array([HC[0], HC[1] + 0.008 * H, z + 0.014 * H]), 72, far=0.4)
+        p.add(K.tube(np.concatenate([P2, P2[:1]]), 0.0055 * H, 8, caps=False), mat, bone="head")   # a second, upper band
+        for k in range(points):
+            i = (front + int(round(k * len(P) / points))) % len(P)
+            a = 2 * np.pi * k / points
+            h = 0.05 * crown * H * (0.6 + 0.4 * np.cos(a))
+            out = N2[i] * np.array([1.0, 1.0, 0.0]) * 0.25 * h                       # flaring outward as they rise
+            pts = np.array([P[i] - (0, 0, 0.004 * H), P2[i] + (0, 0, h * 0.35) + out * 0.4, P2[i] + (0, 0, h) + out])
+            p.add(K.tube(pts, np.array([0.011, 0.007, 0.001]) * H, 8), mat, bone="head")
+    for k in range(0 if crown else points):                         # points across the front
         i = (front + int((k - (points - 1) / 2) * 5)) % len(P)
         h = (0.05 - 0.012 * abs(k - (points - 1) / 2)) * H
         p.add(K.tube(np.array([P[i] - (0, 0, 0.004 * H), P[i] + (0, 0, h * 0.5), P[i] + (0, 0, h)]), np.array([0.008, 0.005, 0.0008]) * H, 8), mat, bone="head")

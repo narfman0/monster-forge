@@ -46,6 +46,16 @@ DEFAULTS = dict(
     lumpy=0.0,                   # amplitude (reference m) of a rough, hand-sculpted surface (clay)
     rot=0,                       # how many rotted-through holes in the trunk show the ribs
     patches=0.0,                 # cell size (reference m) of a stitched patchwork hide (attrs patch/seam, stitches as a part)
+    # face and limb features (all off by default)
+    noseless=0,                  # 1: no nose; two slit nostrils in a flat face
+    cranium=0.0,                 # 0..1 the skull drawn out up and back
+    stoop=0.0,                   # 0..1 the head and neck carried forward and low (the neck bone follows)
+    eye_fwd=0.0,                 # head units: the eyes (and their sockets) brought forward, so big eyes bulge instead of sinking
+    eye_shape=0.0,               # 0..1 lidless eyes drawn out into wide almonds, slanting up at the outer corners
+    finger_len=1.0, finger_r=1.0,   # finger length / thickness against the hand; thin fingers get knobbly knuckles
+    hollows=0,                   # 1 (with skull): the sockets, nose hole and mouth filled black behind the eyes and teeth
+    nosepad=0.0,                 # size (head units) of a dark, wet animal nose pad on the end of a snout
+    muzzle_mouth=0,              # 1: a mouth line cut round the front of the snout (the human one is buried under it)
 )
 
 
@@ -69,18 +79,20 @@ class Body:
         self.BALL = np.array([0.112, -0.12 * self.feet, 0.025]); self.TOE = np.array([0.116, -0.2 * self.feet, 0.022])
         self.J = np.array([0.182 * self.shoulders, 0.012, T + 0.505])          # left shoulder joint
         self.N0 = np.array([0, 0.018, T + 0.565]); self.N1 = np.array([0, -0.002, T + 0.655])
+        if self.stoop:                                                         # head thrust forward and low
+            self.N1 = self.N1 + np.array([0, -0.045, -0.014]) * self.stoop
         self.HC = self.N1 + np.array([0, -0.022, 0.095 * self.head])           # middle of the skull
         self.UP = 0.285 * self.arms; self.FORE = 0.255 * self.arms; self.W = self.UP + self.FORE
-        self.top = self.HC[2] + 0.112 * self.head
+        self.top = self.HC[2] + (0.112 + 0.022 * self.cranium) * self.head
         K.SCALE = self.height / self.top
-        W, hs = self.W, self.hands
+        W, hs, fl = self.W, self.hands, self.finger_len
         self.FINGERS = {
-            "index": finger_pts((W + 0.092 * hs, -0.030 * hs, -0.002), (1, -0.10, 0), np.array((0.040, 0.025, 0.021)) * hs),
-            "middle": finger_pts((W + 0.097 * hs, -0.010 * hs, 0.0), (1, -0.02, 0), np.array((0.044, 0.028, 0.022)) * hs),
-            "ring": finger_pts((W + 0.093 * hs, 0.010 * hs, -0.002), (1, 0.06, 0), np.array((0.040, 0.026, 0.021)) * hs),
-            "pinky": finger_pts((W + 0.084 * hs, 0.029 * hs, -0.005), (1, 0.14, 0), np.array((0.031, 0.020, 0.019)) * hs),
-            "thumb": finger_pts((W + 0.030 * hs, -0.037 * hs, -0.008), (0.62, -0.78, -0.05), np.array((0.036, 0.030, 0.026)) * hs, droop=5.0)}
-        self.FRAD = {k: np.array(v) * hs for k, v in {"index": (0.0092, 0.0086, 0.0080, 0.0066), "middle": (0.0094, 0.0088, 0.0082, 0.0068),
+            "index": finger_pts((W + 0.092 * hs, -0.030 * hs, -0.002), (1, -0.10, 0), np.array((0.040, 0.025, 0.021)) * hs * fl),
+            "middle": finger_pts((W + 0.097 * hs, -0.010 * hs, 0.0), (1, -0.02, 0), np.array((0.044, 0.028, 0.022)) * hs * fl),
+            "ring": finger_pts((W + 0.093 * hs, 0.010 * hs, -0.002), (1, 0.06, 0), np.array((0.040, 0.026, 0.021)) * hs * fl),
+            "pinky": finger_pts((W + 0.084 * hs, 0.029 * hs, -0.005), (1, 0.14, 0), np.array((0.031, 0.020, 0.019)) * hs * fl),
+            "thumb": finger_pts((W + 0.030 * hs, -0.037 * hs, -0.008), (0.62, -0.78, -0.05), np.array((0.036, 0.030, 0.026)) * hs * fl, droop=5.0)}
+        self.FRAD = {k: np.array(v) * hs * self.finger_r for k, v in {"index": (0.0092, 0.0086, 0.0080, 0.0066), "middle": (0.0094, 0.0088, 0.0082, 0.0068),
                      "ring": (0.0090, 0.0084, 0.0078, 0.0064), "pinky": (0.0082, 0.0076, 0.0070, 0.0058), "thumb": (0.0115, 0.0105, 0.0095, 0.0076)}.items()}
         self.S = Shape(); self.lipf = None
         self._torso(); self._legs(); self._arms(); self._head(); self._snout(); self._features()
@@ -105,6 +117,17 @@ class Body:
     def hp(self, x, y, z):
         """A point in the head: x to his left, y back (the face is -y), z up, from the middle of the skull, unscaled."""
         return self.HC + np.array([x, y, z]) * self.head
+
+    def almond(self, r):
+        """eye_shape: radii (across, up, deep) of an almond eye of radius r."""
+        k = self.eye_shape
+        return r * (1 + 0.35 * k), r * (1 - 0.38 * k), r
+
+    def almond_R(self, sg, tilt=16.0):
+        """eye_shape: the almond's axes (columns: across, up, deep), its outer corner raised by `tilt` degrees."""
+        t = np.radians(tilt * self.eye_shape)
+        across = np.array([np.cos(t), 0.0, sg * np.sin(t)]); up = np.array([-sg * np.sin(t), 0.0, np.cos(t)])
+        return np.stack([across, up, np.array([0.0, 1.0, 0.0])], 1)
 
     def surface(self, origin, direction, far=0.5, shape=None):
         return (shape or self.S).trace(origin, direction, far)
@@ -207,12 +230,13 @@ class Body:
             ae((UP + FORE * 0.32, 0, 0.004), (FORE * 0.34, 0.039 * b, 0.044 * b), 0.03, "forearm", 0.045)
             ae((W + 0.05 * hs, 0, -0.002), (0.054 * hs, 0.044 * hs, 0.0165 * hs), 0.02, "hand", 0.03)           # palm, flat, facing down
             ae((W + 0.04 * hs, -0.027 * hs, -0.012 * hs), (0.033 * hs, 0.02 * hs, 0.017 * hs), 0.012, "hand", 0.03)   # ball of the thumb
+            kn = 1.06 * (1.0 + 0.8 * max(0.0, 1.0 - self.finger_r))                              # thin fingers: knobbly knuckles
             for fg, pts in self.FINGERS.items():
                 rr = self.FRAD[fg]
                 for i in range(3):
                     ac(pts[i], pts[i + 1], rr[i], rr[i + 1], 0.005 if i == 0 else 0.0025, f"{fg}.0{i + 1}", rr[i])
                     if i < 2:
-                        s.add(sphere(self.arm_pt(pts[i + 1] + (0, 0, 0.0015), sg), rr[i + 1] * 1.06), 0.003, f"{fg}.0{i + 1}.{S}", rr[i])
+                        s.add(sphere(self.arm_pt(pts[i + 1] + (0, 0, 0.0015), sg), rr[i + 1] * kn), 0.003, f"{fg}.0{i + 1}.{S}", rr[i])
 
     def _snout(self):
         """An animal muzzle grown forward out of the lower face (in head units; the face is -y)."""
@@ -258,6 +282,13 @@ class Body:
         elif k == "beak":
             cn((0, -0.07, -0.02), (0, -0.12 - 0.08 * L, -0.06), 0.04, 0.012, 0.02)
             cn((0, -0.12 - 0.08 * L, -0.06), (0, -0.115 - 0.08 * L, -0.1), 0.012, 0.003, 0.01)                     # the hook
+        mc = {"ape": (-0.07, -0.088), "canine": (-0.06, -0.06), "cat": (-0.07, -0.07)}.get(k)
+        if self.muzzle_mouth and mc:                                     # the mouth line round the muzzle, corners turned down
+            P = []
+            for t in np.linspace(-1, 1, 15):
+                ph = np.radians(80 * t)
+                P.append(s.trace(hp(0, mc[0], mc[1] - 0.012 * t * t), (np.sin(ph), -np.cos(ph), 0.0), 0.3))
+            s.cut(chain(np.array(P), list(0.0034 * H * (1 - 0.55 * np.abs(np.linspace(-1, 1, 15))))), 0.003)
 
     def _features(self):
         """Species features grown into or cut from the field: gaunt, hump, skull, rot (the ribs, claws, tusks, tongue and
@@ -454,6 +485,9 @@ class Body:
         def sp(c, r, k=0.02):
             s.add(sphere(hp(*c), r * H), k, "head", 0.1)
         e((0, 0.014, 0.02), (0.077, 0.096, 0.092), 0.03)                                   # brain case
+        if self.cranium:                                                                   # the skull drawn out, back and up
+            c_ = self.cranium; R_ = K.rotx(28)[:3, :3]
+            s.add(ellipsoid(hp(0, 0.025 + 0.035 * c_, 0.03 + 0.02 * c_), np.array((0.07, 0.088 + 0.024 * c_, 0.078)) * H, R_), 0.04, "head", 0.1)
         e((0, -0.034, -0.04), (0.064, 0.066, 0.082), 0.03)                                 # the mask of the face
         e((0, -0.03, -0.082), (0.055 * jw, 0.062, 0.036), 0.03)                            # jaw
         sp((0, -0.074 - 0.006 * (self.chin - 1), -0.104), 0.022 * self.chin, 0.02)         # chin
@@ -464,11 +498,12 @@ class Body:
             s.add(cone(hp(sg * 0.012, -0.085, 0.0175), hp(sg * 0.054, -0.068, 0.018), 0.009 * br * H, 0.009 * br * H), 0.016, "head", 0.1)   # brow
             e((sg * 0.03, -0.079, -0.047), (0.022, 0.014, 0.02), 0.02)                     # flesh of the cheek
         sn = self.snub
-        s.add(cone(hp(0, -0.094 + 0.004 * sn, 0.006), hp(0, -0.116 - 0.004 * (ns - 1) + 0.011 * sn, -0.034 + 0.005 * sn), 0.009 * H, 0.0105 * ns * H), 0.012, "head", 0.1)   # nose
-        sp((0, -0.120 - 0.006 * (ns - 1) + 0.012 * sn, -0.037 + 0.006 * sn), 0.0122 * ns, 0.008)
-        e((0, -0.087, -0.051), (0.015, 0.012, 0.012), 0.012)                               # between nose and lip
-        for sg in (1, -1):
-            sp((sg * 0.0135 * ns, -0.107, -0.041), 0.0095 * ns, 0.006)                     # wings of the nose
+        if not self.noseless:
+            s.add(cone(hp(0, -0.094 + 0.004 * sn, 0.006), hp(0, -0.116 - 0.004 * (ns - 1) + 0.011 * sn, -0.034 + 0.005 * sn), 0.009 * H, 0.0105 * ns * H), 0.012, "head", 0.1)   # nose
+            sp((0, -0.120 - 0.006 * (ns - 1) + 0.012 * sn, -0.037 + 0.006 * sn), 0.0122 * ns, 0.008)
+            e((0, -0.087, -0.051), (0.015, 0.012, 0.012), 0.012)                           # between nose and lip
+            for sg in (1, -1):
+                sp((sg * 0.0135 * ns, -0.107, -0.041), 0.0095 * ns, 0.006)                 # wings of the nose
         lp = self.lips
         mw = self.mouth
         up = ellipsoid(hp(0, -0.097, -0.0625), np.array((0.024 * mw, 0.011, 0.0068 * lp)) * H)
@@ -484,9 +519,12 @@ class Body:
             if self.ears == "point":
                 s.add(cone(hp(sg * 0.079, 0.014, 0.004), hp(sg * 0.094, 0.05, 0.062), 0.011 * H, 0.002 * H), 0.012, "head", 0.1)
             s.cut(ellipsoid(hp(sg * 0.0865, 0.008, -0.01), np.array((0.006, 0.0105 * er, 0.019 * er)) * H, R), 0.006)        # the bowl of the ear
-        self.EYE = np.array([0.0315, -0.0705 + 0.0122 * (self.eyes - 1), 0.003]); self.EYE_R = 0.0122 * self.eyes   # a bigger eye sits deeper
+        self.EYE = np.array([0.0315, -0.0705 + 0.0122 * (self.eyes - 1) - self.eye_fwd, 0.003]); self.EYE_R = 0.0122 * self.eyes   # a bigger eye sits deeper
         for sg in (1, -1):
             c = hp(sg * self.EYE[0], self.EYE[1], self.EYE[2])
+            if self.eye_shape:                                                             # an almond socket, the eye fills it
+                s.cut(ellipsoid(c + (0, -0.002 * H, 0), np.array(self.almond(1.0)) * 0.0128 * H * self.eyes, self.almond_R(sg)), 0.005)
+                continue
             s.cut(sphere(c + (0, -0.002 * H, 0), 0.0138 * H * self.eyes), 0.007)                                              # socket
             s.add(torus(c + np.array([0, -0.0035, 0.0]) * H, (sg * 0.16, -1.0, 0.0), 0.0128 * H * self.eyes, 0.0034 * H), 0.004, "head", 0.1)   # rim of the lids
         mouth = []
@@ -498,6 +536,10 @@ class Body:
         self.MOUTH = mouth
         for sg in ((1, -1) if not self.blank else ()):
             s.cut(chain(mouth * (sg, 1, 1), list(0.0024 * H * np.linspace(1.0, 0.45, len(mouth)))), 0.0025)   # fading out at the corners
+            if self.noseless:                                                              # two slits, leaning together at the top
+                nz = s.trace(hp(sg * 0.008, -0.05, -0.034), (0, -1.0, 0.0), 0.2)
+                s.cut(ellipsoid(nz, np.array((0.0022, 0.006, 0.0095)) * H, K.roty(-sg * 18)[:3, :3]), 0.002)
+                continue
             nz = s.trace(hp(0, -0.09, -0.043), (sg * 0.36, -1.0, -0.42), 0.2)
             s.cut(sphere(nz, 0.0042 * H * ns), 0.002)                                      # nostril
 
@@ -560,7 +602,7 @@ class Body:
         return {bn: v / tot for bn, v in w.items()}
 
     def box(self, pad=0.06):
-        tip = self.arm_pt((self.W + 0.2 * self.hands, 0, 0))
+        tip = self.arm_pt((self.W + 0.2 * self.hands * max(1.0, self.finger_len), 0, 0))
         x = max(tip[0], 0.3) + pad
         lo, hi = np.array([-x, -0.24 - 0.1 * self.belly - self.snout_reach() * self.head, -0.02]), np.array([x, 0.24, self.top + pad])
         if self.legless == 2:
@@ -637,10 +679,28 @@ class Body:
         if self.skull:                                                     # the lips shrunk back off the teeth
             p = Part(f"{pre}_Teeth")
             M = self.MOUTH
+            tf = 1.0 + 0.6 * max(0.0, self.skull - 1.0)                    # a stronger skull bares bigger teeth
             for sg in (1, -1):
                 for q in M[:-1]:
                     for dz in (0.0042, -0.0042):
-                        p.add(K.ball(q * np.array([sg, 1, 1]) + np.array([0, -0.0015, dz * H]), 0.0042 * H, 8, squash=(0.75, 0.8, 1.3)), horn, bone="head")
+                        p.add(K.ball(q * np.array([sg, 1, 1]) + np.array([0, -0.0015 * tf, dz * H * tf]), 0.0042 * H * tf, 8, squash=(0.75, 0.8, 1.3)), horn, bone="head")
+            out.append(p.object(arm))
+        if self.skull and self.hollows:                                    # black inside the sockets, the nose hole and the mouth
+            mat = K.flat(f"{pre}_Hollow", (0.004, 0.0035, 0.0035), 0.9)
+            p = Part(f"{pre}_Hollows")
+            k = self.skull
+            rs = self.EYE_R * (1.2 + 0.55 * k) * H
+            for sg in (1, -1):
+                c = hp(sg * self.EYE[0], self.EYE[1] + 0.004, self.EYE[2]) + np.array([0, 0.55 * rs, 0])
+                p.add(K.ball(c, 0.7 * rs, 16), mat, bone="head")
+            p.add(K.ball(hp(0, -0.094, -0.03), 0.0095 * k * H, 12, squash=(0.9, 1.0, 1.3)), mat, bone="head")
+            p.add(K.ball(hp(0, -0.08, -0.069), 0.012 * H, 12, squash=(1.6 * self.mouth, 1.0, 0.7)), mat, bone="head")
+            out.append(p.object(arm))
+        if self.nosepad and self.snout:                                    # a wet black nose pad on the end of the muzzle
+            mat = K.flat(f"{pre}_NosePad", (0.012, 0.01, 0.01), 0.25, coat=0.7)
+            q = self.S.trace(hp(0, -0.06, -0.045), (0, -1.0, 0.12), 0.4)
+            r = self.nosepad * H
+            p = Part(f"{pre}_NosePad").add(K.ball(q + np.array([0, -0.25 * r, 0.1 * r]), r, 16, squash=(1.35, 0.75, 0.8)), mat, bone="head")
             out.append(p.object(arm))
         if self.tongue:
             mat = K.flat(f"{pre}_Tongue", (0.1, 0.018, 0.03), 0.3, coat=0.6)
@@ -689,7 +749,7 @@ class Body:
         print("  body", len(V), "verts", round(time.time() - t0, 1), "s", flush=True)
         for S, sg, g in (("L", 1, gl), ("R", -1, gr)):
             hand = Offset(S_, 0.0, [lambda P, g=g: g(P) - 0.004])
-            c = self.arm_pt((self.W + 0.08 * self.hands, 0, 0), sg); rad = 0.17 * self.hands
+            c = self.arm_pt((self.W + 0.08 * self.hands, 0, 0), sg); rad = 0.17 * self.hands * max(1.0, 0.5 + 0.5 * self.finger_len)
             V, Q = hand.mesh(c - rad, c + rad, 0.003 if fast else 0.0016, band=8)
             palm = sstep(0.2, 0.8, K.vertex_normals(V, Q) @ (self.arm_R(sg) @ np.array([0, 0, -1.0])))
             V, at = self._skin_mesh(V, Q, {"mark": mark * (1 - palm)})
@@ -699,17 +759,20 @@ class Body:
         H = self.head
         hx = max([abs(x) for x in self.heads] + [0.0])
         lo = self.HC + np.array([-0.13, -0.16 - self.snout_reach(), 0]) * H - np.array([hx, 0, 0]); lo[2] = zc - 0.012
-        hi = self.HC + np.array([0.13, 0.14, 0.13]) * H + np.array([hx, 0, 0])
+        hi = self.HC + np.array([0.13, 0.14 + 0.05 * self.cranium, 0.13 + 0.03 * self.cranium]) * H + np.array([hx, 0, 0])
         V, Q = head.mesh(lo, hi, 0.004 if fast else 0.002, band=8)
         lip = sstep(0.0022, 0.0, self.lipf(V.astype(K.F))) if lipcol else np.zeros(len(V))
         face = sstep(0.02, -0.03, (V[:, 1] - self.HC[1]) / H)
         V, at = self._skin_mesh(V, Q, {"mark": mark * (1 - 0.8 * face), "lip": lip})
         p = Part(f"{pre}_Head").add((V, Q), skin, weights=self.weights(V), attrs=at)
         er = self.EYE_R * H * self.eye_r
-        lids = self.eye_r >= 0.8 and not self.blank and not self.skull
+        lids = self.eye_r >= 0.8 and not self.blank and not self.skull and not self.eye_shape
         for sg, dx in [(sg_, dx_) for dx_ in (self.heads or (0.0,)) for sg_ in (1, -1)]:
             ec = self.hp(sg * self.EYE[0], self.EYE[1], self.EYE[2]) + np.array([dx, 0, 0]); look = unit((sg * 0.07, -1.0, 0.0))
             Fm = K.frame(ec, look, (0, 0, 1))
+            if self.eye_shape:                                                             # X up, Y across (as K.frame), squashed
+                ra, ru, _ = self.almond(1.0); R_ = self.almond_R(sg)
+                Fm = np.eye(4); Fm[:3, 0] = R_[:, 1] * ru; Fm[:3, 1] = -R_[:, 0] * ra; Fm[:3, 2] = look; Fm[:3, 3] = ec
             t = np.linspace(0, np.pi, 20)[1:-1]
             EV, EF = K.lathe(np.stack([np.sin(t) * er, np.cos(t) * er], 1)[::-1], 24)
             EV[-2] = (0, 0, -er); EV[-1] = (0, 0, er)
