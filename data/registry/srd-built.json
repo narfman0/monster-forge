@@ -1,11 +1,688 @@
 {
  "source": "srd-built",
  "license": "CC-BY-4.0 (System Reference Document 5.2.1, Wizards of the Coast); models built in Blender by tools/build/",
- "count": 1,
+ "count": 47,
  "body_plans": [
-  "biped"
+  "avian",
+  "biped",
+  "insectoid",
+  "merfolk_naga",
+  "quadruped",
+  "serpentine",
+  "winged_biped",
+  "winged_quadruped"
  ],
  "monsters": [
+  {
+   "id": "assassin",
+   "name": "Assassin",
+   "source": "srd-built",
+   "page": 260,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [],
+   "cr": "8",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "attack_ranged",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "shortsword",
+    "light-crossbow"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "lean hooded assassin in dark leather armor and face mask. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "bandit",
+   "name": "Bandit",
+   "source": "srd-built",
+   "page": 261,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [],
+   "cr": "1/8",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "attack_ranged",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "scimitar",
+    "light-crossbow"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "scruffy outlaw in patched leather armor, bandana over face. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "bandit-captain",
+   "name": "Bandit Captain",
+   "source": "srd-built",
+   "page": 261,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [],
+   "cr": "2",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "attack_ranged",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "scimitar",
+    "pistol"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "swaggering bandit leader in studded leather and long coat. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "berserker",
+   "name": "Berserker",
+   "source": "srd-built",
+   "page": 263,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [],
+   "cr": "2",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.9,
+   "hands": true,
+   "wields": [
+    "greataxe"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "muscular warrior in furs and hide armor, wild hair, war paint, a harness strap across the chest. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "adult-black-dragon",
+   "name": "Adult Black Dragon",
+   "source": "srd-built",
+   "page": 264,
+   "size": "huge",
+   "size_options": [
+    "huge"
+   ],
+   "type": "dragon",
+   "tags": [
+    "chromatic"
+   ],
+   "cr": "14",
+   "speeds": {
+    "walk": 40,
+    "fly": 80,
+    "swim": 40
+   },
+   "body_plan": "winged_quadruped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "custom.dragon",
+   "animation_set": [
+    "idle",
+    "walk",
+    "fly",
+    "swim",
+    "attack_melee",
+    "breath",
+    "cast",
+    "hit",
+    "death"
+   ],
+   "scale_m": 10.8,
+   "hands": false,
+   "wields": [],
+   "shield": false,
+   "sockets": [],
+   "unarmed_reference": false,
+   "reference_prompt": "four-legged winged swamp-dwelling dragon with glossy black scales, skull-like face with forward-curving horns, acid dripping from jaws, fully grown and powerful. Huge dragon. Low-poly game asset, full body, neutral standing stance with wings partly spread, side view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "ancient-black-dragon",
+   "name": "Ancient Black Dragon",
+   "source": "srd-built",
+   "page": 265,
+   "size": "gargantuan",
+   "size_options": [
+    "gargantuan"
+   ],
+   "type": "dragon",
+   "tags": [
+    "chromatic"
+   ],
+   "cr": "21",
+   "speeds": {
+    "walk": 40,
+    "fly": 80,
+    "swim": 40
+   },
+   "body_plan": "winged_quadruped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "custom.dragon",
+   "animation_set": [
+    "idle",
+    "walk",
+    "fly",
+    "swim",
+    "attack_melee",
+    "breath",
+    "cast",
+    "hit",
+    "death"
+   ],
+   "scale_m": 18.0,
+   "hands": false,
+   "wields": [],
+   "shield": false,
+   "sockets": [],
+   "unarmed_reference": false,
+   "reference_prompt": "four-legged winged swamp-dwelling dragon with glossy black scales, skull-like face with forward-curving horns, acid dripping from jaws, colossal, battle-scarred, with elaborate horns. Gargantuan dragon. Low-poly game asset, full body, neutral standing stance with wings partly spread, side view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "adult-blue-dragon",
+   "name": "Adult Blue Dragon",
+   "source": "srd-built",
+   "page": 266,
+   "size": "huge",
+   "size_options": [
+    "huge"
+   ],
+   "type": "dragon",
+   "tags": [
+    "chromatic"
+   ],
+   "cr": "16",
+   "speeds": {
+    "walk": 40,
+    "burrow": 30,
+    "fly": 80
+   },
+   "body_plan": "winged_quadruped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "custom.dragon",
+   "animation_set": [
+    "idle",
+    "walk",
+    "fly",
+    "burrow",
+    "attack_melee",
+    "breath",
+    "cast",
+    "hit",
+    "death"
+   ],
+   "scale_m": 12.6,
+   "hands": false,
+   "wields": [],
+   "shield": false,
+   "sockets": [],
+   "unarmed_reference": false,
+   "reference_prompt": "four-legged winged desert dragon with deep blue scales, a single large horn on its snout, frilled ears, crackling lightning, fully grown and powerful. Huge dragon. Low-poly game asset, full body, neutral standing stance with wings partly spread, side view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "adult-brass-dragon",
+   "name": "Adult Brass Dragon",
+   "source": "srd-built",
+   "page": 268,
+   "size": "huge",
+   "size_options": [
+    "huge"
+   ],
+   "type": "dragon",
+   "tags": [
+    "metallic"
+   ],
+   "cr": "13",
+   "speeds": {
+    "walk": 40,
+    "burrow": 30,
+    "fly": 80
+   },
+   "body_plan": "winged_quadruped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "custom.dragon",
+   "animation_set": [
+    "idle",
+    "walk",
+    "fly",
+    "burrow",
+    "attack_melee",
+    "breath",
+    "cast",
+    "hit",
+    "death"
+   ],
+   "scale_m": 10.8,
+   "hands": false,
+   "wields": [],
+   "shield": false,
+   "sockets": [],
+   "unarmed_reference": false,
+   "reference_prompt": "four-legged winged desert metallic dragon with brass-gold scales and a broad blade-shaped head crest, fully grown and powerful. Huge dragon. Low-poly game asset, full body, neutral standing stance with wings partly spread, side view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "adult-bronze-dragon",
+   "name": "Adult Bronze Dragon",
+   "source": "srd-built",
+   "page": 270,
+   "size": "huge",
+   "size_options": [
+    "huge"
+   ],
+   "type": "dragon",
+   "tags": [
+    "metallic"
+   ],
+   "cr": "15",
+   "speeds": {
+    "walk": 40,
+    "fly": 80,
+    "swim": 40
+   },
+   "body_plan": "winged_quadruped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "custom.dragon",
+   "animation_set": [
+    "idle",
+    "walk",
+    "fly",
+    "swim",
+    "attack_melee",
+    "breath",
+    "cast",
+    "hit",
+    "death"
+   ],
+   "scale_m": 12.6,
+   "hands": false,
+   "wields": [],
+   "shield": false,
+   "sockets": [],
+   "unarmed_reference": false,
+   "reference_prompt": "four-legged winged coastal metallic dragon with bronze scales, ridged fin-like frill and webbed claws, fully grown and powerful. Huge dragon. Low-poly game asset, full body, neutral standing stance with wings partly spread, side view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "commoner",
+   "name": "Commoner",
+   "source": "srd-built",
+   "page": 275,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [],
+   "cr": "0",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "club"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "ordinary villager in simple tunic and trousers, rope belt. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "adult-copper-dragon",
+   "name": "Adult Copper Dragon",
+   "source": "srd-built",
+   "page": 276,
+   "size": "huge",
+   "size_options": [
+    "huge"
+   ],
+   "type": "dragon",
+   "tags": [
+    "metallic"
+   ],
+   "cr": "14",
+   "speeds": {
+    "walk": 40,
+    "climb": 40,
+    "fly": 80
+   },
+   "body_plan": "winged_quadruped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "custom.dragon",
+   "animation_set": [
+    "idle",
+    "walk",
+    "fly",
+    "attack_melee",
+    "breath",
+    "cast",
+    "hit",
+    "death"
+   ],
+   "scale_m": 11.4,
+   "hands": false,
+   "wields": [],
+   "shield": false,
+   "sockets": [],
+   "unarmed_reference": false,
+   "reference_prompt": "four-legged winged metallic dragon with copper scales, segmented back-swept horns and a lean agile build, fully grown and powerful. Huge dragon. Low-poly game asset, full body, neutral standing stance with wings partly spread, side view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "cultist",
+   "name": "Cultist",
+   "source": "srd-built",
+   "page": 278,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [],
+   "cr": "1/8",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "sickle"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "robed cultist in dark hooded vestments with an occult symbol embroidered on the chest. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting.",
+   "wields_aka": {
+    "sickle": "Ritual Sickle"
+   }
+  },
+  {
+   "id": "cultist-fanatic",
+   "name": "Cultist Fanatic",
+   "source": "srd-built",
+   "page": 278,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [],
+   "cr": "2",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "cast",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "longsword"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "zealous cult leader in ornate dark robes over leather armor, glowing sigil, holy symbol on a chain around the neck. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting.",
+   "wields_aka": {
+    "longsword": "Pact Blade"
+   },
+   "equipment_note": "Pact Blade (1d8 slashing) read as a longsword; Holy Symbol is worn"
+  },
+  {
+   "id": "druid",
+   "name": "Druid",
+   "source": "srd-built",
+   "page": 282,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [
+    "druid"
+   ],
+   "cr": "2",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "attack_ranged",
+    "cast",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "quarterstaff"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "druid in studded leather under hide and leaf-woven robes, bone and feather trinkets. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting.",
+   "wields_aka": {
+    "quarterstaff": "Vine Staff"
+   }
+  },
+  {
+   "id": "gladiator",
+   "name": "Gladiator",
+   "source": "srd-built",
+   "page": 289,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [],
+   "cr": "5",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "attack_ranged",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "spear",
+    "shield"
+   ],
+   "shield": true,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "arena fighter in mismatched studded leather armor with a crested helm and bare arms. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting."
+  },
   {
    "id": "goblin-warrior",
    "name": "Goblin Warrior",
@@ -53,6 +730,1338 @@
    ],
    "unarmed_reference": true,
    "reference_prompt": "small goblin in scrap leather armor. Small fey. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "adult-gold-dragon",
+   "name": "Adult Gold Dragon",
+   "source": "srd-built",
+   "page": 291,
+   "size": "huge",
+   "size_options": [
+    "huge"
+   ],
+   "type": "dragon",
+   "tags": [
+    "metallic"
+   ],
+   "cr": "17",
+   "speeds": {
+    "walk": 40,
+    "fly": 80,
+    "swim": 40
+   },
+   "body_plan": "winged_quadruped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "custom.dragon",
+   "animation_set": [
+    "idle",
+    "walk",
+    "fly",
+    "swim",
+    "attack_melee",
+    "breath",
+    "cast",
+    "hit",
+    "death"
+   ],
+   "scale_m": 12.6,
+   "hands": false,
+   "wields": [],
+   "shield": false,
+   "sockets": [],
+   "unarmed_reference": false,
+   "reference_prompt": "four-legged winged regal sinuous metallic dragon with gold scales, whisker-like barbels and sail-like wings, fully grown and powerful. Huge dragon. Low-poly game asset, full body, neutral standing stance with wings partly spread, side view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "adult-green-dragon",
+   "name": "Adult Green Dragon",
+   "source": "srd-built",
+   "page": 294,
+   "size": "huge",
+   "size_options": [
+    "huge"
+   ],
+   "type": "dragon",
+   "tags": [
+    "chromatic"
+   ],
+   "cr": "15",
+   "speeds": {
+    "walk": 40,
+    "fly": 80,
+    "swim": 40
+   },
+   "body_plan": "winged_quadruped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "custom.dragon",
+   "animation_set": [
+    "idle",
+    "walk",
+    "fly",
+    "swim",
+    "attack_melee",
+    "breath",
+    "cast",
+    "hit",
+    "death"
+   ],
+   "scale_m": 12.0,
+   "hands": false,
+   "wields": [],
+   "shield": false,
+   "sockets": [],
+   "unarmed_reference": false,
+   "reference_prompt": "four-legged winged forest dragon with emerald scales and a tall crest frill running from head down the spine, fully grown and powerful. Huge dragon. Low-poly game asset, full body, neutral standing stance with wings partly spread, side view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "griffon",
+   "name": "Griffon",
+   "source": "srd-built",
+   "page": 295,
+   "size": "large",
+   "size_options": [
+    "large"
+   ],
+   "type": "monstrosity",
+   "tags": [],
+   "cr": "2",
+   "speeds": {
+    "walk": 30,
+    "fly": 80
+   },
+   "body_plan": "winged_quadruped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "override",
+   "rig_template": "custom.quadruped_winged",
+   "animation_set": [
+    "idle",
+    "walk",
+    "fly",
+    "attack_melee",
+    "hit",
+    "death"
+   ],
+   "scale_m": 3,
+   "hands": false,
+   "wields": [],
+   "shield": false,
+   "sockets": [],
+   "unarmed_reference": false,
+   "reference_prompt": "eagle head, forelegs and wings on a lion's body, tawny fur and golden feathers. Large monstrosity. Low-poly game asset, full body, neutral standing stance with wings partly spread, side view, plain gray background, clean silhouette, flat even lighting.",
+   "body_plan_rule_guess": "biped"
+  },
+  {
+   "id": "guard",
+   "name": "Guard",
+   "source": "srd-built",
+   "page": 296,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [],
+   "cr": "1/8",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "attack_ranged",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "spear",
+    "shield"
+   ],
+   "shield": true,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "town guard in chain shirt and helmet with a tabard. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "guard-captain",
+   "name": "Guard Captain",
+   "source": "srd-built",
+   "page": 296,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [],
+   "cr": "4",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "attack_ranged",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "longsword",
+    "javelin",
+    "shield"
+   ],
+   "shield": true,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "seasoned guard captain in breastplate and cloak. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "harpy",
+   "name": "Harpy",
+   "source": "srd-built",
+   "page": 297,
+   "size": "medium",
+   "size_options": [
+    "medium"
+   ],
+   "type": "monstrosity",
+   "tags": [],
+   "cr": "1",
+   "speeds": {
+    "walk": 20,
+    "fly": 40
+   },
+   "body_plan": "winged_biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "override",
+   "rig_template": "custom.human_winged",
+   "animation_set": [
+    "idle",
+    "walk",
+    "fly",
+    "attack_melee",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.7,
+   "hands": true,
+   "wields": [],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l"
+   ],
+   "unarmed_reference": false,
+   "reference_prompt": "woman's upper body with grotesque features, vulture wings for arms-and-wings, bird legs with talons, matted hair. Medium monstrosity. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting.",
+   "body_plan_rule_guess": "biped",
+   "equipment_note": "drawn with clawed hands as well as wings; claws are natural weapons"
+  },
+  {
+   "id": "knight",
+   "name": "Knight",
+   "source": "srd-built",
+   "page": 302,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [],
+   "cr": "3",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "attack_ranged",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "greatsword",
+    "heavy-crossbow"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "armored knight in full plate with heraldic tabard. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting.",
+   "equipment_note": "5.2.1 knight: greatsword and heavy crossbow, no shield"
+  },
+  {
+   "id": "mage",
+   "name": "Mage",
+   "source": "srd-built",
+   "page": 305,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [
+    "wizard"
+   ],
+   "cr": "6",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "attack_ranged",
+    "cast",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "wand"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "wizard in flowing robes with arcane runes, spellbook hanging from the belt. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "archmage",
+   "name": "Archmage",
+   "source": "srd-built",
+   "page": 305,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [
+    "wizard"
+   ],
+   "cr": "12",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "attack_ranged",
+    "cast",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "wand"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "elder wizard in elaborate rune-embroidered robes, spellbook hanging from the belt. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "merfolk-skirmisher",
+   "name": "Merfolk Skirmisher",
+   "source": "srd-built",
+   "page": 308,
+   "size": "medium",
+   "size_options": [
+    "medium"
+   ],
+   "type": "elemental",
+   "tags": [],
+   "cr": "1/8",
+   "speeds": {
+    "walk": 10,
+    "swim": 40
+   },
+   "body_plan": "merfolk_naga",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "override",
+   "rig_template": "custom.naga",
+   "animation_set": [
+    "idle",
+    "swim",
+    "attack_melee",
+    "attack_ranged",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "spear"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "merfolk with human upper body and blue-green fish tail, coral jewelry. Medium elemental. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting.",
+   "body_plan_rule_guess": "biped",
+   "wields_aka": {
+    "spear": "Ocean Spear"
+   }
+  },
+  {
+   "id": "noble",
+   "name": "Noble",
+   "source": "srd-built",
+   "page": 312,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [],
+   "cr": "1/8",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "rapier"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "well-dressed noble in fine doublet, breastplate and cape. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "owlbear",
+   "name": "Owlbear",
+   "source": "srd-built",
+   "page": 313,
+   "size": "large",
+   "size_options": [
+    "large"
+   ],
+   "type": "monstrosity",
+   "tags": [],
+   "cr": "3",
+   "speeds": {
+    "walk": 40,
+    "climb": 40
+   },
+   "body_plan": "quadruped",
+   "body_plan_confidence": 0.9,
+   "body_plan_source": "override",
+   "rig_template": "rigify.basic_quadruped",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "hit",
+    "death"
+   ],
+   "scale_m": 2.8,
+   "hands": false,
+   "wields": [],
+   "shield": false,
+   "sockets": [],
+   "unarmed_reference": false,
+   "reference_prompt": "bear body with an owl head and beak, brown feathers blending into fur, sharp claws. Large monstrosity. Low-poly game asset, full body, neutral stance, side view, plain gray background, clean silhouette, flat even lighting.",
+   "body_plan_note": "bear body with owl head; rears up to attack but moves on four legs",
+   "body_plan_rule_guess": "biped"
+  },
+  {
+   "id": "pirate",
+   "name": "Pirate",
+   "source": "srd-built",
+   "page": 314,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [],
+   "cr": "1",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "attack_ranged",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "dagger"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "weathered pirate in loose shirt, sash and bandana. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "pirate-captain",
+   "name": "Pirate Captain",
+   "source": "srd-built",
+   "page": 314,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [],
+   "cr": "6",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "attack_ranged",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "rapier",
+    "pistol"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "flamboyant pirate captain in long coat and tricorne hat. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "priest-acolyte",
+   "name": "Priest Acolyte",
+   "source": "srd-built",
+   "page": 316,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [
+    "cleric"
+   ],
+   "cr": "1/4",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "attack_ranged",
+    "cast",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "mace"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "young temple acolyte in simple vestments with a holy symbol on a chain. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting.",
+   "equipment_note": "Holy Symbol is worn"
+  },
+  {
+   "id": "priest",
+   "name": "Priest",
+   "source": "srd-built",
+   "page": 316,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [
+    "cleric"
+   ],
+   "cr": "2",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "attack_ranged",
+    "cast",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "mace"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "temple priest in ornate vestments over a chain shirt, holy symbol on a chain. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting.",
+   "equipment_note": "Holy Symbol is worn"
+  },
+  {
+   "id": "young-red-dragon",
+   "name": "Young Red Dragon",
+   "source": "srd-built",
+   "page": 318,
+   "size": "large",
+   "size_options": [
+    "large"
+   ],
+   "type": "dragon",
+   "tags": [
+    "chromatic"
+   ],
+   "cr": "10",
+   "speeds": {
+    "walk": 40,
+    "climb": 40,
+    "fly": 80
+   },
+   "body_plan": "winged_quadruped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "custom.dragon",
+   "animation_set": [
+    "idle",
+    "walk",
+    "fly",
+    "attack_melee",
+    "breath",
+    "hit",
+    "death"
+   ],
+   "scale_m": 6.3,
+   "hands": false,
+   "wields": [],
+   "shield": false,
+   "sockets": [],
+   "unarmed_reference": false,
+   "reference_prompt": "four-legged winged volcanic dragon with crimson scales, massive swept-back horns and smoke wisping from its nostrils, lean adolescent build. Large dragon. Low-poly game asset, full body, neutral standing stance with wings partly spread, side view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "adult-red-dragon",
+   "name": "Adult Red Dragon",
+   "source": "srd-built",
+   "page": 318,
+   "size": "huge",
+   "size_options": [
+    "huge"
+   ],
+   "type": "dragon",
+   "tags": [
+    "chromatic"
+   ],
+   "cr": "17",
+   "speeds": {
+    "walk": 40,
+    "climb": 40,
+    "fly": 80
+   },
+   "body_plan": "winged_quadruped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "custom.dragon",
+   "animation_set": [
+    "idle",
+    "walk",
+    "fly",
+    "attack_melee",
+    "breath",
+    "cast",
+    "hit",
+    "death"
+   ],
+   "scale_m": 12.6,
+   "hands": false,
+   "wields": [],
+   "shield": false,
+   "sockets": [],
+   "unarmed_reference": false,
+   "reference_prompt": "four-legged winged volcanic dragon with crimson scales, massive swept-back horns and smoke wisping from its nostrils, fully grown and powerful. Huge dragon. Low-poly game asset, full body, neutral standing stance with wings partly spread, side view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "scout",
+   "name": "Scout",
+   "source": "srd-built",
+   "page": 322,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [],
+   "cr": "1/2",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "attack_ranged",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "shortsword",
+    "longbow"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "ranger-like scout in leather armor and green cloak. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "adult-silver-dragon",
+   "name": "Adult Silver Dragon",
+   "source": "srd-built",
+   "page": 324,
+   "size": "huge",
+   "size_options": [
+    "huge"
+   ],
+   "type": "dragon",
+   "tags": [
+    "metallic"
+   ],
+   "cr": "16",
+   "speeds": {
+    "walk": 40,
+    "fly": 80
+   },
+   "body_plan": "winged_quadruped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "custom.dragon",
+   "animation_set": [
+    "idle",
+    "walk",
+    "fly",
+    "attack_melee",
+    "breath",
+    "cast",
+    "hit",
+    "death"
+   ],
+   "scale_m": 12.0,
+   "hands": false,
+   "wields": [],
+   "shield": false,
+   "sockets": [],
+   "unarmed_reference": false,
+   "reference_prompt": "four-legged winged metallic dragon with gleaming silver scales, smooth head frill and a beak-like chin spike, fully grown and powerful. Huge dragon. Low-poly game asset, full body, neutral standing stance with wings partly spread, side view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "spy",
+   "name": "Spy",
+   "source": "srd-built",
+   "page": 329,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [],
+   "cr": "1",
+   "speeds": {
+    "walk": 30,
+    "climb": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "attack_ranged",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "shortsword",
+    "hand-crossbow"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "nondescript agent in a dark hooded cloak and leather. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "tough",
+   "name": "Tough",
+   "source": "srd-built",
+   "page": 332,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [],
+   "cr": "1/2",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "attack_ranged",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "mace",
+    "heavy-crossbow"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "burly thug in leather armor. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "tough-boss",
+   "name": "Tough Boss",
+   "source": "srd-built",
+   "page": 332,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [],
+   "cr": "4",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "attack_ranged",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.9,
+   "hands": true,
+   "wields": [
+    "warhammer",
+    "heavy-crossbow"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "hulking gang boss in chain mail. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "warrior-infantry",
+   "name": "Warrior Infantry",
+   "source": "srd-built",
+   "page": 336,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [],
+   "cr": "1/8",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "attack_ranged",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "spear"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "foot soldier in chain shirt and helmet. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting.",
+   "equipment_note": "5.2.1 gear is Chain Shirt and Spear: no shield"
+  },
+  {
+   "id": "warrior-veteran",
+   "name": "Warrior Veteran",
+   "source": "srd-built",
+   "page": 337,
+   "size": "medium",
+   "size_options": [
+    "medium",
+    "small"
+   ],
+   "type": "humanoid",
+   "tags": [],
+   "cr": "3",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "attack_ranged",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.8,
+   "hands": true,
+   "wields": [
+    "greatsword",
+    "heavy-crossbow"
+   ],
+   "shield": false,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "grizzled veteran soldier in splint armor. Medium humanoid. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "adult-white-dragon",
+   "name": "Adult White Dragon",
+   "source": "srd-built",
+   "page": 340,
+   "size": "huge",
+   "size_options": [
+    "huge"
+   ],
+   "type": "dragon",
+   "tags": [
+    "chromatic"
+   ],
+   "cr": "13",
+   "speeds": {
+    "walk": 40,
+    "burrow": 30,
+    "fly": 80,
+    "swim": 40
+   },
+   "body_plan": "winged_quadruped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "custom.dragon",
+   "animation_set": [
+    "idle",
+    "walk",
+    "fly",
+    "swim",
+    "burrow",
+    "attack_melee",
+    "breath",
+    "hit",
+    "death"
+   ],
+   "scale_m": 10.2,
+   "hands": false,
+   "wields": [],
+   "shield": false,
+   "sockets": [],
+   "unarmed_reference": false,
+   "reference_prompt": "four-legged winged arctic dragon with icy white scales, sharp beaked head and spiny crest, fully grown and powerful. Huge dragon. Low-poly game asset, full body, neutral standing stance with wings partly spread, side view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "giant-eagle",
+   "name": "Giant Eagle",
+   "source": "srd-built",
+   "page": 350,
+   "size": "large",
+   "size_options": [
+    "large"
+   ],
+   "type": "celestial",
+   "tags": [],
+   "cr": "1",
+   "speeds": {
+    "walk": 10,
+    "fly": 80
+   },
+   "body_plan": "avian",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "override",
+   "rig_template": "rigify.bird",
+   "animation_set": [
+    "idle",
+    "fly",
+    "attack_melee",
+    "hit",
+    "death"
+   ],
+   "scale_m": 3,
+   "hands": false,
+   "wields": [],
+   "shield": false,
+   "sockets": [],
+   "unarmed_reference": false,
+   "reference_prompt": "huge noble eagle with golden-brown plumage. Large celestial. Low-poly game asset, full body, neutral standing stance with wings partly spread, side view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "giant-scorpion",
+   "name": "Giant Scorpion",
+   "source": "srd-built",
+   "page": 353,
+   "size": "large",
+   "size_options": [
+    "large"
+   ],
+   "type": "beast",
+   "tags": [],
+   "cr": "3",
+   "speeds": {
+    "walk": 40
+   },
+   "body_plan": "insectoid",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "override",
+   "rig_template": "custom.arachnid",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "hit",
+    "death"
+   ],
+   "scale_m": 3,
+   "hands": false,
+   "wields": [],
+   "shield": false,
+   "sockets": [],
+   "unarmed_reference": false,
+   "reference_prompt": "huge scorpion with black-brown chitin, large pincers and venomous stinger. Large beast. Low-poly game asset, full body, neutral stance, side view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "giant-spider",
+   "name": "Giant Spider",
+   "source": "srd-built",
+   "page": 353,
+   "size": "large",
+   "size_options": [
+    "large"
+   ],
+   "type": "beast",
+   "tags": [],
+   "cr": "1",
+   "speeds": {
+    "walk": 30,
+    "climb": 30
+   },
+   "body_plan": "insectoid",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "override",
+   "rig_template": "custom.arachnid",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "hit",
+    "death"
+   ],
+   "scale_m": 3,
+   "hands": false,
+   "wields": [],
+   "shield": false,
+   "sockets": [],
+   "unarmed_reference": false,
+   "reference_prompt": "huge black hairy spider with eight legs and fangs. Large beast. Low-poly game asset, full body, neutral stance, side view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "giant-venomous-snake",
+   "name": "Giant Venomous Snake",
+   "source": "srd-built",
+   "page": 354,
+   "size": "medium",
+   "size_options": [
+    "medium"
+   ],
+   "type": "beast",
+   "tags": [],
+   "cr": "1/4",
+   "speeds": {
+    "walk": 40,
+    "swim": 40
+   },
+   "body_plan": "serpentine",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "custom.spine_chain",
+   "animation_set": [
+    "idle",
+    "walk",
+    "swim",
+    "attack_melee",
+    "hit",
+    "death"
+   ],
+   "scale_m": 3,
+   "hands": false,
+   "wields": [],
+   "shield": false,
+   "sockets": [],
+   "unarmed_reference": false,
+   "reference_prompt": "large venomous snake with banded scales and fangs. Medium beast. Low-poly game asset, full body, body in a loose S-curve, side view, plain gray background, clean silhouette, flat even lighting."
+  },
+  {
+   "id": "wolf",
+   "name": "Wolf",
+   "source": "srd-built",
+   "page": 364,
+   "size": "medium",
+   "size_options": [
+    "medium"
+   ],
+   "type": "beast",
+   "tags": [],
+   "cr": "1/4",
+   "speeds": {
+    "walk": 40
+   },
+   "body_plan": "quadruped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "rule_reviewed",
+   "rig_template": "rigify.wolf",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.5,
+   "hands": false,
+   "wields": [],
+   "shield": false,
+   "sockets": [],
+   "unarmed_reference": false,
+   "reference_prompt": "gray wolf. Medium beast. Low-poly game asset, full body, neutral stance, side view, plain gray background, clean silhouette, flat even lighting."
   }
  ]
 }

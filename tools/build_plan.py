@@ -19,7 +19,7 @@ FIXED = {
     "half-dragon": ("humanoid", "dragon head/scale module"),
     "treant": ("plant", ""), "shambling-mound": ("plant", ""),
     "earth-elemental": ("spectral_elemental", ""), "shadow": ("spectral_elemental", ""),
-    "tarrasque": ("bespoke", "kaiju"), "xorn": ("bespoke", "radial tripod"),
+    "tarrasque": ("theropod", "kaiju: theropod kit + carapace"), "xorn": ("bespoke", "radial tripod"),
     "cloaker": ("tentacle", "manta cloak"),
     "basilisk": ("quadruped", "eight-legged lizard"),
     "allosaurus": ("theropod", ""), "tyrannosaurus-rex": ("theropod", ""), "axe-beak": ("avian", ""),
@@ -40,8 +40,10 @@ try:   # keep progress across regenerations
     OLD = json.load(open(f"{MF}/data/build_plan.json"))["monsters"]
 except (OSError, KeyError, ValueError):
     OLD = {}
+BUILT_PLAN = {"tarrasque": "avian"}   # the built rig's plan where the kit differs from the SRD record's (anim stage reads it)
 for r in recs:
     i, bp = r["id"], r["body_plan"]
+    bp = BUILT_PLAN.get(i, bp)
     kit, note = FIXED.get(i, (None, ""))
     if TRUE_DRAGON.match(i):
         kit = "dragon"

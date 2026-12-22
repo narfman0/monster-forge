@@ -83,7 +83,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "awakened-shrub": {
    "name": "Awakened Shrub",
@@ -157,7 +157,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "bandit-captain": {
    "name": "Bandit Captain",
@@ -169,7 +169,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "barbed-devil": {
    "name": "Barbed Devil",
@@ -229,7 +229,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "black-dragon-wyrmling": {
    "name": "Black Dragon Wyrmling",
@@ -265,7 +265,7 @@
    "type": "dragon",
    "size": "huge",
    "tri_budget": 20000,
-   "status": "todo"
+   "status": "exported"
   },
   "ancient-black-dragon": {
    "name": "Ancient Black Dragon",
@@ -277,7 +277,7 @@
    "type": "dragon",
    "size": "gargantuan",
    "tri_budget": 25000,
-   "status": "todo"
+   "status": "exported"
   },
   "black-pudding": {
    "name": "Black Pudding",
@@ -337,7 +337,7 @@
    "type": "dragon",
    "size": "huge",
    "tri_budget": 20000,
-   "status": "todo"
+   "status": "exported"
   },
   "ancient-blue-dragon": {
    "name": "Ancient Blue Dragon",
@@ -399,7 +399,7 @@
    "type": "dragon",
    "size": "huge",
    "tri_budget": 20000,
-   "status": "todo"
+   "status": "exported"
   },
   "ancient-brass-dragon": {
    "name": "Ancient Brass Dragon",
@@ -447,7 +447,7 @@
    "type": "dragon",
    "size": "huge",
    "tri_budget": 20000,
-   "status": "todo"
+   "status": "exported"
   },
   "ancient-bronze-dragon": {
    "name": "Ancient Bronze Dragon",
@@ -605,7 +605,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "copper-dragon-wyrmling": {
    "name": "Copper Dragon Wyrmling",
@@ -641,7 +641,7 @@
    "type": "dragon",
    "size": "huge",
    "tri_budget": 20000,
-   "status": "todo"
+   "status": "exported"
   },
   "ancient-copper-dragon": {
    "name": "Ancient Copper Dragon",
@@ -689,7 +689,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "cultist-fanatic": {
    "name": "Cultist Fanatic",
@@ -701,7 +701,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "darkmantle": {
    "name": "Darkmantle",
@@ -811,7 +811,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "dryad": {
    "name": "Dryad",
@@ -1055,7 +1055,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "gnoll-warrior": {
    "name": "Gnoll Warrior",
@@ -1139,7 +1139,7 @@
    "type": "dragon",
    "size": "huge",
    "tri_budget": 20000,
-   "status": "todo"
+   "status": "exported"
   },
   "ancient-gold-dragon": {
    "name": "Ancient Gold Dragon",
@@ -1211,7 +1211,7 @@
    "type": "dragon",
    "size": "huge",
    "tri_budget": 20000,
-   "status": "todo"
+   "status": "exported"
   },
   "ancient-green-dragon": {
    "name": "Ancient Green Dragon",
@@ -1261,7 +1261,7 @@
    "type": "monstrosity",
    "size": "large",
    "tri_budget": 15000,
-   "status": "todo"
+   "status": "exported"
   },
   "grimlock": {
    "name": "Grimlock",
@@ -1297,7 +1297,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "guard-captain": {
    "name": "Guard Captain",
@@ -1309,7 +1309,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "half-dragon": {
    "name": "Half-Dragon",
@@ -1335,7 +1335,7 @@
    "type": "monstrosity",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "hell-hound": {
    "name": "Hell Hound",
@@ -1525,7 +1525,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "kobold-warrior": {
    "name": "Kobold Warrior",
@@ -1597,7 +1597,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "archmage": {
    "name": "Archmage",
@@ -1609,7 +1609,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "magmin": {
    "name": "Magmin",
@@ -1727,7 +1727,7 @@
    "type": "elemental",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "merrow": {
    "name": "Merrow",
@@ -1837,7 +1837,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "ochre-jelly": {
    "name": "Ochre Jelly",
@@ -1897,7 +1897,7 @@
    "type": "monstrosity",
    "size": "large",
    "tri_budget": 15000,
-   "status": "todo"
+   "status": "exported"
   },
   "pegasus": {
    "name": "Pegasus",
@@ -1935,7 +1935,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "pirate-captain": {
    "name": "Pirate Captain",
@@ -1947,7 +1947,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "pit-fiend": {
    "name": "Pit Fiend",
@@ -1987,7 +1987,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "priest": {
    "name": "Priest",
@@ -1999,7 +1999,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "pseudodragon": {
    "name": "Pseudodragon",
@@ -2071,7 +2071,7 @@
    "type": "dragon",
    "size": "large",
    "tri_budget": 15000,
-   "status": "todo"
+   "status": "exported"
   },
   "adult-red-dragon": {
    "name": "Adult Red Dragon",
@@ -2083,7 +2083,7 @@
    "type": "dragon",
    "size": "huge",
    "tri_budget": 20000,
-   "status": "todo"
+   "status": "exported"
   },
   "ancient-red-dragon": {
    "name": "Ancient Red Dragon",
@@ -2191,7 +2191,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "sea-hag": {
    "name": "Sea Hag",
@@ -2275,7 +2275,7 @@
    "type": "dragon",
    "size": "huge",
    "tri_budget": 20000,
-   "status": "todo"
+   "status": "exported"
   },
   "ancient-silver-dragon": {
    "name": "Ancient Silver Dragon",
@@ -2429,7 +2429,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "stirge": {
    "name": "Stirge",
@@ -2495,11 +2495,11 @@
   },
   "tarrasque": {
    "name": "Tarrasque",
-   "kit": "bespoke",
+   "kit": "theropod",
    "modules": [],
-   "note": "kaiju",
-   "wave": 7,
-   "body_plan": "biped",
+   "note": "kaiju: theropod kit + carapace",
+   "wave": 6,
+   "body_plan": "avian",
    "type": "monstrosity",
    "size": "gargantuan",
    "tri_budget": 25000,
@@ -2515,7 +2515,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "tough-boss": {
    "name": "Tough Boss",
@@ -2527,7 +2527,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "treant": {
    "name": "Treant",
@@ -2637,7 +2637,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "warrior-veteran": {
    "name": "Warrior Veteran",
@@ -2649,7 +2649,7 @@
    "type": "humanoid",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "water-elemental": {
    "name": "Water Elemental",
@@ -2757,7 +2757,7 @@
    "type": "dragon",
    "size": "huge",
    "tri_budget": 20000,
-   "status": "todo"
+   "status": "exported"
   },
   "ancient-white-dragon": {
    "name": "Ancient White Dragon",
@@ -3273,7 +3273,7 @@
    "type": "celestial",
    "size": "large",
    "tri_budget": 15000,
-   "status": "todo"
+   "status": "exported"
   },
   "giant-elk": {
    "name": "Giant Elk",
@@ -3393,7 +3393,7 @@
    "type": "beast",
    "size": "large",
    "tri_budget": 15000,
-   "status": "todo"
+   "status": "exported"
   },
   "giant-seahorse": {
    "name": "Giant Seahorse",
@@ -3429,7 +3429,7 @@
    "type": "beast",
    "size": "large",
    "tri_budget": 15000,
-   "status": "todo"
+   "status": "exported"
   },
   "giant-toad": {
    "name": "Giant Toad",
@@ -3453,7 +3453,7 @@
    "type": "beast",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   },
   "giant-vulture": {
    "name": "Giant Vulture",
@@ -4017,7 +4017,7 @@
    "type": "beast",
    "size": "medium",
    "tri_budget": 12000,
-   "status": "todo"
+   "status": "exported"
   }
  }
 }
