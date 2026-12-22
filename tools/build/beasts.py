@@ -181,15 +181,19 @@ BEASTS.update({
                     extras=[("trunk", dict(size=1.0)), ("elephant_tusks", dict(size=1.6)), ("ear_flaps", dict(size=0.35))]),
     "rhinoceros": dict(look="a rhinoceros: thick grey folded armour-like hide, a big front horn and a smaller one behind it, small "
                              "ears, a heavy low head",
-                       q=dict(PACHY, height=1.7, length=1.5, bulk=2.0, neck=0.2, neck_up=5.0, head=2.2, muzzle=1.2, muzzle_w=1.1, head_down=35.0,
-                              leg_r=1.9, thigh=1.5, paws=1.6, tail=0.5, tail_r=0.5, ear_shape="point", ears=0.4, fur=0.0),
+                       q=dict(PACHY, **dict(PILLAR, height=1.7, length=1.55, bulk=2.0, chest=1.4, waist=1.25, hips=1.15, depth=1.25, belly=0.3,
+                              neck=0.4, neck_up=-30.0, head=2.0, head_down=42.0, leg_r=1.15, thigh=1.1, paws=1.0, stance=1.25, toes=3,
+                              toes_hind=3, nail=1.35, ears=1.0, tail=0.55, tail_r=0.5, tail_lift=-40.0, tail_droop=80.0, fur=0.0)),
                        coat=((0.2, 0.19, 0.18), (0.08, 0.075, 0.07), (0.32, 0.3, 0.28), None), pattern="plain", eye=(0.05, 0.03, 0.02),
+                       rhino=dict(front=1.5, rear=0.65, hook=1.0, hump=1.0, folds=1.0, long=1.22), claw=(0.03, 0.028, 0.025), rough=0.85, spec=0.1,
                        extras=[("nose_horns", dict(size=1.0, n=2))]),
     "hippopotamus": dict(look="a hippopotamus: a barrel body of smooth grey-pink hide, a vast square muzzle, small ears and eyes on "
                                "top of the head, short legs",
-                         q=dict(PACHY, height=1.5, length=1.5, bulk=2.3, belly=0.9, depth=1.1, neck=0.12, neck_up=5.0, head=2.4, muzzle=0.85, muzzle_w=1.7,
-                                head_down=20.0, leg_r=2.0, thigh=1.5, paws=1.7, tail=0.3, tail_r=0.5, ear_shape="round", ears=0.3, fur=0.0),
-                         coat=((0.24, 0.17, 0.16), (0.1, 0.07, 0.065), (0.42, 0.26, 0.22), None), pattern="plain", eye=(0.08, 0.04, 0.02)),
+                         q=dict(PACHY, **dict(PILLAR, height=1.5, length=1.45, bulk=2.6, chest=1.35, waist=1.3, hips=1.25, depth=1.5, belly=0.6,
+                                neck=0.3, neck_up=-35.0, head=2.8, head_down=12.0, leg_r=1.5, thigh=1.5, paws=1.05, stance=1.45, toes=4,
+                                toes_hind=4, nail=0.9, ears=0.3, tail=0.35, tail_r=0.55, tail_lift=-30.0, tail_droop=70.0, fur=0.0)),
+                         coat=((0.17, 0.13, 0.125), (0.07, 0.055, 0.055), (0.42, 0.22, 0.19), None), pattern="hippo", eye=(0.08, 0.04, 0.02),
+                         hippo=dict(muzzle_w=1.25), claw=(0.05, 0.035, 0.03), rough=0.45, spec=0.3),
     "camel": dict(look="a dromedary camel: sandy tan coat, one tall hump, a long curved neck, a drooping lip, knobbly long legs",
                   q=dict(_EQ0, head_style="canine", height=2.0, length=1.35, bulk=1.15, depth=0.7, neck=1.0, neck_up=35.0, head=1.3, muzzle=1.1,
                          head_down=5.0, leg_r=0.95, tail=0.45, fur=0.012, fur_cell=0.03, ruff=1.5),
@@ -358,6 +362,15 @@ def _coat(Q, E):
             t = 0.5 + 0.5 * np.clip(low + stripe, 0, 1) - 0.5 * face * (1 - stripe)
         elif pat == "embers":
             t = t + 0.3
+        elif pat == "hippo":                                        # pink round the eyes and the lips
+            pk = np.zeros(len(V))
+            for c_, _, er in Q.EYES:
+                pk = np.maximum(pk, sstep(4.5 * er, 2.0 * er, np.linalg.norm(V - A(c_), axis=1)))
+            if Q.MOUTH:
+                M = np.concatenate(Q.MOUTH)
+                dm = np.min([np.linalg.norm(V - A(m), axis=1) for m in M], axis=0)
+                pk = np.maximum(pk, sstep(0.45 * Q.HS, 0.15 * Q.HS, dm))
+            t = t - 0.45 * pk
         if E.get("mask"):
             mz = np.linalg.norm(V - A(Q.NOSE), axis=1) / Q.HS
             t = np.maximum(t, 0.85 * sstep(1.0, 0.55, mz))
@@ -433,6 +446,165 @@ def _proboscid(Q, E):
     Q.NOSE = p(1.15, 0, -2.5)
     Q.MOUTH = []
     Q.prob = dict(p=p, D=D, T=T, tip=P.get("tip", 0.1) * hs, tusks=P.get("tusks", "elephant"))
+
+
+def _head_kit(Q, lf=1.0):
+    """Strip Quad's neck and give head-frame helpers: e (ellipsoid), rb (rounded box), fc (flat capsule, x-thickness
+    ratio), all in head units H from the neck end N2 (f forward along HF, x left, up along HU); lf stretches f."""
+    Q.S.ops = [o for o in Q.S.ops if not (o[0] == "u" and str(o[3]).startswith(("neck", "head")))]
+    H, X = Q.HS, np.array([1.0, 0, 0])
+    hp = (lambda f, x, up: Q.hp(f * lf, x, up)) if lf != 1.0 else Q.hp
+    Rh = np.stack([X, Q.HF, Q.HU], 1)
+    st = np.array([1.0, lf, 1.0])
+
+    def e(f, x, up, r, k=0.2):
+        Q.S.add(ellipsoid(hp(f, x, up), np.array(r) * st * H, Rh), k * H, "head", 0.5 * H)
+
+    def rb(f, x, up, half, rnd, k=0.2):
+        Q.S.add(K.rbox(hp(f, x, up), np.array(half) * st * H, Rh, rnd * H), k * H, "head", 0.5 * H)
+
+    def fc(a, b, ra, rb_, ratio, k=0.2):
+        Q.S.add(Quad._flat_cone(hp(*a), hp(*b), ra * H, rb_ * H, X, ratio), k * H, "head", 0.5 * H)
+    return H, hp, X, Rh, e, rb, fc
+
+
+def _eye(Q, origin, look, er):
+    """A small eye where a ray from inside the head leaves it: socket cut, lid ring, bare rim."""
+    surf = Q.S.trace(origin, look, 2.0 * Q.HS)
+    c = surf - look * er * 0.45
+    Q.S.cut(sphere(c, er * 1.12), 0.015 * Q.HS)
+    Q.S.add(K.torus(c + look * er * 0.25, look, er * 1.0, er * 0.32), 0.02 * Q.HS, "head", 0.5 * Q.HS)
+    Q.EYES.append((c, look, er))
+    Q.bare_regions.append((lambda P_, c=c, er=er: 1.0 - (np.linalg.norm(P_ - A(c), axis=1) - er * 1.25) / (er * 0.6), 1.0))
+
+
+def _ridge(Q, pts, r, bone, groove=None):
+    """A skin fold: a low ridge along surface points (pulled in to stand ~0.5r proud) and, if `groove` (a unit
+    direction), a shallow crease cut just past it on that side."""
+    P = K.smooth_path([np.asarray(p, float) for p in pts], 16)
+    C = Q.S
+    G = K.grad(C, P.astype(K.F))
+    Q.S.add(chain(P - G * 0.65 * r, [r] * len(P)), 0.8 * r, bone, 2.0 * r)
+    if groove is not None:
+        Q.S.cut(chain(P + A(groove) * 1.5 * r + G * 0.2 * r, [0.5 * r] * len(P)), 0.8 * r)
+
+
+def _rhino(Q, E):
+    """A rhinoceros head and neck in Q.S (Quad head_style "none"): a deep short neck with a hump at the nape, a long
+    low head (poll and tube ears high at the back, a concave forehead, the nasal boss under the horns, a square muzzle
+    with a pointed upper lip), small eyes low on the sides; skin folds behind the shoulder, before the thigh and round
+    the throat. Sets Q.rhino (horn roots for _extras), Q.EYES, Q.NOSE, Q.MOUTH."""
+    R = E["rhino"]
+    u, hs = Q.u, Q.height
+    H, hp, X, Rh, e, rb, fc = _head_kit(Q, R.get("long", 1.0))
+    S, HF, HU = Q.S, Q.HF, Q.HU
+    a = Q.N0 + np.array([0, 0.06, -0.1]) * u
+    S.add(Quad._flat_cone(a, Q.N1, 0.2 * u, 0.17 * u, X, 0.78), 0.08 * u, "neck_01", 0.15 * u)
+    S.add(Quad._flat_cone(Q.N1, hp(0.4, 0, -0.22), 0.17 * u, 0.5 * H, X, 0.8), 0.08 * u, "neck_02", 0.12 * u)
+    S.add(ellipsoid(Q.N1 + np.array([0, 0.03, 0.14]) * u, (0.09 * u, 0.15 * u, 0.07 * u * R.get("hump", 1.0))), 0.06 * u, "neck_01", 0.12 * u)  # nape hump
+    e(0.25, 0, 0.08, (0.4, 0.42, 0.42))                                         # back of the skull, the poll
+    e(0.7, 0, -0.3, (0.42, 0.55, 0.45))                                         # deep cheeks and jaw
+    fc((0.55, 0, -0.04), (1.6, 0, -0.14), 0.36, 0.29, 0.86)                     # the long face
+    fc((0.9, 0, -0.55), (1.7, 0, -0.6), 0.24, 0.19, 1.15)                       # lower jaw
+    e(1.42, 0, 0.08, (0.25, 0.45, 0.2))                                         # nasal boss under the horns
+    rb(1.76, 0, -0.32, (0.33, 0.25, 0.3), 0.15)                                 # square muzzle
+    e(1.72, 0, -0.6, (0.24, 0.2, 0.12))                                         # chin
+    if R.get("hook"):                                                           # a black rhino's pointed upper lip
+        e(1.96, 0, -0.42, (0.11, 0.11, 0.14), 0.12)
+    for sg in (1, -1):
+        e(0.95, sg * 0.3, 0.1, (0.11, 0.16, 0.08), 0.1)                         # brow over the eye
+    Q.EYES = []
+    for sg in (1, -1):
+        look = unit(X * sg + HF * 0.35 + HU * 0.1)
+        _eye(Q, hp(0.95, sg * 0.05, -0.05), look, 0.055 * H * Q.eyes)
+    for sg in (1, -1):                                                          # tube ears, open to the front
+        d = unit(HU * 0.6 + np.array([0, 0, 0.6]) + X * sg * 0.4 + np.array([0, 0.25, 0]))
+        base = S.trace(hp(0.2, sg * 0.24, 0.3), unit(HU + X * sg * 0.4), u) - d * 0.05 * H
+        L = 0.62 * H * Q.ears
+        S.add(cone(base, base + d * L, 0.1 * H, 0.13 * H), 0.06 * H, "head", 0.3 * H)
+        fw = unit(np.array([sg * 0.35, -1.0, 0.25]) - d * (d @ np.array([sg * 0.35, -1.0, 0.25])))
+        S.cut(Quad._flat_cone(base + d * L * 0.45 + fw * 0.03 * H, base + d * L * 1.1 + fw * 0.06 * H, 0.05 * H, 0.1 * H, fw, 0.7), 0.02 * H)
+    Q.NOSE = S.trace(hp(1.7, 0, -0.32), HF, u)
+    for sg in (1, -1):                                                          # nostrils: slits on the muzzle's front corners
+        o = S.trace(hp(1.75, sg * 0.1, -0.22), unit(HF + X * sg * 0.9), u)
+        S.cut(ellipsoid(o, np.array((0.04, 0.05, 0.09)) * H, Rh), 0.01 * H)
+    Q.MOUTH = [np.array([S.trace(hp(f, 0, -0.5), X * sg, u) for f in np.linspace(1.35, 1.98, 24)]) for sg in (1, -1)]
+    Q.bare_regions.append((Q._near_mouth, 0.55))
+    up = unit(HU + np.array([0, 0, 0.6]))
+    horns = []
+    for f, L, r0 in ((1.62, R.get("front", 1.5), 0.28), (1.17, R.get("rear", 0.65), 0.21)):
+        base = S.trace(hp(f, 0, -0.1), HU, u) - up * 0.06 * H
+        horns.append((base, up, L * H, r0 * H))
+    Q.rhino = dict(horns=horns)
+    if R.get("folds", 1.0):                                                     # skin folds (subtle)
+        Ys, Yh = Q.Ys, Q.Yh
+        bz = hs * (1 - 0.56 * Q.depth)
+        rr = 0.022 * u * R.get("folds", 1.0)
+        for sg in (1, -1):
+            sd = np.array([sg, 0, 0.0])
+            sh = [S.trace(np.array([0, y, z]), sd, u) for y, z in ((Ys + 0.15 * u, hs - 0.06 * u), (Ys + 0.21 * u, hs - 0.2 * u),
+                                                                   (Ys + 0.21 * u, (hs + bz) / 2 - 0.06 * u), (Ys + 0.14 * u, bz + 0.03 * u))]
+            _ridge(Q, sh, rr, "chest", groove=(0, 1.0, 0))
+            th = [S.trace(np.array([0, y, z]), sd, u) for y, z in ((Yh - 0.1 * u, bz + 0.02 * u), (Yh - 0.17 * u, (hs + bz) / 2 - 0.04 * u),
+                                                                   (Yh - 0.16 * u, hs - 0.2 * u), (Yh - 0.08 * u, hs - 0.1 * u))]
+            _ridge(Q, th, rr, "spine_01", groove=(0, -1.0, 0))
+        for t, bone in ((0.35, "neck_01"), (0.8, "neck_02")):                    # round the throat, side to side underneath
+            c = Q.N0 + (hp(0.4, 0, -0.22) - Q.N0) * t
+            ring = [S.trace(c, np.array([math.sin(a_), 0, math.cos(a_)]), u) for a_ in np.linspace(1.35, 2 * math.pi - 1.35, 9)]
+            _ridge(Q, ring, rr * 0.9, bone)
+
+
+def _hippo(Q, E):
+    """A hippopotamus head in Q.S (Quad head_style "none"): a short neck nearly as thick as the body, an enormous box
+    of a head (cranium, a narrower face, then a broad flat muzzle with swollen lip pads over a deep flat-bottomed jaw),
+    eyes on raised turrets, small ears and nostril mounds all on top, a wide mouth line curving up at the back.
+    Sets Q.EYES, Q.NOSE, Q.MOUTH."""
+    P = E["hippo"]
+    u = Q.u
+    H, hp, X, Rh, e, rb, fc = _head_kit(Q)
+    S, HF, HU = Q.S, Q.HF, Q.HU
+    a = Q.N0 + np.array([0, 0.08, -0.12]) * u
+    S.add(Quad._flat_cone(a, Q.N1, 0.24 * u, 0.21 * u, X, 0.92), 0.08 * u, "neck_01", 0.15 * u)
+    S.add(Quad._flat_cone(Q.N1, hp(0.45, 0, -0.2), 0.21 * u, 0.6 * H, X, 0.92), 0.08 * u, "neck_02", 0.12 * u)
+    S.add(ellipsoid((0, (Q.Ys + Q.Yh) / 2, Q.height - 0.25 * u), (0.2 * u, 0.42 * u, 0.22 * u)), 0.1 * u, "spine_02", 0.15 * u)  # level back
+    rb(0.4, 0, 0.0, (0.46, 0.44, 0.42), 0.3)                                    # cranium
+    e(0.62, 0, -0.38, (0.48, 0.48, 0.4))                                        # deep jaw at the back
+    rb(1.05, 0, -0.08, (0.34, 0.45, 0.34), 0.26)                                # the narrower face behind the muzzle
+    w = P.get("muzzle_w", 1.0)
+    rb(1.72, 0, -0.12, (0.5 * w, 0.36, 0.38), 0.32)                             # broad flat muzzle
+    for sg in (1, -1):
+        e(1.66, sg * 0.32 * w, -0.32, (0.27, 0.36, 0.3))                        # swollen upper lip pads
+    rb(1.3, 0, -0.6, (0.45 * w, 0.74, 0.2), 0.18)                               # the deep, flat-bottomed lower jaw
+    e(1.85, 0, -0.62, (0.4 * w, 0.22, 0.16))                                    # chin
+    for sg in (1, -1):
+        e(0.58, sg * 0.25, 0.42, (0.15, 0.17, 0.14), 0.1)                       # eye turrets
+        e(1.86, sg * 0.16, 0.2, (0.11, 0.12, 0.08), 0.1)                        # nostril mounds
+    Q.EYES = []
+    for sg in (1, -1):
+        look = unit(HU * 0.5 + X * sg * 0.8 + HF * 0.45)
+        _eye(Q, hp(0.58, sg * 0.18, 0.4), look, 0.06 * H * Q.eyes)
+    for sg in (1, -1):                                                          # small round ears behind the eyes
+        d = unit(HU + X * sg * 0.55 - HF * 0.45)
+        base = S.trace(hp(0.18, sg * 0.27, 0.3), unit(HU + X * sg * 0.4), u) - d * 0.04 * H
+        L = 0.3 * H * Q.ears / 0.3
+        nf = -unit(HF - (HF @ d) * d)
+        S.add(Quad._flat_cone(base, base + d * L, 0.1 * H, 0.07 * H, -nf, 0.45), 0.04 * H, "head", 0.3 * H)
+        S.cut(Quad._flat_cone(base + d * L * 0.25 - nf * 0.04 * H, base + d * L * 0.9 - nf * 0.03 * H, 0.06 * H, 0.04 * H, -nf, 0.3), 0.01 * H)
+    for sg in (1, -1):                                                          # nostril slits on the mounds
+        o = S.trace(hp(1.86, sg * 0.16, 0.1), HU, u)
+        nf_ = ellipsoid(o, np.array((0.035, 0.08, 0.05)) * H, Rh @ K.rotz(sg * 25)[:3, :3])
+        S.cut(nf_, 0.01 * H)
+        Q.bare_regions.append((lambda P_, f=nf_: 1.0 - f(P_) / (0.03 * H), 0.8))
+    Q.NOSE = S.trace(hp(1.7, 0, -0.1), HF, u)
+    Q.MOUTH = []
+    um = -0.44
+    for sg in (1, -1):                                                          # the wide mouth line, curving up at the back
+        pts = [S.trace(hp(f, 0, um + 0.11 * sstep(1.2, 0.8, f)), X * sg, u) for f in np.linspace(0.78, 1.9, 34)]
+        pts += [S.trace(hp(1.6, 0, um), unit(HF * math.sin(b) + X * sg * math.cos(b)), u) for b in np.linspace(0.35, math.pi / 2, 10)]
+        M = np.array(pts)
+        Q.MOUTH.append(M)
+        S.cut(chain(M, [0.035 * H] * len(M)), 0.02 * H)
+    Q.bare_regions.append((Q._near_mouth, 0.6))
 
 
 def _extras(Q, arm, E, horn):
@@ -541,6 +713,13 @@ def _extras(Q, arm, E, horn):
                                + np.array([sg * 0.12, 0.0, 0.0]) * Ld * math.sin(math.pi * v) * math.sin(math.pi * u_) for v in np.linspace(0, 1, 10)] for u_ in np.linspace(0, 1, 12)])
                 V, Fs = K.sheet(G, 0.04 * H)
                 p.add((V, Fs), Q.skin_mat, bone="head", attrs={"tone": np.full(len(V), 0.5), "groove": np.zeros(len(V)), "bare": np.zeros(len(V)), "accent": np.zeros(len(V))})
+            elif kind == "nose_horns" and sg > 0 and getattr(Q, "rhino", None):     # a rhino's: rising, curving back
+                bk = np.array([0.0, 1.0, 0.0])
+                for k, (base, up, L, r0) in enumerate(Q.rhino["horns"][:kw.get("n", 2)]):
+                    L, r0 = L * size, r0 * size
+                    c = 0.32 if k == 0 else 0.12
+                    _tube_part(p, horn, [base, base + up * 0.4 * L, base + up * 0.72 * L + bk * c * 0.35 * L, base + up * 0.95 * L + bk * c * L],
+                               r0, "head", 22, 16, 0.05)
             elif kind == "nose_horns" and sg > 0:
                 for k, (f, L) in enumerate(((1.3 + 1.1 * Q.muzzle, 1.5), (0.9 + 0.9 * Q.muzzle, 0.75))[:kw.get("n", 2)]):
                     base = Q.S.trace(hp(f, 0, 0.0), Q.HU, Q.u) - Q.HU * 0.08 * H
@@ -710,6 +889,10 @@ def make(mid):
             Q.S.add(ellipsoid(hp(f, x, up), np.array(r) * H_, Rh), k * H_, bone, 0.5 * H_)
         if E.get("proboscid"):
             _proboscid(Q, E)
+        elif E.get("rhino"):
+            _rhino(Q, E)
+        elif E.get("hippo"):
+            _hippo(Q, E)
         if E.get("head"):
             pass                                                                      # the head comes from wings.py
         elif q.get("legs") == "unguligrade" and q.get("muzzle", 1.0) > 1.3 and not q.get("equine"):   # a horse's deep wedge of a head
@@ -855,6 +1038,8 @@ def _horn_mat(name, mid):
         return K.metal(name, (0.85, 0.65, 0.25), 0.25, scratches=0.1)
     if mid in ("boar", "giant-boar", "saber-toothed-tiger", "elephant", "mammoth", "warhorse-skeleton"):
         return _ramp(name, (0.75, 0.68, 0.52), (0.9, 0.86, 0.75))
+    if mid == "rhinoceros":                                         # keratin: dark grey-brown, paler worn tip
+        return _ramp(name, (0.07, 0.06, 0.05), (0.32, 0.29, 0.25))
     return _ramp(name, (0.18, 0.12, 0.07), (0.62, 0.55, 0.42))
 
 

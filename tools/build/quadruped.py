@@ -38,6 +38,7 @@ DEFAULTS = dict(
     pillar=0.0,                  # 1: graviportal (elephants): straight column legs under a deep flat-sided trunk, round column feet
                                  # with `toes` nails on the front (hind: toes - 1), the rump falling straight into the hind legs;
                                  # leg_r then scales the column radii directly (1: an elephant's). Off: 0
+    toes_hind=-1, nail=1.0,      # pillar feet: hind nail count (-1: toes - 1, an elephant's) and nail size (rhino 3 + 3, big)
     equine=0.0,                  # 1: a horse's build (deep straight-bellied barrel, round quarters, deep flat neck, long wedge head)
     tail=0.46, tail_r=1.0, tail_droop=55.0, tail_bones=5, tail_lift=20.0,
     fur=0.022, fur_cell=0.03, fur_stretch=2.4, ruff=1.5, tail_fur=1.9, leg_fur=0.5, face_fur=0.45,
@@ -295,13 +296,14 @@ class Quad:
                 s.add(self._flat_cone(P["hip"], P["knee"], 0.1 * u * tl, 0.072 * u * tl, (1.0, 0, 0), 0.72), 0.08 * u, f"{leg}_upper", 0.1 * u)
                 s.add(cone(P["knee"], P["hock"], 0.068 * u * pr, 0.056 * u * pr), 0.04 * u, f"{leg}_lower", 0.06 * u)
                 s.add(cone(P["hock"], P["paw"], 0.056 * u * pr, 0.058 * u * pr), 0.03 * u, f"{leg}_ankle", 0.05 * u)
-                rf, sy, n = 0.062 * u * pr * self.paws, 1.12, max(0, self.toes - 1)
+                rf, sy, n = 0.062 * u * pr * self.paws, 1.12, max(0, self.toes - 1) if self.toes_hind < 0 else int(self.toes_hind)
             c = np.array([P["paw"][0], P["paw"][1] - 0.01 * u, 0.05 * u])
             s.add(self._rcyl(c, rf, 0.05 * u, 0.025 * u, sy), 0.03 * u, f"{leg}_foot", 0.05 * u)
+            nr = 0.017 * u * pr * self.nail
             for i in range(n):                                               # nails round the front of the foot
                 a = math.radians(-55 + 110 * i / max(1, n - 1)) if n > 1 else 0.0
                 d = np.array([math.sin(a), -math.cos(a) * sy, 0.0])
-                self.nails.append((leg, np.array([c[0] + d[0] * rf * 0.97, c[1] + d[1] * rf * 0.97, 0.03 * u]), 0.017 * u * pr))
+                self.nails.append((leg, np.array([c[0] + d[0] * rf * 0.97, c[1] + d[1] * rf * 0.97, max(0.03 * u, 0.9 * nr)]), nr))
         self.bare_regions.append((lambda P: (0.012 * self.u - P[:, 2]) / (0.01 * self.u), 1.0))       # soles
 
     def _trunk_equine(self):
