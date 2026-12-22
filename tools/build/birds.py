@@ -133,6 +133,12 @@ DINOS = {
                               b=dict(height=4.2, span=0.32, wing_fold=0.85, tilt=12.0, bulk=1.25, neck=0.9, head=2.4, legs=1.25, feet=1.3,
                                      scaly=True, jaw=1.15, tail_len=1.5, tail_bones=7, teeth=11, trousers=1.8, eyes=0.7),
                               col=((0.09, 0.08, 0.04), (0.02, 0.018, 0.01), (0.4, 0.36, 0.25))),
+    "tarrasque": dict(look="the tarrasque: a 15 m reptilian titan on two pillar legs, a domed reflective carapace over its back studded with "
+                            "spikes, two great forward-sweeping horns, a mouth of sword-length teeth, strong clawed arms, a long spiked tail",
+                      b=dict(height=15.0, span=0.6, wing_fold=0.75, tilt=22.0, bulk=1.6, neck=0.8, head=2.1, legs=1.35, feet=1.5,
+                             scaly=True, jaw=1.1, tail_len=1.6, tail_bones=7, teeth=13, trousers=2.2, eyes=0.6, stout=2.1),
+                      col=((0.035, 0.035, 0.02), (0.008, 0.008, 0.005), (0.2, 0.18, 0.12)),
+                      shell=((0.05, 0.06, 0.04), 0.5), horns=1.0),
     "allosaurus": dict(look="an allosaurus: a lean 3 m-tall predatory dinosaur with a long narrow toothy skull, small horn crests "
                             "over the eyes, three-fingered clawed arms, a long tail, tan scales with dark brown bands",
                        b=dict(height=2.6, span=0.55, wing_fold=0.75, tilt=10.0, bulk=1.0, neck=1.0, head=1.9, legs=1.2, feet=1.2,
@@ -161,6 +167,24 @@ def make_dino(mid):
              "talon": K.flat(f"{pre}_Talon", (0.03, 0.025, 0.02), 0.3, coat=0.5),
              "eye": K.eye(f"{pre}_Eye", (0.8, 0.55, 0.05), white=(0.5, 0.35, 0.05), size=1.8),
              "teeth": K.flat(f"{pre}_Teeth", (0.75, 0.7, 0.55), 0.3, coat=0.3)}
+        if E.get("shell"):                                         # a domed carapace over the back, studded with spikes
+            c = Bd.C + np.array([0, 0.05 * u, Bd.BODY_R[2] * 0.55])
+            r = Bd.BODY_R * np.array([1.25, 1.25, 0.8])
+            Bd.S.add(K.ellipsoid(c, r), 0.05 * u, "spine", 0.2 * u)
+            for k in range(16):
+                a = 2 * np.pi * k / 16
+                for ring in (0.45, 0.8):
+                    q = c + np.array([np.cos(a) * r[0] * ring * 0.9, np.sin(a) * r[1] * ring * 0.9, r[2] * (1 - ring ** 2) ** 0.5 * 0.95])
+                    nrm = K.unit((q - c) / r ** 2)
+                    Bd.S.add(K.cone(q, q + nrm * 0.12 * u, 0.04 * u, 0.004 * u), 0.02 * u, "spine", 0.05 * u)
+            box0 = Bd.box
+            top = c[2] + r[2] + 0.2 * u
+            Bd.box = lambda box0=box0, top=top: (lambda lh: (lh[0], np.maximum(lh[1], np.array([lh[1][0], lh[1][1], top]))))(box0())
+        if E.get("horns"):
+            for sg in (1, -1):
+                b0 = Bd.HC + np.array([sg * 0.55, 0.15, 0.55]) * Bd.HR
+                pts = [b0, b0 + np.array([sg * 0.5, -0.4, 0.9]) * Bd.HR * E["horns"], b0 + np.array([sg * 0.6, -1.6, 1.2]) * Bd.HR * E["horns"]]
+                Bd.S.add(K.chain(K.smooth_path(pts, 10), np.linspace(0.32, 0.03, 10) * Bd.HR), 0.05 * Bd.HR, "head", Bd.HR)
         arm = K.armature(f"{pre}_Rig", Bd.bones())
         Bd.build(arm, M, tone=tone)
         return arm

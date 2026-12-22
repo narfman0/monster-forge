@@ -684,3 +684,21 @@ def branches(B, arm, mat, name, leaves=None, n=9, size=1.0, seed=11):
                     q = c + rng.normal(0, 0.04 * size, 3)
                     p.add(K.ball(q, rng.uniform(0.035, 0.06) * size, 10, squash=(1.0, 1.0, 0.6)), leaves, bone=bone)
     return p.object(arm, sharp=40)
+
+
+def pincers(B, arm, mat, name, size=1.0):
+    """Crab-like pincers over both hands (a glabrezu's great arms): an upper and lower jaw from the wrist, tips curving in."""
+    p = Part(name)
+    for sg, S in ((1, "L"), (-1, "R")):
+        w0 = B.arm_pt((B.W - 0.02, 0, 0), sg)
+        w1 = B.arm_pt((B.W + 0.09 * B.hands, 0, 0), sg)
+        d = unit(w1 - w0)
+        side = unit(np.cross(d, (0, 0, 1.0)))
+        up = unit(np.cross(side, d))
+        L = 0.34 * size
+        for jaw, r0 in ((1, 0.075), (-1, 0.06)):
+            pts = [w0 + up * jaw * 0.02, w0 + d * L * 0.35 + up * jaw * 0.09 * size, w0 + d * L * 0.75 + up * jaw * 0.07 * size,
+                   w0 + d * L + up * jaw * 0.005]
+            p.add(K.tube(K.smooth_path(pts, 18), np.linspace(r0, 0.006, 18) * size * np.array([1] * 18), 12), mat, bone=f"hand.{S}")
+        p.add(K.ball(w0, 0.075 * size, 14), mat, bone=f"hand.{S}")
+    return p.object(arm, sharp=50)

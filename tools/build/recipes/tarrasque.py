@@ -1,3 +1,3 @@
-from people import make
+from birds import make_dino
 
-build, LOOK = make("tarrasque")
+build, LOOK = make_dino("tarrasque")

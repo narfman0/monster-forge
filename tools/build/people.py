@@ -921,7 +921,8 @@ FOLK.update({
                             wear=[("bandages", "vines", dict(rows=2.0, loose=1.0)), ("skirt", "moss", dict(z1="knee", loose=0.85, hem_ragged=0.15))]),
     "tarrasque": dict(look="the tarrasque: a 15 m reptilian titan standing upright, a reflective armoured carapace on its back, two "
                              "great forward horns, a mouth of sword-length teeth, massive clawed limbs, a long spiked tail",
-                      body=dict(height=15.0, bulk=2.0, shoulders=1.3, neck=1.6, legs=0.85, hands=1.5, feet=1.5, snout="reptile", snout_len=1.4,
+                      body=dict(height=15.0, bulk=2.7, waist=1.5, belly=0.6, shoulders=1.5, neck=1.9, legs=0.8, arms=1.1, hands=1.6, feet=1.7,
+                                snout="reptile", snout_len=1.4,
                                 brow=1.7, jaw=1.4, eyes=0.6, ears="round", ear=0.2),
                       skin=(0.08, 0.07, 0.04), skin_mat=("scale", (0.09, 0.08, 0.04), 40.0), eye=(0.9, 0.6, 0.05), eye_glow=3.0, hair=None, beard=None,
                       mats={"shell": ("metal", (0.15, 0.14, 0.1)), "horn": ("horn", (0.1, 0.08, 0.05), (0.6, 0.55, 0.45)), "tail": ("scale", (0.09, 0.08, 0.04), 40.0)},
@@ -929,6 +930,8 @@ FOLK.update({
                             ("horns", "horn", dict(kind="bull", size=1.6)), ("tail", "tail", dict(length=2.0, r=0.08))]),
 })
 FOLK["glabrezu"]["extra_arms"] = ((-0.16, -0.02),)
+FOLK["glabrezu"]["mats"]["chitin"] = ("horn", (0.08, 0.025, 0.015), (0.35, 0.2, 0.12))
+FOLK["glabrezu"]["wear"].append(("pincers", "chitin", dict(size=1.5)))
 PEOPLE.update(FOLK)
 
 

@@ -17,6 +17,7 @@ from kit import A, Shape, Part, sphere, ellipsoid, cone, chain, torus, sstep, un
 
 MIR = np.array([-1.0, 1.0, 1.0])
 DEFAULTS = dict(
+    stout=1.0,                   # scaly mode: thickness of the shin and tarsus (a tarrasque's pillar legs: 2)
     height=1.0, span=2.4, tilt=35.0,          # standing height (m), wingspan (x height), body pitch (deg, chest up)
     bulk=1.0, neck=1.0, head=1.0, legs=1.0, feet=1.0, tail=1.0, wing_fold=0.35,
     beak="hooked", beak_size=1.0, eyes=1.0, facing=0.0,          # facing 1: owl eyes forward in a facial disc
@@ -143,8 +144,9 @@ class Bird:
             s.add(cone(knee, ankle, 0.05 * u * self.bulk * (1 + 0.4 * self.trousers), 0.025 * u), 0.03 * u, f"shin_{side}", 0.04 * u)    # drumstick
             if self.scaly:                                          # a theropod's drumstick thigh, a muscled shin, a stout tarsus
                 s.add(ellipsoid((hip + knee) / 2 + np.array([sg * 0.02 * u, 0, 0]), (0.07 * u * self.bulk, 0.11 * u, 0.13 * u)), 0.05 * u, f"thigh_{side}", 0.1 * u)
-                s.add(cone(knee, ankle, 0.065 * u * self.bulk, 0.035 * u), 0.04 * u, f"shin_{side}", 0.06 * u)
-                s.add(cone(ankle, foot, 0.032 * u, 0.026 * u), 0.02 * u, f"foot_{side}", 0.04 * u)
+                st = self.stout
+                s.add(cone(knee, ankle, 0.065 * u * self.bulk * st, 0.035 * u * st), 0.04 * u, f"shin_{side}", 0.06 * u)
+                s.add(cone(ankle, foot, 0.032 * u * st, 0.026 * u * st), 0.02 * u, f"foot_{side}", 0.04 * u)
             s.add(cone(ankle, foot, 0.017 * u, 0.016 * u), 0.008 * u, f"foot_{side}", 0.02 * u)
             m = MIR if sg < 0 else np.ones(3)
             sh, el, wr, tip = [w * m for w in self.WING]
