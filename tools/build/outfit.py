@@ -432,17 +432,26 @@ def hair(B, arm, mat, name, style="short", length=1.0, seed=3, tufts=True):
     return Part(name).add((V, Q), mat, weights={"head": wh, "chest": 1 - wh}).object(arm, sharp=40)
 
 
-def beard(B, arm, mat, name, length=1.0, width=1.0, moustache=True):
+def beard(B, arm, mat, name, length=1.0, width=1.0, moustache=True, style=None):
+    """style: goatee (moustache + chin tuft) | short (close-trimmed along the jaw) | full; by default from length."""
     hp, H = B.hp, B.head
     s = Shape()
     L = length
-    for x in np.linspace(-0.055, 0.055, 7):                      # strands of beard across the jaw, meeting below the chin
-        top = hp(x * width, -0.085 + 0.25 * abs(x), -0.07 + 0.3 * abs(x))
-        mid = hp(x * 0.75 * width, -0.1 + 0.1 * abs(x), -0.13 - 0.03 * L)
-        end = hp(x * 0.3 * width, -0.085, -0.15 - 0.1 * L)
-        s.add(chain([top, mid, end], [0.02 * H * width, 0.021 * H * width, 0.008 * H]), 0.014, "head", 0.1)
+    style = style or ("goatee" if L < 0.25 else "short" if L < 0.45 else "full")
+    if style == "goatee":
+        s.add(chain([hp(0, -0.1, -0.085), hp(0, -0.105, -0.12), hp(0, -0.095, -0.15 - 0.15 * L)], [0.014 * H, 0.016 * H, 0.006 * H]), 0.01, "head", 0.1)
+    else:
+        thin = 0.55 if style == "short" else 1.0                   # a trimmed beard hugs the jaw
+        for x in np.linspace(-0.055, 0.055, 7):                  # strands of beard across the jaw, meeting below the chin
+            top = hp(x * width, -0.085 + 0.25 * abs(x), -0.07 + 0.3 * abs(x))
+            mid = hp(x * 0.75 * width, -0.1 + 0.1 * abs(x), -0.13 - 0.03 * L)
+            end = hp(x * 0.3 * width, -0.085, -0.15 - 0.1 * L * (0.4 if style == "short" else 1.0))
+            s.add(chain([top, mid, end], [0.02 * H * width * thin, 0.021 * H * width * thin, 0.008 * H]), 0.014 * thin, "head", 0.1)
     for sg in (1, -1):                                             # sideburns into the jaw line
-        s.add(chain([hp(sg * 0.07, -0.02, -0.02), hp(sg * 0.068, -0.05, -0.07), hp(sg * 0.05, -0.08, -0.1)], [0.016 * H, 0.022 * H, 0.026 * H * width]), 0.02, "head", 0.1)
+        if style != "goatee":
+            k = 0.6 if style == "short" else 1.0
+            s.add(chain([hp(sg * 0.07, -0.02, -0.02), hp(sg * 0.068, -0.05, -0.07), hp(sg * 0.05, -0.08, -0.1)],
+                        [0.016 * H * k, 0.022 * H * k, 0.026 * H * width * k]), 0.02 * k, "head", 0.1)
         if moustache:
             s.add(chain([hp(sg * 0.004, -0.106, -0.052), hp(sg * 0.03, -0.1, -0.062), hp(sg * 0.045, -0.088, -0.085)], [0.008 * H, 0.009 * H, 0.004 * H]), 0.006, "head", 0.1)
     a, b = hp(-0.15, -0.2, -0.4), hp(0.15, 0.05, 0.0)
