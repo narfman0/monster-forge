@@ -203,6 +203,7 @@ BEASTS.update({
                    coat=((0.18, 0.15, 0.08), (0.05, 0.04, 0.025), (0.35, 0.3, 0.2), None), pattern="plain", eye=(0.25, 0.12, 0.04), muzzle_pale=False),
 })
 
+REPTILE_Q = dict(head_style="canine", ear_shape=None, legs="plantigrade", toes=4, fur=0.0, neck_up=10.0, head_down=0.0, depth=0.9, tail_droop=6.0, tail_lift=0.0, tail_bones=6)
 _LION = dict(FELID, height=1.1, length=0.85, bulk=1.5, chest=1.1, neck=0.3, tail=0.95, tail_droop=55.0, fur=0.008, fur_cell=0.025)
 BEASTS.update({
     "griffon": dict(look="a griffon: the head, forelegs and wings of a golden eagle on the body of a tawny lion; a white-feathered "
@@ -246,6 +247,32 @@ BEASTS.update({
                              coat=((0.4, 0.28, 0.1), (0.08, 0.05, 0.02), (0.65, 0.55, 0.35), None), pattern="plain", eye=(0.3, 0.5, 0.6),
                              head="human", mane=True,
                              wings=dict(kind="feather", at=dict(span=2.4, fold=0.4), col=((0.03, 0.12, 0.15), (0.1, 0.45, 0.4)))),
+})
+
+BEASTS.update({
+    "death-dog": dict(look="a death dog: a gaunt two-headed black hound the size of a wolf, with mangy fur, bared fangs and red eyes",
+                      q=dict(CANID, height=0.75, length=0.62, bulk=1.0, neck=0.32, head=1.1, muzzle=1.1, ears=0.6, fur=0.012, fur_cell=0.022),
+                      coat=((0.03, 0.028, 0.026), (0.01, 0.01, 0.01), (0.12, 0.1, 0.09), None), pattern="plain", eye=(0.9, 0.08, 0.03), heads=(-0.11, 0.11)),
+    "gorgon": dict(look="a gorgon: a massive bull covered in overlapping plates of dark iron, with great curving horns and smoke "
+                          "curling from its nostrils", q=dict(SUID, height=1.8, length=1.15, bulk=1.6, chest=1.25, neck=0.3, head=1.4, muzzle=0.9,
+                                                              ears=0.4, tail=0.5, fur=0.0),
+                   coat=((0.16, 0.15, 0.15), (0.04, 0.04, 0.04), (0.3, 0.29, 0.28), None), pattern="plain", eye=(0.9, 0.35, 0.05), metal=True,
+                   extras=[("brow_horns", dict(size=1.2))]),
+    "rust-monster": dict(look="a rust monster: a squat insect-like quadruped with a carapace of rust-orange and red plates, a long "
+                                "armoured tail ending in a bony paddle, and two long feathery antennae",
+                         q=dict(REPTILE_Q, height=0.8, length=0.8, bulk=1.5, neck=0.12, head=1.3, muzzle=0.6, tail=1.2, tail_r=1.3, fur=0.0),
+                         coat=((0.35, 0.13, 0.04), (0.1, 0.03, 0.01), (0.55, 0.35, 0.15), None), pattern="saddle", eye=(0.05, 0.05, 0.05), scales=True,
+                         extras=[("antennae", dict(size=1.0))]),
+    "bulette": dict(look="a bulette: a 3 m 'landshark' of bluish-grey armour plates, a huge wedge head with a gaping jaw, a raised "
+                           "dorsal crest of plates, short powerful clawed legs", q=dict(PACHY, height=1.8, length=1.7, bulk=2.1, neck=0.15, head=2.2,
+                                                                                       muzzle=1.0, muzzle_w=1.3, tail=0.6, fur=0.0, ear_shape=None),
+                    coat=((0.15, 0.17, 0.2), (0.04, 0.045, 0.05), (0.4, 0.38, 0.33), None), pattern="saddle", eye=(0.8, 0.6, 0.05), scales=True,
+                    extras=[("armor", dict(size=1.0)), ("fin", dict(size=1.0))]),
+    "chimera": dict(look="a chimera: a lion's body with leathery dragon wings and three heads side by side — a lion, a horned goat, "
+                           "and a scaled dragon", q=dict(_LION, height=1.4, neck=0.32, head=1.3, ruff=5.0),
+                    coat=((0.32, 0.2, 0.08), (0.06, 0.04, 0.02), (0.55, 0.45, 0.3), None), pattern="plain", eye=(0.85, 0.5, 0.05), mane=True,
+                    heads=(-0.2, 0.0, 0.2), extras=[("goat_horns", dict(size=1.0))],
+                    wings=dict(kind="bat", at=dict(span=2.2, fold=0.55), col=((0.2, 0.06, 0.03), (0.35, 0.1, 0.05)))),
 })
 
 
@@ -437,6 +464,22 @@ def _extras(Q, arm, E, horn):
                 for k in range(kw.get("n", 1)):
                     y = (Q.Ys + Q.Yh) / 2 + (0 if kw.get("n", 1) == 1 else (-0.15 + 0.3 * k) * Q.u)
                     pass                                            # humps are added to the body shape before build (see make)
+            elif kind == "antennae":                            # long feathery-tipped feelers from the brow
+                base = Q.S.trace(hp(0.9, sg * 0.25, 0.3), Q.HU, Q.u) - Q.HU * 0.03 * H
+                L = 2.4 * H * size
+                pts = [base, base + (Q.HU * 0.7 + Q.HF * 0.5 + np.array([sg * 0.25, 0, 0])) * L * 0.5, base + (Q.HU * 0.6 + Q.HF * 1.0 + np.array([sg * 0.4, 0, 0])) * L]
+                _tube_part(p, horn, pts, 0.05 * H * size, "head", 20, 8, 0.4)
+                tip = pts[-1]
+                for k in range(8):
+                    a = k / 8 * 2 * np.pi
+                    d = unit(np.array([math.cos(a), 0.3, math.sin(a)]) * 0.5 + unit(pts[-1] - pts[-2]))
+                    _tube_part(p, horn, [tip, tip + d * 0.15 * H, tip + d * 0.3 * H], 0.025 * H, "head", 6, 6, 0.2)
+            elif kind == "fin" and sg > 0:                         # a bulette's dorsal crest of plates
+                for k in range(5):
+                    y = Q.Ys + (Q.Yh - Q.Ys) * (0.1 + 0.2 * k)
+                    top = Q.S.trace(np.array([0, y, Q.height * 0.6]), (0, 0, 1.0), Q.u)
+                    _tube_part(p, horn, [top - np.array([0, 0, 0.03]) * Q.u, top + np.array([0, 0.06, 0.14]) * Q.u * size, top + np.array([0, 0.14, 0.26]) * Q.u * size],
+                               0.07 * Q.u * size, "spine_02" if y < (Q.Ys + Q.Yh) / 2 else "spine_01", 10, 8, 0.1)
             elif kind == "unicorn_horn" and sg > 0:
                 base = Q.S.trace(hp(1.05, 0, 0.3), unit(Q.HU + Q.HF * 0.6), Q.u) - unit(Q.HU + Q.HF * 0.6) * 0.04 * H
                 d = unit(Q.HU * 0.9 + Q.HF * 0.75)
@@ -518,6 +561,23 @@ def make(mid):
         elif E.get("head") == "human":
             face = WG.human_head(Q, E.get("head_size", 1.0))
         W = WG.wing_points(Q, **E["wings"]["at"]) if E.get("wings") else None
+        if E.get("heads"):                                          # several heads: the neck and head shapes copied side by side
+            offs = [np.array([dx * Q.u, 0, 0]) for dx in E["heads"]]
+            probe = np.array([Q.hp(f, x, z) for f in (0.0, 0.8, 1.6, 2.4) for x in (-0.5, 0, 0.5) for z in (-0.4, 0, 0.4)])
+            ops = []
+            for o in Q.S.ops:
+                headish = (o[0] == "u" and (o[3] or "").startswith(("neck", "head"))) or \
+                          (o[0] == "c" and float(np.min(o[1](probe.astype(K.F)))) < 0.0)
+                if headish:
+                    for d in offs:
+                        ops.append((o[0], (lambda P, f=o[1], d=d: f(P - d.astype(P.dtype))), o[2], o[3], o[4]))
+                else:
+                    ops.append(o)
+            Q.S.ops = ops
+            Q.EYES = [(c + d, look, er) for d in offs for c, look, er in Q.EYES]
+            Q.bare_regions = Q.bare_regions + [(lambda P, f=f, d=d: f(P - d), w) for d in offs for f, w in Q.bare_regions]
+            box0 = Q.box
+            Q.box = lambda pad=None, box0=box0, m=max(abs(x) for x in E["heads"]) * Q.u: (lambda lh: (lh[0] - np.array([m, 0, 0]), lh[1] + np.array([m, 0, 0])))(box0(pad))
         if E.get("mane") is True:                                                    # a lion's mane: volume for the fur
             Q.S.add(ellipsoid(Q.N1 + np.array([0, 0.06, 0.03]) * Q.u, (0.17 * Q.u, 0.15 * Q.u, 0.19 * Q.u)), 0.08 * Q.u, "neck_02", 0.15 * Q.u)
             Q.S.add(ellipsoid(Q.N0 + np.array([0, -0.06, -0.1]) * Q.u, (0.17 * Q.u, 0.16 * Q.u, 0.2 * Q.u)), 0.08 * Q.u, "neck_01", 0.15 * Q.u)
@@ -532,7 +592,9 @@ def make(mid):
             Q.S.add(ellipsoid((0, Q.Ys + 0.08 * Q.u, Q.height - 0.04 * Q.u), (0.1 * Q.u, 0.18 * Q.u, 0.09 * Q.u)), 0.08 * Q.u, "chest", 0.15 * Q.u)
         base, dark, pale, acc = E["coat"]
         tone, accent = _coat(Q, E)
-        if "scales" in E:                                          # reptiles (domed scales) and amphibians (slick, warty)
+        if E.get("metal"):                                         # a gorgon's hide of overlapping iron plates
+            skin = K.scales(f"{pre}_Plates", base, tuple(c * 0.3 for c in base), size=12.0 / Q.u, metal=0.85, rough=0.38)
+        elif "scales" in E:                                        # reptiles (domed scales) and amphibians (slick, warty)
             from dragon import scale_mat
             skin = scale_mat(f"{pre}_Scales", base, dark, pale, accent=acc, size=1.0 if E["scales"] else 0.45, metal=0.0,
                              rough=0.5 if E["scales"] else 0.22, scale=Q.u)
