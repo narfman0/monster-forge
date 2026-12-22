@@ -2,6 +2,7 @@
 
 Goal: every SRD 5.2.1 creature modelled in headless Blender by script (no AI meshes), with a textured
 game mesh within budget, its own rig and animation clips, published to the viewer and the asset server.
+Runs only on `ai` (CPU Blender, local venv and mocap; no GPU box). 9900x is not used.
 Plan and kits: `docs/blender-build-plan.md`. Equipment rule: `docs/equipment.md` (hands stay empty).
 
 ## State
