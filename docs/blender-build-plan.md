@@ -24,6 +24,14 @@ draft). `data/build_plan.json` holds the per-monster kit, wave and status; `pyth
 | `spiders.py` | spider, giant-wolf-spider, phase-spider | build | read greyish under look lighting |
 | `serpent.py` + `snakes.py` | 5 snakes + purple worm | viper and worm read | worm short and fat; snake pattern faint |
 | `bugs.py` (Bug on arthropod) | scorpions, crabs, fire beetle, wasp, ankheg | all read | insect legs spider-like; glossy chitin reads bronze |
+| `oozes.py`, `swimmer.py` + `sea.py`, birds, REPTILE/AMPHIB beasts | oozes, mimic, sharks, whales, fish, raptors, bats, crocodiles, frogs | read | drafts |
+| Body `legless=2` / `extra_arms` / `heads` | merfolk, merrow, salamander, marilith, ettin, glabrezu, treant, shambling mound, tarrasque | merfolk promoted (swim clip OK) | tarrasque too slim; glabrezu pincers are plain hands |
+| `tentacles.py` (tent hub rig) | octopus, giant octopus, kraken, aboleth, roper, otyugh, darkmantle, xorn, cloaker | read | cloaker membrane thin |
+| `swarms.py` (root rig) | rats, bats, insects, ravens, venomous snakes, piranhas, crawling claws | units read | static cluster; game spreads units |
+| `plants.py` (plant/object rig) | awakened tree/shrub, shrieker, violet fungus, troll limb, flying sword, rug | read | tree leaves blobby |
+| `torso.py` graft; dragon `shell`/`heads`; `ribs` extra | centaur, lamia, drider, dragon turtle, hydra, warhorse skeleton | read | drider spider greyish |
+
+All 330 SRD 5.2.1 monsters have a recipe (2026-12-22). Promotion runs in `mf-batch-all` then `mf-batch-next`.
 
 ### Lessons (kept here so the next pass does not relearn them)
 
