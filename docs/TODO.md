@@ -1,3 +1,5 @@
+> **Blender-built SRD creatures (current work): [checkpoint-srd-built.md](checkpoint-srd-built.md)**
+
 > **Start here: [HANDOFF-2026-11-07.md](HANDOFF-2026-11-07.md)** (state after the overnight run, how to resume with 64 GB, what is left).
 
 # TODO (checkpoint 2026-11-05, paused: SRD generation and rigging are proven, paint is blocked)

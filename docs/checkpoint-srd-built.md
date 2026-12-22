@@ -1,0 +1,46 @@
+# Checkpoint 2026-12-22 14:05: Blender-built SRD creatures (source `srd-built`)
+
+Goal: every SRD 5.2.1 creature modelled in headless Blender by script (no AI meshes), with a textured
+game mesh within budget, its own rig and animation clips, published to the viewer and the asset server.
+Plan and kits: `docs/blender-build-plan.md`. Equipment rule: `docs/equipment.md` (hands stay empty).
+
+## State
+
+- All 330 creatures have recipes (`tools/build/recipes/`). 190 have a promoted game model
+  (`out/srd-built/<id>/model_rigged.glb` + `anims/`).
+- Running as systemd **user** units. They survive a Hermes restart, so leave them alone:
+  - `mf-batch8`: `batch.py $(cat out/srd-built/_queue_8.txt) --jobs 8`. About 204 left at 14:00, about
+    17/h; furred beasts take 45-90 min each under load.
+  - `mf-batch-rebuild`: waits for mf-batch8, then
+    `batch.py --retry-failed --stale-before f19ffef --jobs 8`, which rebuilds about 150 creatures promoted
+    before today's kit fixes plus anything that failed.
+  - `mf-publish.timer` (:15/:45): `sync_assets.py push --sources srd-built` publishes to the viewer
+    (`http://srv:5070/viewer/?source=srd-built`) and hard-links into the asset server
+    (`http://srv.blastedstudios.com:49200/assets/monster-forge-srd-built/<id>/`).
+- Progress: `out/srd-built/_batch.log`, one OK/FAILED line per creature.
+
+## Landed today (all pushed)
+
+- Humanoid UAL retarget: trim/skirt weights fixed (guard, priest now use UAL clips); `Part.add` rejects
+  per-vertex arrays of the wrong length; `audit.py` flags humanoids left on procedural clips.
+- `tools/build/stretch.py`: skin stretch per clip for every creature. The audit gates it at 7x (10x death).
+- Dragons: `Quad(forearm_clear)`; a signature head per colour and horn growth with age; thicker wings;
+  hydra necks fanned out.
+- Export: small pieces (eyes, teeth) keep real UV islands, so no more black eyes or teeth (`a06f7e0`).
+- Horses (`equine=1`), spider leg clearance, centaur head, monster-biped species features, shrub, harpy
+  (vulture legs, within budget), quadruped leg/trunk junction softening (`cdfcf1f`).
+- `blender_clips.py`: a stub tail no longer crashes the clip report (elk, bears, goats).
+- Reverted: baked held weapons. `tools/build/weapons.py` stays for runtime-prop export only.
+
+## Next, in order
+
+1. When `mf-batch-rebuild` finishes: `~/.cache/mf-venv/bin/python tools/build/audit.py`, then
+   `tools/build/bl.sh tools/build/stretch.py -- <ids>` for anything without a fresh `anims/stretch.json`.
+   Fix what fails.
+2. Verify `cdfcf1f` (quadruped junctions) on young-red-dragon, owlbear and wolf. Its agent was stopped
+   before its last check promote: the attack clip went 7.08 -> 5.75 and the run now gets UAL clips,
+   but owlbear is unverified.
+3. Known weak spots: bugbear face (dark mask), camel (crude), gaskin heavy and hooves small on
+   horses, bronze/copper horn rings subtle, hair at fast quality on grafted torsos.
+4. Memory: 8 jobs leave about 5 GB free. If export/bake OOM kills reappear (oni, sea-hag and vampire
+   did once), lower to `--jobs 6`.
