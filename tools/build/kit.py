@@ -235,6 +235,25 @@ def lumps(V, freq, seed=0, n=5):
     return out / n
 
 
+class Hang(Shape):
+    """A garment field that falls: `base` plus the cross-sections of `drape` (the torso) above each point extruded
+    straight down (a few drops, each pulled in a little), so fabric hangs from the chest over the waist and from the
+    belly over the hips instead of wrapping every contour. Only sections below `zmax` hang."""
+
+    def __init__(self, base, drape, zmax, drops=(0.025, 0.05, 0.08, 0.12, 0.17, 0.23), pull=0.12):
+        self.base, self.drape, self.zmax, self.drops, self.pull = base, drape, F(zmax), drops, F(pull)
+        self.ops = base.ops
+
+    def __call__(self, P):
+        d = self.base(P)
+        for dz in self.drops:
+            Q = P.copy(); Q[:, 2] += F(dz)
+            h = self.drape(Q) + self.pull * F(dz)
+            h = np.where(Q[:, 2] <= self.zmax, h, F(1e3))
+            d = np.minimum(d, h)
+        return d
+
+
 class Union(Shape):
     """Several fields as one (hard union): Union(Offset(cap, 0, [hairline]), locks)."""
 

@@ -48,8 +48,19 @@ def _sleeve_clips(B, upto):
     return out
 
 
+def _loosen(B, V, Q, its=None):
+    """Fabric bridges the muscle grooves: smooth a garment shell hard, then push it all back out by one amount (the 95th
+    percentile of what smoothing shrank), so bumps stay covered and the cloth no longer shows abs, pecs or kneecaps."""
+    V0 = V
+    for _ in range(its or (30 if B.fast else 90)):
+        V = K.relax(V, Q, 0.6)
+    Nn = K.vertex_normals(V, Q)
+    sink = np.einsum("ij,ij->i", V0 - V, Nn)
+    return V + Nn * (min(0.02, float(np.percentile(np.maximum(sink, 0.0), 95))) + 0.002)
+
+
 # ------------------------------------------------------------------ shells
-def shirt(B, arm, mat, name, sleeves="long", hem=None, off=0.012, folds=0.003, neck=0.03):
+def shirt(B, arm, mat, name, sleeves="long", hem=None, off=0.012, folds=0.0035, neck=0.03, loose=True):
     """A shirt, tunic, jerkin or gambeson: torso and arms to `sleeves` (none|short|elbow|long), down to `hem` (z)."""
     T = B.T
     hem = T + 0.02 if hem is None else hem
@@ -57,17 +68,21 @@ def shirt(B, arm, mat, name, sleeves="long", hem=None, off=0.012, folds=0.003, n
     bones = {"spine", "chest", "shoulder", "upper_arm", "forearm", "neck"} | ({"hips", "thigh"} if hem < T + 0.1 else set())
     keep = lambda b: part(b) in bones
     clips = zclip(hem, B.neck_z() - 0.025 + neck) + _sleeve_clips(B, upto)
-    V, Q, w = B.wear(off, keep, clips, h=_h(B))
+    V, Q, w = B.wear(off, keep, clips, h=_h(B), hang=(B.J[2] - 0.06) if loose else None)
+    if loose:
+        V = _loosen(B, V, Q)
     if folds:
         V = _folds(V, Q, folds)
     return Part(name).add((V, Q), mat, weights=w).object(arm, sharp=40)
 
 
-def trousers(B, arm, mat, name, bottom=None, off=0.014, folds=0.004):
+def trousers(B, arm, mat, name, bottom=None, off=0.014, folds=0.004, loose=True):
     T, KZ = B.T, B.KNEE[2]
     bottom = B.ANK[2] + 0.06 if bottom is None else bottom
     keep = lambda b: part(b) in ("hips", "thigh", "shin")
     V, Q, w = B.wear(off, keep, zclip(bottom, T + 0.1), lo=(-0.34, -0.3, bottom - 0.05), hi=(0.34, 0.3, T + 0.14), h=_h(B))
+    if loose:
+        V = _loosen(B, V, Q, its=20 if B.fast else 60)
     if folds:
         V = _folds(V, Q, folds)
     return Part(name).add((V, Q), mat, weights=w).object(arm, sharp=40)
@@ -361,15 +376,36 @@ def baldric(B, arm, mat, name, width=0.045, left=True):
 
 
 # ------------------------------------------------------------------ head and body extras
-def hair(B, arm, mat, name, style="short", length=1.0, seed=3):
+def hair(B, arm, mat, name, style="short", length=1.0, seed=3, tufts=True):
     """style: short | long | ponytail | topknot | wild. Locks are chains of balls, lumped for strands."""
     hp, H, HC, T = B.hp, B.head, B.HC, B.T
     skull = B.S.only(lambda b: b == "head")                       # the scalp: the head grown a little above the hairline
     n = unit((0.0, 0.55, 0.84)); p0 = hp(0, -0.07, 0.045)
     sides = lambda P: (HC[2] - 0.03 * H) - P[:, 2] - 0.6 * np.maximum(0, P[:, 1] - HC[1])   # down to the ears, lower behind
-    parts = [Offset(skull, 0.006 * H * (1.3 if style == "wild" else 1.0), [lambda P: -((P - A(p0)) @ A(n)), sides])]
+    parts = [Offset(skull, 0.009 * H * (1.3 if style == "wild" else 1.0), [lambda P: -((P - A(p0)) @ A(n)), sides])]
     locks = Shape()
     rng = np.random.default_rng(seed)
+    # tufts: tapered clumps rooted on the scalp, combed back and down, so the silhouette breaks up and the hair has
+    # grooves between locks instead of reading as a knit cap
+    L = {"short": 0.05, "long": 0.075, "wild": 0.07, "ponytail": 0.06, "topknot": 0.055}.get(style, 0.05) * H
+    gold = np.pi * (3 - 5 ** 0.5)
+    nt = 150 if tufts else 0
+    for i in range(nt):
+        zz = 1 - (i + 0.5) / nt * 1.25                            # upper part of a sphere of directions
+        if zz < -0.25:
+            continue
+        r_ = (1 - min(1.0, zz * zz)) ** 0.5
+        d = np.array([r_ * np.cos(gold * i), r_ * np.sin(gold * i), zz])
+        root = skull.trace(A(HC) + d * 0.02, d, 0.25 * H)
+        if -((root - A(p0)) @ A(n)) > 0.004 or sides(root[None, :])[0] > 0.004:      # outside the hairline: no tuft
+            continue
+        nrm = unit(root - A(HC))
+        comb = np.array([np.sign(root[0]) * 0.35, 1.0, -0.55]) + rng.normal(0, 0.25 if style == "wild" else 0.12, 3)
+        flow = unit(comb - nrm * (comb @ nrm))
+        ln = L * rng.uniform(0.75, 1.25)
+        lift = (0.016 if style == "wild" else 0.011) * H
+        pts = [root - nrm * 0.004 * H, root + nrm * lift + flow * ln * 0.45, root + nrm * lift * 0.5 + flow * ln]
+        locks.add(chain(pts, [0.014 * H, 0.012 * H, 0.003 * H]), 0.004, "head", 0.1)
     if style in ("long", "wild"):
         zs = np.linspace(B.N1[2] + 0.04, B.N1[2] - 0.22 * length, 6)
         for x0 in np.linspace(-0.08, 0.08, 7):

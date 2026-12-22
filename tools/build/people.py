@@ -1015,7 +1015,8 @@ def make(mid):
             if any(w[0] == "hood" for w in E["wear"]) and style in ("long", "wild", "ponytail"):
                 style = "short"                                    # under a hood
             hc = HAIR[E["hair"][1]] if isinstance(E["hair"][1], str) else E["hair"][1]
-            O.hair(B, arm, K.hair(pre + "Hair", hc), pre + "Hair", style=style)
+            helm = any(w[0] in ("helmet", "hood") or (w[0] == "cloak" and w[2].get("hood_up")) for w in E.get("wear", ()))
+            O.hair(B, arm, K.hair(pre + "Hair", hc), pre + "Hair", style=style, tufts=not helm)
         if E.get("beard"):
             bc = HAIR[E["beard"][1]] if isinstance(E["beard"][1], str) else E["beard"][1]
             O.beard(B, arm, K.hair(pre + "Beard", bc), pre + "Beard", length=E["beard"][0])

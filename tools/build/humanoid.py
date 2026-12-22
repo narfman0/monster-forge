@@ -496,11 +496,16 @@ class Body:
             lo = np.minimum(lo, P.min(0) - 0.2); hi = np.maximum(hi, P.max(0) + 0.2); lo[2] = -0.02
         return lo, hi
 
-    def wear(self, off, keep, clips=(), lo=None, hi=None, h=None):
+    def wear(self, off, keep, clips=(), lo=None, hi=None, h=None, hang=None):
         """A garment: the body grown by `off` over the bones passing `keep(bone)`, where the clip functions are negative.
+        hang: a height (reference m) below which the torso's cross-sections fall straight down (kit.Hang): loose cloth.
         Returns (V, Q, weights) ready for Part.add(..., weights=)."""
         sub = self.S.only(keep)
-        f = Offset(sub, off, clips)
+        if hang is not None:
+            torso = self.S.only(lambda b: (b or "").split(".")[0] in ("spine", "chest", "hips"), cuts=False)
+            f = Offset(K.Hang(sub, torso, hang), off, clips)
+        else:
+            f = Offset(sub, off, clips)
         blo, bhi = self.box()
         lo = blo if lo is None else np.asarray(lo, float); hi = bhi if hi is None else np.asarray(hi, float)
         h = h or (0.007 if self.fast else 0.0035)
