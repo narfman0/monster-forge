@@ -24,6 +24,12 @@ DRAGON = dict(
     wings=1.0, wing_span=1.0, fingers=4, wing_fold=0.45, wing_arms=False,   # wing_arms: the forelegs are the wings (wyvern)
     spikes=1.0, spike_rows=1, tail_tip="spikes",                             # "spikes" | "spade" | "club" | "none"
     teeth=1.0, plates=1.0, scale_size=1.0,
+    # signature head features (0 = off; sizes in head units). horn_dev 0 (a wyrmling: smooth) .. 1 (an ancient: extra
+    # horn pairs, brow spikes, more cheek spikes); horn_ribs: raised rings along the horns (bronze, copper)
+    horn_dev=0.0, horn_ribs=0, nose_horn=0.0,
+    frill_style="spines", frill_n=5, frill_web=0.0,      # "spines" | "ears" | "jaw" | "cheek" | "plate"; web: membrane between the ribs
+    crest=0.0, fin=0.0, blade=0.0,                       # midline crest on the skull, a webbed fin along the spine, a brass head plate
+    tendrils=0.0, jaw_horns=0.0, brow_plate=0.0, skull_face=0.0,
 )
 
 
@@ -116,11 +122,26 @@ class Dragon(Quad):
         s.add(cone(hp(0.9, 0, 0.08), hp(2.55 * sn, 0, -0.02), 0.4 * H, 0.2 * H), 0.16 * H, "head", 0.5 * H)        # snout
         e(1.6 * sn, 0, 0.2, (0.28, 0.9 * sn, 0.12), 0.12)                                # flat top of the snout
         s.add(cone(hp(0.45, 0, -0.3), hp(2.4 * sn, 0, -0.34), 0.3 * H * jw, 0.15 * H * jw), 0.1 * H, "jaw", 0.5 * H)   # lower jaw
+        if self.brow_plate:                                                              # a broad flat forehead with ridges across it
+            bp = self.brow_plate
+            e(0.95, 0, 0.42, (0.56, 0.75, 0.16 * bp), 0.1)
+            for j in range(4):
+                f = 0.4 + 0.33 * j
+                s.add(cone(hp(f, -0.44 + 0.05 * j, 0.5 + 0.06 * bp), hp(f, 0.44 - 0.05 * j, 0.5 + 0.06 * bp), 0.06 * H * bp, 0.06 * H * bp), 0.02 * H, "head", 0.5 * H)
+        if self.skull_face:                                                              # bony cheek arches
+            k = self.skull_face
+            for sg in (1, -1):
+                s.add(cone(hp(0.5, sg * 0.46, -0.02), hp(1.45 * sn, sg * 0.3, 0.04), 0.075 * H * k, 0.05 * H * k), 0.05 * H, "head", 0.5 * H)
         for sg in (1, -1):
             e(0.55, sg * 0.38, -0.22, (0.22, 0.38, 0.26), 0.12, "jaw")                   # jaw muscles
             e(1.05, sg * 0.3, 0.38, (0.2, 0.42, 0.14 * self.brow), 0.08)                # brow ridges
             e(2.45 * sn, sg * 0.12, 0.08, (0.12, 0.14, 0.1), 0.06)                      # nostril bumps
             s.cut(sphere(hp(2.6 * sn, sg * 0.13, 0.1), 0.06 * H), 0.03 * H)
+        if self.skull_face:                                                              # sunken cheeks, a gaping nose (a temple hollow read as a glossy ball)
+            k = self.skull_face
+            for sg in (1, -1):
+                s.cut(sphere(hp(1.75 * sn, sg * 0.4, 0.04), 0.13 * H * k), 0.06 * H)
+                s.cut(sphere(hp(2.5 * sn, sg * 0.12, 0.12), 0.09 * H * k), 0.03 * H)
         self.NOSE = hp(2.6 * sn, 0, 0.05)
         self.MOUTH = []
         for sg in (1, -1):
@@ -188,8 +209,8 @@ class Dragon(Quad):
         Part(f"{self.prefix}_Body").add((V, Q), M["skin"], weights=self.weights(V), attrs=attrs).object(arm)
         print("  body", len(V), "verts", round(time.time() - t0, 1), "s", flush=True)
         self._eyes(arm, M["eye"])
-        self._horns(arm, M["horn"])
-        self._spikes(arm, M["horn"])
+        self._horns(arm, M)
+        self._spikes(arm, M["horn"], M.get("membrane"))
         self._teeth(arm, M["teeth"])
         self._claws(arm, M["claw"])
         if self.wings:
@@ -206,52 +227,186 @@ class Dragon(Quad):
             p.add((K.xf(EV, K.frame(c, look, (0, 0, 1))), EF), eye, bone="head", attrs={"eye": ang})
         p.object(arm)
 
-    def _horn(self, p, mat, base, pts, r0, bone, n=24, ring=10):
+    def _horn(self, p, mat, base, pts, r0, bone, n=24, ring=10, ribs=0):
+        n = max(n, 8 * ribs)
         path = K.smooth_path([base] + pts, n)
+        t = np.linspace(0, 1, n)
         rr = r0 * np.linspace(1.0, 0.04, n) ** 0.8
+        if ribs:                                                   # raised rings, fading toward the tip
+            rr = rr * (1 + 0.38 * (0.5 + 0.5 * np.cos(2 * np.pi * ribs * t)) ** 3 * (1 - 0.7 * t))
         V, Fs = K.tube(path, rr, ring)
-        along = np.concatenate([np.repeat(np.linspace(0, 1, n), ring), [0.0, 1.0]])
+        along = np.concatenate([np.repeat(t, ring), [0.0, 1.0]])
         p.add((V, Fs), mat, bone=bone, attrs={"along": along})
 
-    def _horns(self, arm, mat):
-        if self.horns == "none":
-            return
-        hp, H = self.hp, self.HS
+    def _hd(self, f, x, up):
+        """A direction in the head's frame (forward, the creature's left, up)."""
+        return self.HF * f + np.array([1.0, 0, 0]) * x + self.HU * up
+
+    def _surf(self, target, sink=0.04):
+        """The head's surface toward `target` (an hp point) seen from inside the skull, sunk a little."""
+        c0 = self.hp(0.5, 0, 0.1)
+        d = unit(target - c0)
+        q = self.S.trace(c0, d, float(np.linalg.norm(target - c0)) + 0.3 * self.HS)
+        return q - d * sink * self.HS
+
+    def _web(self, p, mat, B, T, bone, scallop=0.3, thick=0.03, sub=5, nv=7, along=False, skin=False):
+        """A webbed sheet between ribs (bases B[i] -> tips T[i]); the free edge scallops in between ribs."""
+        H, n = self.HS, len(B)
+        m = (n - 1) * sub + 1
+        Bs = K.smooth_path(np.asarray(B), m); Ts = K.smooth_path(np.asarray(T), m)
+        fr = (np.arange(m) % sub) / sub
+        vs = np.linspace(0, 1, nv)
+        G = np.zeros((m, nv, 3))
+        for i in range(m):
+            tip = Bs[i] + (Ts[i] - Bs[i]) * (1 - scallop * math.sin(math.pi * fr[i]))
+            G[i] = Bs[i][None] + (tip - Bs[i])[None] * vs[:, None]
+        th = (thick * H * (1 - 0.6 * vs))[None, :, None] * np.ones((m, 1, 1))
+        Nn = K.grid_normals(G)
+        V, Fs = K.sheet(G + Nn * th / 2, th)
+        attrs = {"along": np.concatenate([np.tile(vs, m)] * 2) * float(along)} if along else None
+        if skin:                                                   # in the hide's material: a little darker toward the edge
+            attrs = {"tone": np.concatenate([np.tile(0.55 + 0.25 * vs, m)] * 2), "belly": np.zeros(2 * m * nv), "bare": np.zeros(2 * m * nv)}
+        p.add((V, Fs), mat, bone=bone, attrs=attrs)
+
+    def _horns(self, arm, M):
+        mat = M["horn"]
+        hp, H, X = self.hp, self.HS, np.array([1.0, 0, 0])
+        hd = self.horn_dev
         p = Part(f"{self.prefix}_Horns")
+        w = Part(f"{self.prefix}_Frill")
+        pl = Part(f"{self.prefix}_HeadPlate")                       # plates in the hide's own scales (brass blade, silver frill)
+        self._skin = M["skin"]
+        webm = M.get("membrane") or mat
         L = self.horn_len; r = 0.2 * H * self.horn_r * min(1.0, 0.45 + 0.55 * L)
         for sg in (1, -1):
-            for k in range(self.horn_count // 2 if self.horn_count > 1 else 1):
-                off = 0.12 * k
-                base = self.S.trace(hp(0.45 - off, sg * (0.22 + off), 0.2), unit(self.HU + np.array([sg * 0.5, 0, 0]) - self.HF * 0.3), 1.0 * self.u)
-                if self.horns == "swept":
-                    pts = [hp(-0.25 - off, sg * (0.42 + off), 0.5), hp(-1.2 * L - off, sg * (0.52 + off), 0.55 * L), hp(-2.3 * L - off, sg * (0.58 + off), 0.25 * L)]
-                elif self.horns == "curled":
-                    pts = [hp(0.0, sg * 0.6, 0.6), hp(-0.6 * L, sg * 0.95, 0.1), hp(-0.2 * L, sg * 1.05, -0.45 * L), hp(0.35 * L, sg * 0.95, -0.35 * L)]
-                elif self.horns == "straight":
-                    pts = [hp(-0.3, sg * 0.35, 0.8 * L), hp(-1.0 * L, sg * 0.42, 1.6 * L)]
-                elif self.horns == "forward":
-                    pts = [hp(0.6, sg * 0.4, 0.8), hp(1.0 * L, sg * 0.45, 1.3 * L), hp(1.4 * L, sg * 0.4, 1.4 * L)]
-                else:                                                      # "crown": many short horns round the skull
-                    pts = [hp(0.1, sg * 0.5, 0.6), hp(-0.4 * L, sg * 0.65, 0.95 * L)]
-                self._horn(p, mat, base - self.HU * 0.05 * H, pts, r * (1 - 0.3 * k), "head")
+            if self.horns != "none":
+                for k in range(self.horn_count // 2 if self.horn_count > 1 else 1):
+                    off = 0.12 * k
+                    base = self.S.trace(hp(0.45 - off, sg * (0.22 + off), 0.2), unit(self.HU + np.array([sg * 0.5, 0, 0]) - self.HF * 0.3), 1.0 * self.u)
+                    if self.horns == "swept":
+                        pts = [hp(-0.25 - off, sg * (0.42 + off), 0.5), hp(-1.2 * L - off, sg * (0.52 + off), 0.55 * L), hp(-2.3 * L - off, sg * (0.58 + off), 0.25 * L)]
+                    elif self.horns == "backswept":                            # low along the line of the skull
+                        pts = [hp(-0.3 - off, sg * (0.42 + off), 0.32 - off), hp(-1.3 * L - off, sg * (0.5 + off), 0.22 - off), hp(-2.4 * L - off, sg * (0.54 + off), 0.05 - off)]
+                    elif self.horns == "curled":
+                        pts = [hp(0.0, sg * 0.6, 0.6), hp(-0.6 * L, sg * 0.95, 0.1), hp(-0.2 * L, sg * 1.05, -0.45 * L), hp(0.35 * L, sg * 0.95, -0.35 * L)]
+                    elif self.horns == "straight":
+                        pts = [hp(-0.3, sg * 0.35, 0.8 * L), hp(-1.0 * L, sg * 0.42, 1.6 * L)]
+                    elif self.horns == "forward":                              # up and out, then forward and down beside the face
+                        pts = [hp(0.4, sg * 0.62, 0.62), hp(0.75 * L, sg * 0.8, 0.72 * L + 0.1), hp(1.15 * L, sg * 0.84, 0.35 * L), hp(1.4 * L, sg * 0.74, 0.0)]
+                    else:                                                      # "crown": many short horns round the skull
+                        pts = [hp(0.1, sg * 0.5, 0.6), hp(-0.4 * L, sg * 0.65, 0.95 * L)]
+                    self._horn(p, mat, base - self.HU * 0.05 * H, pts, r * (1 - 0.3 * k), "head", ribs=self.horn_ribs)
+                for k in range(int(round(2.2 * hd))):                          # age: lesser horns behind and below the main pair
+                    base = self._surf(hp(0.22 - 0.12 * k, sg * 0.52, -0.02 - 0.15 * k))
+                    Lk = (0.75 - 0.18 * k) * max(0.6, L)
+                    self._horn(p, mat, base, [base + self._hd(-0.55, sg * 0.32, 0.12) * H * Lk, base + self._hd(-1.15, sg * 0.42, -0.02) * H * Lk],
+                               r * (0.5 - 0.1 * k), "head", 16, 10, ribs=self.horn_ribs // 2)
+            for j in range(int(round(4 * hd))):                               # age: spikes along the brow ridge
+                base = self._surf(hp(0.95 - 0.2 * j, sg * 0.36, 0.42))
+                self._horn(p, mat, base, [base + unit(self._hd(-0.6, sg * 0.5, 0.55)) * H * (0.16 + 0.06 * hd) * (1 - 0.08 * j)], 0.05 * H, "head", 8, 8)
             if self.cheek_spikes:
-                for j in range(3):
-                    base = self.S.trace(hp(0.4 - 0.12 * j, sg * 0.3, -0.3 - 0.1 * j), np.array([sg * 1.0, 0.3, -0.1]), 1.0 * self.u)
-                    d = unit(np.array([sg * 0.6, 0.8, -0.1 - 0.15 * j]))
-                    self._horn(p, mat, base - d * 0.03 * H, [base + d * (0.45 - 0.1 * j) * H * self.cheek_spikes], 0.07 * H, "jaw" if j else "head", 8, 8)
+                nc = 3 + int(round(2 * hd))
+                for j in range(nc):
+                    t = j / (nc - 1)
+                    base = self.S.trace(hp(0.45 - 0.32 * t, sg * 0.3, -0.27 - 0.2 * t), np.array([sg * 1.0, 0.3, -0.1]), 1.0 * self.u)
+                    d = unit(np.array([sg * 0.6, 0.8, -0.1 - 0.3 * t]))
+                    self._horn(p, mat, base - d * 0.03 * H, [base + d * (0.45 - 0.2 * t) * H * self.cheek_spikes], 0.07 * H, "jaw" if t > 0.2 else "head", 8, 8)
             if self.frill:
-                for j in range(5):
-                    a = math.radians(-30 + 25 * j)
-                    base = hp(0.15, sg * (0.42 + 0.05 * j), 0.3 - 0.18 * j)
-                    tip = base + (np.array([sg * math.cos(a) * 0.6, 0.55, math.sin(a) * 0.5])) * H * self.frill
-                    self._horn(p, mat, base, [tip], 0.06 * H, "head", 8, 8)
+                self._frill(p, w, mat, webm, sg, pl)
+            if self.jaw_horns:                                                 # a row of horns down each side of the lower jaw
+                for j in range(4):
+                    base = self.S.trace(hp(1.75 * self.snout - 0.38 * j, sg * 0.12, -0.38), np.array([sg * 0.8, 0, 0]) - self.HU * 0.6, 1.0 * self.u)
+                    d = unit(self._hd(-0.5, sg * 0.4, -0.7))
+                    self._horn(p, mat, base - d * 0.03 * H, [base + d * (0.2 + 0.1 * j) * H * self.jaw_horns], (0.05 + 0.012 * j) * H, "jaw", 8, 8)
+                base = self.S.trace(hp(0.45, sg * 0.3, -0.42), np.array([sg * 0.7, 0, 0]) - self.HU * 0.7, 1.0 * self.u)
+                d = unit(self._hd(-0.7, sg * 0.45, -0.5))
+                self._horn(p, mat, base - d * 0.03 * H, [base + d * 0.65 * H * self.jaw_horns], 0.1 * H, "jaw", 10, 8)
+            if self.tendrils:                                                  # whisker-like tendrils from the nose and the chin
+                T_ = self.tendrils
+                base = self._surf(hp(2.15 * self.snout, sg * 0.3, -0.02))
+                pts = [base + self._hd(-0.25, sg * 0.4, -0.25) * H * T_, base + self._hd(-0.75, sg * 0.75, -0.45) * H * T_,
+                       base + self._hd(-1.35, sg * 0.8, -0.35) * H * T_, base + self._hd(-1.9, sg * 0.95, -0.6) * H * T_]
+                self._horn(p, mat, base, pts, 0.05 * H, "head", 20, 8)
+                base = self.S.trace(hp(1.85 * self.snout, sg * 0.12, -0.38), -self.HU, 1.0 * self.u) + self.HU * 0.03 * H
+                pts = [base + self._hd(-0.1, sg * 0.05, -0.4) * H * T_, base + self._hd(-0.4, sg * 0.15, -0.8) * H * T_, base + self._hd(-0.8, sg * 0.1, -1.05) * H * T_]
+                self._horn(p, mat, base, pts, 0.04 * H, "jaw", 16, 8)
         if self.chin_spikes:
             for j in range(3):
                 base = self.S.trace(hp(1.6 - 0.35 * j, (j - 1) * 0.12, -0.3), np.array([0, 0, -1.0]), 1.0 * self.u)
                 self._horn(p, mat, base, [base + (-self.HU * 0.35 + self.HF * 0.1) * H * self.chin_spikes], 0.05 * H, "jaw", 8, 8)
-        p.object(arm, sharp=50)
+        if self.nose_horn:                                                     # one great horn on the snout
+            nh = self.nose_horn
+            base = self.S.trace(hp(2.0 * self.snout, 0, 0.0), self.HU, 1.0 * self.u)
+            self._horn(p, mat, base - self.HU * 0.05 * H, [base + (self.HU * 0.8 + self.HF * 0.25) * H * nh, base + (self.HU * 1.3 - self.HF * 0.1) * H * nh],
+                       0.22 * H * min(1.3, nh), "head", ribs=self.horn_ribs)
+        if self.crest:                                                         # a webbed crest of spines along the top of the skull
+            n = 7
+            B, T = [], []
+            for j in range(n):
+                t = j / (n - 1)
+                b_ = self._surf(hp(1.35 - 1.6 * t, 0, 0.75), 0.05)
+                B.append(b_); T.append(b_ + unit(self._hd(-0.55, 0, 0.8)) * H * self.crest * (0.25 + 0.45 * math.sin(math.pi * (0.2 + 0.7 * t))))
+            for b_, t_ in zip(B, T):
+                self._horn(p, mat, b_, [t_], 0.06 * H, "head", 8, 8)
+            self._web(w, webm, B, [b_ + (t_ - b_) * 0.85 for b_, t_ in zip(B, T)], "head", 0.3, 0.025)
+        if self.blade:                                                         # a great blade-like plate sweeping up and back from the skull
+            n = 9
+            B, T = [], []
+            for j in range(n):
+                th = math.radians(-78 + 156 * j / (n - 1))
+                b_ = self._surf(hp(0.55 - 0.25 * abs(math.sin(th)), 0.48 * math.sin(th), 0.2 + 0.42 * math.cos(th)), 0.06)
+                B.append(b_)
+                T.append(b_ + self._hd(-1.45, 0.9 * math.sin(th), 0.6 * math.cos(th) + 0.2) * H * self.blade * (1 + 0.3 * abs(math.sin(th)) ** 2))
+            self._web(pl, M["skin"], B, T, "head", 0.0, 0.08, sub=4, nv=8, skin=True)
+        if p.V:
+            p.object(arm, sharp=50)
+        if w.V:
+            w.object(arm, sharp=60)
+        if pl.V:
+            pl.object(arm, sharp=60)
 
-    def _spikes(self, arm, mat):
+    def _frill(self, p, w, mat, webm, sg, pl):
+        """The frill behind or along the head, one side: ribs (spines), webbed or not, by `frill_style`."""
+        hp, H, F, n = self.hp, self.HS, self.frill, self.frill_n
+        st = self.frill_style
+        B, T = [], []
+        rib_r, scallop, thick, web = 0.06 * H, 0.3, 0.025, self.frill_web
+        for j in range(n):
+            t = j / max(1, n - 1)
+            if st == "ears":                                                   # swept-back frilled ears high on the skull
+                b_ = self._surf(hp(0.3 - 0.1 * t, sg * 0.5, 0.5 - 0.45 * t))
+                d = self._hd(-0.9, sg * 0.75, 0.6 - 0.8 * t) * (1.05 - 0.3 * t)
+            elif st == "jaw":                                                  # a ridged fin behind the jaw, from the jaw angle up behind the skull
+                b_ = self._surf(hp(0.3 - 0.15 * t, sg * 0.45, -0.42 + 0.8 * t))
+                d = self._hd(-0.85, sg * 0.45, -0.35 + 0.6 * t) * (0.75 + 0.25 * math.sin(math.pi * t))
+            elif st == "cheek":                                                # a long flowing frill down the cheek, growing toward the back
+                b_ = self._surf(hp(1.05 - 1.15 * t, sg * 0.4, -0.12 - 0.08 * t))
+                d = self._hd(-0.75, sg * 0.55, -0.25 + 0.1 * t) * (0.35 + 0.65 * t)
+            elif st == "plate":                                                # one smooth collar arching over the back of the head
+                th = math.radians(-100 + 200 * t)
+                b_ = self._surf(hp(0.1, 0.5 * math.sin(th), 0.15 + 0.45 * math.cos(th)), 0.06)
+                d = self._hd(-0.75, 0.55 * math.sin(th), 0.5 * math.cos(th)) * (0.85 + 0.15 * math.cos(th))
+            else:                                                              # "spines": a fan of spikes behind the cheek
+                a = math.radians(50 - 100 * t)
+                b_ = self._surf(hp(0.15, sg * (0.42 + 0.2 * t), 0.3 - 0.72 * t))
+                d = self._hd(-0.7, sg * 0.55, 0.6 * math.sin(a))
+            B.append(b_); T.append(b_ + d * H * F)
+            if st == "plate" and sg < 0:
+                break
+        if st == "plate":
+            if sg > 0:
+                self._web(pl, self._skin, B, T, "head", 0.06, 0.05, sub=4, skin=True)
+            return
+        if st == "jaw":
+            rib_r, scallop = 0.08 * H, 0.12
+        elif st == "cheek":
+            rib_r = 0.04 * H
+        for b_, t_ in zip(B, T):
+            self._horn(p, mat, b_, [b_ + (t_ - b_) * 0.6 + self.HU * 0.02 * H, t_], rib_r, "head", 10, 8)
+        if web:
+            self._web(w, webm, B, [b_ + (t_ - b_) * (0.75 + 0.2 * web) for b_, t_ in zip(B, T)], "head", scallop, thick)
+
+    def _spikes(self, arm, mat, web=None):
         if not self.spikes:
             return
         u = self.u
@@ -266,6 +421,7 @@ class Dragon(Quad):
             line.append((self.TAIL[i], f"tail_{i:02d}"))
         pts = np.array([q for q, _ in line]); bones = [b for _, b in line]
         dense = K.smooth_path(pts, 46)
+        fin = []
         for k, q in enumerate(dense[1:-1], 1):
             t = k / len(dense)
             bone = bones[min(len(bones) - 1, int(round(t * (len(bones) - 1))))]
@@ -274,6 +430,27 @@ class Dragon(Quad):
             size = (0.05 + 0.09 * math.sin(math.pi * min(1.0, t * 1.4)) ** 0.7) * u * self.spikes * (0.7 if k % 2 else 1.0)
             tip = top + unit(np.array([0, 0, 1.0]) * 0.8 + back * 0.6) * size
             self._horn(p, mat, top - np.array([0, 0, 0.02 * u]), [tip], size * 0.32, bone, 6, 8)
+            fin.append((top, tip, bone))
+            if self.spike_rows >= 2 and k % 2 == 0 and 0.08 < t < 0.75:      # age: a lesser row down each flank of the spine
+                for sg in (1, -1):
+                    side = self.S.trace(q, np.array([sg * 0.75, 0, 0.66]), 0.6 * u)
+                    d = unit(np.array([sg * 0.6, 0, 0.6]) + back * 0.6)
+                    self._horn(p, mat, side - d * 0.02 * u, [side + d * size * 0.5], size * 0.18, bone, 6, 8)
+        if self.fin and web is not None and len(fin) > 3:                     # a webbed fin joining the spines, head to tail
+            nu, nv = len(fin), 4
+            G = np.array([[top - np.array([0, 0, 0.015 * u]) + (tip - top) * v * 0.85 * self.fin for v in np.linspace(0, 1, nv)] for top, tip, _ in fin])
+            names = sorted({b for _, _, b in fin})
+            Wc = np.zeros((len(names), nu))
+            for i, (_, _, b) in enumerate(fin):
+                Wc[names.index(b), i] = 1.0
+            for _ in range(2):
+                Wc[:, 1:-1] = 0.25 * Wc[:, :-2] + 0.5 * Wc[:, 1:-1] + 0.25 * Wc[:, 2:]
+            V, Fs = K.sheet(G, 0.008 * u)
+            wts = {b: np.concatenate([np.repeat(Wc[j], nv)] * 2) for j, b in enumerate(names) if Wc[j].max() > 0.01}
+            tot = sum(wts.values()) + 1e-9
+            pf = Part(f"{self.prefix}_Fin")
+            pf.add((V, Fs), web, weights={b: v / tot for b, v in wts.items()})
+            pf.object(arm, sharp=60)
         T = self.TAIL
         if self.tail_tip == "spikes":
             for sg in (1, -1):
@@ -336,6 +513,7 @@ class Dragon(Quad):
                         scallop = math.sin(math.pi * v) * s_ ** 2 * 0.34
                         G[i, k] = q - (q - W["hand"] * m) * scallop
                         wa[i, k] = 1 - v
+                self._billow(G, np.linalg.norm(ra[1] - rb[1]) * 0.06)
                 wts = {bb: 1 - wa}
                 if ba == "lead":                                    # the leading finger is two bones
                     sl = sstep(0.35, 0.65, np.linspace(0, 1, nu))[:, None]
@@ -353,6 +531,7 @@ class Dragon(Quad):
                     q = inner[i] + (back[i] - inner[i]) * v
                     G[i, k] = q + np.array([0, 0, -0.08 * u]) * math.sin(math.pi * v) * (0.3 + 0.7 * (1 - abs(2 * i / (nu - 1) - 1)))
                     warm[i, k] = (1 - v)
+            self._billow(G, 0.025 * u * self.wing_span)
             arm_bones = [bl if i < nu * 0.2 else f"wing_{side}_03" if i < nu * 0.35 else f"wing_{side}_02" if i < nu * 0.65 else f"wing_{side}_01" for i in range(nu)]
             wts = {}
             for i in range(nu):
@@ -366,10 +545,24 @@ class Dragon(Quad):
             wts["spine_02"] = trunk * ((ys >= self.Ys + 0.25 * u) & (ys < mid + 0.1 * u))[:, None]
             wts["pelvis"] = trunk * (ys >= mid + 0.1 * u)[:, None]
             self._panel(p, mat, G, wts)
-        p.object(arm)
+        p.object(arm, sharp=70)                                  # crisp rims: smooth faces stay smooth, no flat-facet flashes
+
+    @staticmethod
+    def _billow(G, amp):
+        """Sag a panel between its edges (in place) so it is a shallow curved sail, not one flat facet."""
+        nu, nv = G.shape[:2]
+        Nn = K.grid_normals(G)
+        if Nn[..., 2].mean() > 0:
+            Nn = -Nn
+        s_ = np.linspace(0, 1, nu)[:, None]; v = np.linspace(0, 1, nv)[None, :]
+        G += Nn * (amp * np.sin(np.pi * v) * s_ ** 0.7 * (1 - 0.35 * s_))[..., None]
 
     def _panel(self, p, mat, G, wts):
-        V, Fs = K.sheet(G, 0.006 * self.u)
+        """A membrane panel with some body: thicker along the bones (v = 0 / 1 edges), thin in the middle."""
+        nu, nv = G.shape[:2]
+        v = np.linspace(0, 1, nv)
+        th = (self.u * (0.007 + 0.008 * (1 - np.sin(np.pi * v))))[None, :, None] * np.ones((nu, 1, 1))
+        V, Fs = K.sheet(G + K.grid_normals(G) * th / 2, th)
         n = G.shape[0] * G.shape[1]
         w = {b: np.concatenate([a.ravel(), a.ravel()]) for b, a in wts.items()}
         tot = sum(w.values()) + 1e-9
@@ -421,9 +614,11 @@ def membrane_mat(name, color, veins, scale=1.0):
     col = N.mix(vein, color, veins)
     col = N.mix(N.math("MULTIPLY", N.ramp(N.noise(P, 4.0 / scale, 3.0, 0.6), [(0.3, (0, 0, 0)), (0.8, (1, 1, 1))]), 0.4), col, tuple(c * 0.6 for c in color))
     N.link(col, b.inputs["Base Color"])
-    K._set(b, rough=0.55, sss=0.25)
-    b.inputs["Subsurface Radius"].default_value = (0.4 * scale, 0.1 * scale, 0.05 * scale)
-    N.link(N.bump(vein, 0.4, 0.003 * scale), b.inputs["Normal"])
+    # leathery, not glossy: a flat sheet with low roughness mirrors the whole sky at grazing angles and flashes white
+    K._set(b, rough=0.8, sss=0.12, spec=0.25)
+    b.inputs["Subsurface Radius"].default_value = (0.06 * scale, 0.02 * scale, 0.01 * scale)
+    wrinkle = N.noise(P, 40.0 / scale, 4.0, 0.6)
+    N.link(N.bump(N.math("ADD", vein, N.math("MULTIPLY", wrinkle, 0.35)), 0.5, 0.004 * scale), b.inputs["Normal"])
     return m
 
 
