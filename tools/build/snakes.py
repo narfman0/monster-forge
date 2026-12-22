@@ -23,14 +23,14 @@ SNAKES = {
                               pattern="saddles", eye=(0.35, 0.25, 0.08)),
     "giant-constrictor-snake": dict(look="a 9 m anaconda: thick as a man, dark olive-green with black oval spots and orange-edged "
                                          "side spots, a pale yellow belly, narrow head",
-                                    s=dict(length=9.0, girth=0.22, head="constrictor", segments=18, tail_taper=0.25, sway=0.14),
+                                    s=dict(length=9.0, girth=0.22, head="constrictor", segments=18, tail_taper=0.25, sway=0.2, rise=0.12, neck_up=30.0),
                                     col=((0.08, 0.1, 0.04), (0.01, 0.012, 0.008), (0.45, 0.42, 0.18)), pattern="spots", eye=(0.3, 0.25, 0.08)),
     "flying-snake": dict(look="a small bright snake with feathered wings: emerald-green scales banded with gold, a narrow head",
                          s=dict(length=0.9, girth=0.018, head="constrictor", segments=12), col=((0.05, 0.25, 0.08), (0.02, 0.06, 0.02), (0.6, 0.5, 0.15)),
                          pattern="bands", eye=(0.85, 0.65, 0.05), wings=True),
     "purple-worm": dict(look="a colossal purple worm 25 m long: deep violet segmented hide with dark ridged armour plates along "
                              "the back, a paler underside, a gaping round mouth ringed with teeth, a stinger tail",
-                        s=dict(length=25.0, girth=1.2, head="worm", segments=18, tail_taper=0.2, sway=0.1, neck=1.0, rise=0.2, neck_up=40.0),
+                        s=dict(length=25.0, girth=1.1, head="worm", segments=18, tail_taper=0.2, sway=0.16, neck=1.0, rise=0.35, neck_up=65.0, head_size=1.5),
                         col=((0.12, 0.03, 0.15), (0.03, 0.008, 0.04), (0.35, 0.22, 0.35)), pattern="segments", eye=None),
 }
 
@@ -83,19 +83,19 @@ def make(mid):
                 sad = sstep(0.32, 0.22, np.abs(ph - 0.5)) * sstep(0.85, 0.5, np.abs(across))
                 base = base + 0.45 * sad * top
             elif pat == "spots":
-                f = K.worley(np.stack([x / 2.2, across * 2.0, np.zeros(len(V))], 1).astype(K.F), 3)[0]
-                base = base + 0.45 * sstep(0.35, 0.22, f) * sstep(-0.6, 0.2, updown)
+                f = K.worley(np.stack([x / 1.6, across * 2.4, np.zeros(len(V))], 1).astype(K.F), 3)[0]
+                base = base + 0.5 * sstep(0.5, 0.32, f) * sstep(-0.6, 0.2, updown)
             elif pat == "bands":
                 base = base - 0.45 * sstep(0.7, 0.85, np.sin(x * 1.3))
             elif pat == "segments":
-                base = base + 0.3 * sstep(0.6, 0.95, np.abs(np.sin(x * np.pi / 0.9))) + 0.2 * top
+                base = base + 0.14 * sstep(0.75, 0.98, np.abs(np.sin(x * np.pi / 0.9))) + 0.12 * top
             base = base - 0.0 * (1 - top)
             return np.clip(base, 0, 1)
 
         base, dark, pale = E["col"]
-        skin = scale_mat(f"{pre}_Scales", base, dark, pale, size=1.0, metal=0.05, rough=0.35, scale=S.girth * 2.2)
+        skin = scale_mat(f"{pre}_Scales", base, dark, pale, size=1.0, metal=0.02, rough=E.get("rough", 0.48), scale=S.girth * 2.2)
         eye = K.eye(f"{pre}_Eye", E["eye"], pupil=(0.005, 0.005, 0.005), white=tuple(c * 0.6 for c in E["eye"]), size=2.2) if E["eye"] else K.flat(f"{pre}_Eye", (0, 0, 0), 0.5)
-        teeth = K.flat(f"{pre}_Teeth", (0.75, 0.72, 0.62), 0.3)
+        teeth = K.flat(f"{pre}_Teeth", (0.5, 0.45, 0.33), 0.35)                # yellowed, not bright white
         tongue = K.flat(f"{pre}_Tongue", (0.08, 0.01, 0.015), 0.35)
         arm = K.armature(f"{pre}_Rig", S.bones())
         S.build(arm, skin, eye, teeth, tone=tone, tongue=tongue)

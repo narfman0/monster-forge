@@ -185,13 +185,20 @@ class Serpent:
         H = self.HS
         p = Part(f"{self.prefix}_Teeth")
         if self.head == "worm":                                    # rings of teeth inside the mouth
-            for k, rr in enumerate((0.75, 0.6, 0.45)):
-                for j in range(int(18 - 4 * k)):
-                    a = 2 * np.pi * j / (18 - 4 * k)
-                    side = unit(np.cross(self.HU, self.HF))
-                    rim = self.MOUTH_C + self.HF * (0.25 - 0.25 * k) * H + (side * math.cos(a) + self.HU * math.sin(a)) * rr * H
-                    tip = rim - (side * math.cos(a) + self.HU * math.sin(a)) * 0.3 * H - self.HF * 0.15 * H
-                    p.add(K.tube(np.array([rim, tip]), np.array([0.07, 0.004]) * H, 8), teeth, bone="head")
+            side = unit(np.cross(self.HU, self.HF))
+            gullet = K.flat(f"{self.prefix}_Throat", (0.02, 0.003, 0.008), 0.7)       # the dark, wet throat
+            GV, GF = K.ball(np.zeros(3), 0.7 * H, 18, squash=(1.0, 1.0, 0.4))                # a disc across the mouth axis
+            GV = np.asarray(GV) @ np.stack([side, self.HU, self.HF]) + (self.MOUTH_C - self.HF * 0.45 * H)   # local z -> mouth axis
+            p.add((GV, GF), gullet, bone="head")
+            for k, rr in enumerate((0.78, 0.62, 0.46, 0.32)):      # rings receding down the throat, hooked inward and back
+                nn = int(14 - 2.5 * k)
+                for j in range(nn):
+                    a = 2 * np.pi * (j + 0.5 * (k % 2)) / nn
+                    rad = side * math.cos(a) + self.HU * math.sin(a)
+                    rim = self.MOUTH_C + self.HF * (0.2 - 0.28 * k) * H + rad * rr * H
+                    mid = rim - rad * 0.16 * H - self.HF * 0.02 * H
+                    tip = rim - rad * 0.26 * H - self.HF * 0.2 * H
+                    p.add(K.tube(K.smooth_path([rim, mid, tip], 8), np.linspace(0.085 - 0.012 * k, 0.003, 8) * H, 8), teeth, bone="head")
         else:
             for M, sg in zip(self.MOUTH, (1, -1)):
                 if self.head == "viper":                              # two fangs folded back along the palate, tips just showing
