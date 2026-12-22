@@ -1,0 +1,408 @@
+"""A four-legged body for creatures built in code: one furred (or scaled, or bare) skin, one skeleton, any build.
+
+    Q = Quad("Wol", height=0.8, length=0.62, ...)            # see DEFAULTS
+    arm = K.armature("Wol_Rig", Q.bones())
+    Q.build(arm, skin_material, eye_material, claw_material, tone=..., accent=...)
+
+Modelled at real size in metres (Z up, facing -Y, the creature's left is +X), standing square. Every primitive is
+tagged with its bone, so skin weights come from the same shapes. Bone names are the monster-forge standard
+quadruped skeleton (tools/quadcanon.py): root, pelvis, spine_01..02, chest, neck_01..02, head, tail_01..N, and per leg
+(front_l, front_r, hind_l, hind_r) shoulder|hip, upper, lower, ankle, foot; the anim stage drives these with the
+quadruped mocap (fox, horse or dragon motion, tools/anim_quad.py).
+Legs: "digitigrade" (dogs, cats: on the toes, hock and wrist high), "plantigrade" (bears: the whole sole down),
+"unguligrade" (horses, deer: on a hoof, long cannon bone).
+A recipe can add to Q.S (the body Shape) before build: horns, manes, beaks, plates, extra muscles.
+"""
+import math
+import numpy as np
+import kit as K
+from kit import A, Shape, Part, Offset, sphere, ellipsoid, cone, chain, torus, sstep, unit
+
+MIR = np.array([-1.0, 1.0, 1.0])
+DEFAULTS = dict(
+    height=0.80,            # ground to the top of the withers (skin, before fur)
+    length=0.62,            # shoulder joint to hip joint along the body
+    bulk=1.0, chest=1.0, waist=0.78, hips=1.0, belly=0.0,          # widths / depths
+    neck=0.30, neck_up=38.0, neck_r=1.0,                            # neck length (m), angle above level, thickness
+    head=1.0, muzzle=1.0, muzzle_w=1.0, cranium=1.0, head_down=14.0, # head size, muzzle length / width, skull, head tilt
+    ears=1.0, ear_shape="point", eyes=1.0, nose=1.0, jowl=0.0, head_style="canine",   # "none": the recipe makes the head
+    legs="digitigrade", leg_len=1.0, leg_r=1.0, paws=1.0, toes=4, stance=1.0,
+    tail=0.46, tail_r=1.0, tail_droop=55.0, tail_bones=5, tail_lift=20.0,
+    fur=0.022, fur_cell=0.03, fur_stretch=2.4, ruff=1.5, tail_fur=1.9, leg_fur=0.5, face_fur=0.45,
+)
+LEGS = ("front_l", "front_r", "hind_l", "hind_r")
+
+
+class Quad:
+    def __init__(self, prefix, fast=False, **kw):
+        bad = set(kw) - set(DEFAULTS)
+        assert not bad, f"unknown quad settings {bad}"
+        self.__dict__.update(DEFAULTS); self.__dict__.update(kw)
+        self.prefix = prefix; self.fast = fast
+        self.S = Shape(); self.bare_regions = []; self.cuts_mouth = []
+        self._skeleton_points()
+        self._trunk(); self._legs(); self._neck_head(); self._tail()
+
+    # ------------------------------------------------------------ joints
+    def _skeleton_points(self):
+        hs, L, ll, st = self.height, self.length, self.leg_len, self.stance
+        Ys, Yh = -L / 2, L / 2
+        self.Ys, self.Yh = Ys, Yh
+        self.spine_z = hs - 0.085 * hs / 0.8
+        u = hs / 0.8                                         # leg parts scale with the height
+        g = self.legs
+        F, H = {}, {}
+        F["top"] = np.array([0.05 * u, Ys + 0.08 * u, hs - 0.03 * u])                 # top of the shoulder blade
+        F["sh"] = np.array([0.1 * u * st, Ys - 0.05 * u, hs - 0.27 * u])               # point of the shoulder
+        if g == "plantigrade":
+            F["elbow"] = np.array([0.105 * u * st, Ys + 0.03 * u, hs * 0.5])
+            F["wrist"] = np.array([0.1 * u * st, Ys - 0.01 * u, 0.075 * u])
+            F["paw"] = np.array([0.1 * u * st, Ys - 0.09 * u, 0.04 * u])
+            F["toe"] = np.array([0.1 * u * st, Ys - 0.16 * u, 0.025 * u])
+        elif g == "unguligrade":
+            F["elbow"] = np.array([0.095 * u * st, Ys + 0.04 * u, hs * 0.55])
+            F["wrist"] = np.array([0.085 * u * st, Ys + 0.0 * u, hs * 0.27])
+            F["paw"] = np.array([0.085 * u * st, Ys - 0.0 * u, 0.07 * u])
+            F["toe"] = np.array([0.085 * u * st, Ys - 0.05 * u, 0.012 * u])
+        else:
+            F["elbow"] = np.array([0.095 * u * st, Ys + 0.04 * u, hs * 0.47])
+            F["wrist"] = np.array([0.085 * u * st, Ys + 0.0 * u, hs * 0.16])
+            F["paw"] = np.array([0.085 * u * st, Ys - 0.035 * u, 0.045 * u])
+            F["toe"] = np.array([0.085 * u * st, Ys - 0.1 * u, 0.02 * u])
+        H["top"] = np.array([0.03 * u, Yh - 0.05 * u, hs - 0.07 * u])
+        H["hip"] = np.array([0.09 * u * st, Yh, hs - 0.13 * u])
+        if g == "plantigrade":
+            H["knee"] = np.array([0.105 * u * st, Yh - 0.08 * u, hs * 0.5])
+            H["hock"] = np.array([0.095 * u * st, Yh + 0.06 * u, 0.09 * u])
+            H["paw"] = np.array([0.095 * u * st, Yh - 0.04 * u, 0.04 * u])
+            H["toe"] = np.array([0.095 * u * st, Yh - 0.12 * u, 0.025 * u])
+        elif g == "unguligrade":
+            H["knee"] = np.array([0.105 * u * st, Yh - 0.12 * u, hs * 0.56])
+            H["hock"] = np.array([0.085 * u * st, Yh + 0.12 * u, hs * 0.33])
+            H["paw"] = np.array([0.085 * u * st, Yh + 0.09 * u, 0.07 * u])
+            H["toe"] = np.array([0.085 * u * st, Yh + 0.04 * u, 0.012 * u])
+        else:
+            H["knee"] = np.array([0.11 * u * st, Yh - 0.12 * u, hs * 0.48])
+            H["hock"] = np.array([0.085 * u * st, Yh + 0.13 * u, hs * 0.25])
+            H["paw"] = np.array([0.085 * u * st, Yh + 0.065 * u, 0.045 * u])
+            H["toe"] = np.array([0.085 * u * st, Yh + 0.0 * u, 0.02 * u])
+        for D in (F, H):                                     # longer legs stretch the joints below the body downward
+            for k in D:
+                if k not in ("top",):
+                    D[k][2] = hs - (hs - D[k][2]) * 1.0
+        self.F, self.H, self.u = F, H, u
+        # neck and head
+        nu = math.radians(self.neck_up)
+        self.N0 = np.array([0.0, Ys - 0.07 * u, self.spine_z + 0.01 * u])
+        dn = np.array([0.0, -math.cos(nu), math.sin(nu)])
+        self.N1 = self.N0 + dn * self.neck * 0.5; self.N2 = self.N0 + dn * self.neck
+        hd = math.radians(self.head_down)
+        self.HF = np.array([0.0, -math.cos(hd), -math.sin(hd)])                          # head forward
+        self.HU = unit(np.cross(np.array([1.0, 0, 0]), self.HF)) * -1                    # head up
+        if self.HU[2] < 0:
+            self.HU = -self.HU
+        self.HS = 0.1 * u * self.head                                                    # head unit size
+        # tail
+        n = self.tail_bones
+        base = np.array([0.0, Yh + 0.13 * u, self.spine_z - 0.02 * u])
+        pts = [base]
+        for i in range(n):
+            t = i / max(1, n - 1)
+            ang = math.radians(self.tail_lift - (self.tail_lift + self.tail_droop) * t ** 0.8)
+            pts.append(pts[-1] + np.array([0.0, math.cos(ang), math.sin(ang)]) * self.tail / n)
+        self.TAIL = np.array(pts)
+
+    def hp(self, f, x, up):
+        """A point in the head frame: f forward from the back of the skull, x to its left, up; in head units."""
+        return self.N2 + (self.HF * f + np.array([1.0, 0, 0]) * x + self.HU * up) * self.HS
+
+    def bones(self):
+        u, sz = self.u, self.spine_z
+        Ys, Yh = self.Ys, self.Yh
+        B = [("root", None, (0, 0, 0), (0, -0.3 * u, 0), (0, 0, 1), False),
+             ("pelvis", "root", (0, Yh + 0.08 * u, sz), (0, Yh - 0.12 * u, sz + 0.005 * u), (0, 0, 1), True),
+             ("spine_01", "pelvis", (0, Yh - 0.12 * u, sz + 0.005 * u), (0, (Ys + Yh) / 2, sz + 0.008 * u), (0, 0, 1), True),
+             ("spine_02", "spine_01", (0, (Ys + Yh) / 2, sz + 0.008 * u), (0, Ys + 0.12 * u, sz + 0.01 * u), (0, 0, 1), True),
+             ("chest", "spine_02", (0, Ys + 0.12 * u, sz + 0.01 * u), tuple(self.N0), (0, 0, 1), True),
+             ("neck_01", "chest", tuple(self.N0), tuple(self.N1), (0, 0, 1), True),
+             ("neck_02", "neck_01", tuple(self.N1), tuple(self.N2), (0, 0, 1), True),
+             ("head", "neck_02", tuple(self.N2), tuple(self.hp(1.6, 0, 0.1)), tuple(self.HU), True)]
+        for i in range(self.tail_bones):
+            B.append((f"tail_{i + 1:02d}", "pelvis" if i == 0 else f"tail_{i:02d}", tuple(self.TAIL[i]), tuple(self.TAIL[i + 1]), (0, 0, 1), True))
+        for leg in LEGS:
+            sg = 1 if leg.endswith("_l") else -1
+            m = MIR if sg < 0 else np.ones(3)
+            if leg.startswith("front"):
+                P = self.F
+                ch = [("shoulder", "chest", P["top"], P["sh"]), ("upper", "shoulder", P["sh"], P["elbow"]),
+                      ("lower", "upper", P["elbow"], P["wrist"]), ("ankle", "lower", P["wrist"], P["paw"]),
+                      ("foot", "ankle", P["paw"], P["toe"])]
+            else:
+                P = self.H
+                ch = [("hip", "pelvis", P["top"], P["hip"]), ("upper", "hip", P["hip"], P["knee"]),
+                      ("lower", "upper", P["knee"], P["hock"]), ("ankle", "lower", P["hock"], P["paw"]),
+                      ("foot", "ankle", P["paw"], P["toe"])]
+            for nm, par, a, b in ch:
+                parent = par if par in ("chest", "pelvis") else f"{leg}_{par}"
+                B.append((f"{leg}_{nm}", parent, tuple(a * m), tuple(b * m), (1.0 * sg, 0, 0), True))
+        return B
+
+    # ------------------------------------------------------------ the shape
+    def _trunk(self):
+        s, u, hs, b = self.S, self.u, self.height, self.bulk
+        Ys, Yh, sz = self.Ys, self.Yh, self.spine_z
+        bb = math.sqrt(b); cd = self.chest; w = self.waist; hp_ = self.hips
+        s.add(ellipsoid((0, Ys + 0.05 * u, hs - 0.25 * u * cd), (0.125 * u * bb, 0.25 * u, 0.2 * u * cd)), 0.05, "chest", 0.15 * u)       # ribcage
+        s.add(ellipsoid((0, Ys + 0.1 * u, hs - 0.085 * u), (0.085 * u * bb, 0.17 * u, 0.08 * u)), 0.05, "chest", 0.1 * u)                 # withers
+        s.add(ellipsoid((0, Ys - 0.1 * u, hs - 0.29 * u * cd), (0.1 * u * bb, 0.1 * u, 0.15 * u * cd)), 0.05, "chest", 0.12 * u)          # forechest
+        mid = (Ys + Yh) / 2
+        s.add(ellipsoid((0, mid - 0.06 * u, hs - 0.19 * u), (0.11 * u * bb, 0.17 * u, 0.15 * u * (0.5 + 0.5 * w + 0.3 * self.belly))), 0.06, "spine_02", 0.12 * u)
+        s.add(ellipsoid((0, mid + 0.13 * u, hs - 0.15 * u + 0.03 * u * (1 - w)), (0.1 * u * bb * (0.6 + 0.4 * w), 0.16 * u, 0.115 * u * w + 0.03 * u * self.belly)), 0.06, "spine_01", 0.1 * u)
+        if self.belly:
+            s.add(ellipsoid((0, mid, hs - 0.3 * u), (0.12 * u * bb, 0.22 * u, 0.12 * u * self.belly)), 0.06, "spine_02", 0.12 * u)
+        s.add(ellipsoid((0, Yh + 0.03 * u, hs - 0.12 * u), (0.11 * u * bb * hp_, 0.15 * u, 0.12 * u)), 0.05, "pelvis", 0.12 * u)          # croup
+        s.add(ellipsoid((0, Yh + 0.1 * u, hs - 0.1 * u), (0.075 * u * hp_, 0.1 * u, 0.08 * u)), 0.04, "pelvis", 0.1 * u)                   # rump
+
+    def _legs(self):
+        s, u, lr, pw = self.S, self.u, self.leg_r * math.sqrt(self.bulk), self.paws
+        for leg in LEGS:
+            sg = 1 if leg.endswith("_l") else -1
+            m = MIR if sg < 0 else np.ones(3)
+            front = leg.startswith("front")
+            P = {k: v * m for k, v in (self.F if front else self.H).items()}
+            if front:
+                ax = unit(P["sh"] - P["top"])
+                R = np.stack([np.array([sg, 0, 0.0]), unit(np.cross(ax, (sg, 0, 0))), ax], 1)
+                s.add(ellipsoid((P["top"] + P["sh"]) / 2 + np.array([sg * 0.01, 0.02, 0]) * u, (0.05 * u * lr, 0.085 * u, 0.15 * u), R), 0.05, f"{leg}_shoulder", 0.1 * u)
+                s.add(cone(P["sh"], P["elbow"], 0.062 * u * lr, 0.046 * u * lr), 0.05, f"{leg}_upper", 0.08 * u)
+                s.add(ellipsoid((P["sh"] + P["elbow"]) / 2 + np.array([0, 0.035, 0.0]) * u, (0.05 * u * lr, 0.06 * u * lr, 0.11 * u)), 0.04, f"{leg}_upper", 0.08 * u)   # triceps
+                s.add(sphere(P["elbow"] + np.array([0, 0.02, 0]) * u, 0.042 * u * lr), 0.03, f"{leg}_lower", 0.06 * u)
+                s.add(cone(P["elbow"], P["wrist"], 0.042 * u * lr, 0.025 * u * lr), 0.03, f"{leg}_lower", 0.05 * u)
+                s.add(ellipsoid(P["elbow"] + (P["wrist"] - P["elbow"]) * 0.3, (0.036 * u * lr, 0.038 * u * lr, 0.1 * u)), 0.03, f"{leg}_lower", 0.05 * u)
+                ank_r = 0.024 * u * lr
+            else:
+                s.add(cone(P["hip"], P["knee"], 0.08 * u * lr, 0.05 * u * lr), 0.05, f"{leg}_upper", 0.1 * u)
+                th = (P["hip"] + P["knee"]) / 2 + np.array([0, 0.045, 0.01]) * u
+                s.add(ellipsoid(th, (0.07 * u * lr, 0.12 * u * lr, 0.16 * u)), 0.05, f"{leg}_upper", 0.1 * u)                              # thigh / ham
+                s.add(cone(P["knee"], P["hock"], 0.05 * u * lr, 0.028 * u * lr), 0.04, f"{leg}_lower", 0.06 * u)
+                s.add(ellipsoid(P["knee"] + (P["hock"] - P["knee"]) * 0.3 + np.array([0, 0.012, 0]) * u, (0.042 * u * lr, 0.05 * u * lr, 0.1 * u)), 0.04, f"{leg}_lower", 0.06 * u)   # gaskin
+                s.add(sphere(P["hock"] + np.array([0, 0.012, 0]) * u, 0.03 * u * lr), 0.02, f"{leg}_ankle", 0.04 * u)
+                ank_r = 0.023 * u * lr
+            s.add(cone(P["wrist" if front else "hock"], P["paw"], ank_r, ank_r * 0.95), 0.02, f"{leg}_ankle", 0.04 * u)
+            self._foot(leg, P["paw"], P["toe"], sg, ank_r, pw)
+
+    def _foot(self, leg, paw, toe, sg, r, pw):
+        s, u = self.S, self.u
+        g = self.legs
+        if g == "unguligrade":
+            s.add(cone(paw, paw + np.array([0, -0.01, -0.03]) * u, r * 1.15, r * 1.25), 0.015, f"{leg}_foot", 0.03 * u)          # pastern
+            hoof = np.array([paw[0], (paw[1] + toe[1]) / 2, 0.0])
+            self.hooves = getattr(self, "hooves", []) + [(leg, hoof, r * 1.45 * pw)]
+            return
+        d = unit(np.array([0.0, toe[1] - paw[1], 0.0]))
+        c = paw + (toe - paw) * 0.45
+        s.add(ellipsoid(c + np.array([0, 0, -0.005]) * u, (0.034 * u * pw, 0.05 * u * pw * (1.4 if g == "plantigrade" else 1.0), 0.024 * u)), 0.02, f"{leg}_foot", 0.04 * u)
+        n = self.toes
+        self.toe_tips = getattr(self, "toe_tips", [])
+        for i in range(n):
+            a = (i - (n - 1) / 2) / max(1, (n - 1) / 2)
+            tp = c + np.array([a * 0.028 * u * pw, 0, 0]) + d * (0.04 - 0.012 * a * a) * u * pw
+            tp[2] = 0.014 * u * pw
+            s.add(sphere(tp, 0.0145 * u * pw), 0.01, f"{leg}_foot", 0.02 * u)
+            self.toe_tips.append((leg, tp, d))
+        self.bare_regions.append((lambda P, c=c: (0.016 * self.u - P[:, 2]) / (0.01 * self.u), 1.0))       # pads: the underside
+
+    def _neck_head(self):
+        s, u, hs_ = self.S, self.u, self.HS
+        nr = self.neck_r * math.sqrt(self.bulk)
+        s.add(cone(self.N0 + np.array([0, 0.04, -0.03]) * u, self.N1, 0.105 * u * nr, 0.085 * u * nr), 0.05, "neck_01", 0.1 * u)
+        s.add(cone(self.N1, self.N2, 0.085 * u * nr, 0.072 * u * nr), 0.04, "neck_02", 0.08 * u)
+        s.add(ellipsoid((self.N0 + self.N1) / 2 + np.array([0, -0.02, -0.06]) * u, (0.08 * u * nr, 0.09 * u, 0.1 * u)), 0.05, "neck_01", 0.1 * u)   # throat
+        hp = self.hp; H = self.HS
+        self.EYES, self.MOUTH = [], []
+        self.NOSE = hp(1.5, 0, 0)
+        if self.head_style == "none":                                     # the recipe adds the head to Q.S
+            return
+        cr, mz, mw = self.cranium, self.muzzle, self.muzzle_w
+        Rh = np.stack([np.array([1.0, 0, 0]), self.HF, self.HU], 1)        # head frame: x, forward, up
+
+        def e(f, x, up, r, k=0.03):
+            s.add(ellipsoid(hp(f, x, up), np.array(r) * H, Rh), k * H, "head", 0.5 * H)
+
+        def sp(f, x, up, r, k=0.03):
+            s.add(sphere(hp(f, x, up), r * H), k * H, "head", 0.5 * H)
+        e(0.75, 0, 0.12, (0.52 * cr, 0.82 * cr, 0.6 * cr), 0.2)                             # skull
+        e(0.62, 0, -0.18, (0.42, 0.5, 0.42), 0.2)                                          # back of the jaw
+        tip = 1.35 + 1.25 * mz
+        s.add(cone(hp(1.15, 0, -0.06), hp(tip, 0, -0.16), 0.34 * mw * H, 0.15 * mw * H), 0.14 * H, "head", 0.5 * H)        # muzzle
+        e(1.25 + 0.4 * mz, 0, 0.06, (0.24 * mw, 0.55 * mz, 0.12), 0.1)                     # bridge of the nose
+        s.add(cone(hp(1.0, 0, -0.33), hp(tip - 0.12, 0, -0.33), 0.26 * mw * H, 0.11 * mw * H), 0.1 * H, "head", 0.5 * H)   # lower jaw
+        for sg in (1, -1):
+            e(1.0, sg * 0.36 * mw, -0.1, (0.24, 0.34, 0.26), 0.12)                          # cheeks
+            e(1.02, sg * 0.27, 0.36, (0.18, 0.22, 0.12), 0.1)                               # brows
+            if self.jowl:
+                e(tip - 0.6, sg * 0.22 * mw, -0.36, (0.14, 0.5, 0.2 * self.jowl), 0.08)
+        nose_c = s.trace(hp(tip - 0.2, 0, -0.1), self.HF + self.HU * 0.15, 0.3 * self.u)
+        nose_c = nose_c + self.HF * 0.08 * H
+        self.NOSE = nose_c
+        nf = ellipsoid(nose_c, np.array((0.19, 0.15, 0.14)) * H * self.nose, Rh)
+        s.add(nf, 0.05 * H, "head", 0.5 * H)
+        for sg in (1, -1):
+            s.cut(sphere(nose_c + (self.HF * 0.1 + np.array([sg * 0.07, 0, 0]) - self.HU * 0.02) * H * self.nose, 0.045 * H), 0.02 * H)   # nostrils
+        self.bare_regions.append((lambda P, nf=nf: 1.0 - nf(P) / (0.12 * H), 1.0))
+        self.MOUTH = []
+        for sg in (1, -1):                                                            # the lip line (dark, bare)
+            pts = []
+            for i, t in enumerate(np.linspace(0.95, tip + 0.02, 12)):
+                o = hp(t, 0.0, -0.27 - 0.03 * (1 - i / 11))
+                pts.append(s.trace(o, np.array([sg * 1.0, 0, 0]), 0.3 * self.u))
+            self.MOUTH.append(np.array(pts))
+        self.bare_regions.append((self._near_mouth, 1.0))
+        # eyes: on the surface, where a ray from inside the skull leaves it
+        ey = self.eyes
+        self.EYES = []
+        for sg in (1, -1):
+            look = unit(self.HF * 1.0 + np.array([sg * 0.6, 0, 0]) + self.HU * 0.08)
+            er = 0.1 * H * ey
+            surf = s.trace(hp(1.0, sg * 0.12, 0.24), look, 0.3 * self.u)
+            c = surf - look * er * 0.45
+            s.cut(sphere(c, er * 1.12), 0.015 * H)
+            s.add(torus(c + look * er * 0.25, look, er * 1.0, er * 0.28), 0.015 * H, "head", 0.5 * H)
+            self.EYES.append((c, look, er))
+            self.bare_regions.append((lambda P, c=c, er=er: 1.0 - (np.linalg.norm(P - A(c), axis=1) - er * 1.25) / (er * 0.6), 1.0))
+        # ears: flattened cones standing up and out, cupped to the front
+        if self.ear_shape:
+            for sg in (1, -1):
+                d = unit(self.HU * 1.0 + np.array([sg * 0.38, 0, 0]) - self.HF * 0.15)
+                base = s.trace(hp(0.6, sg * 0.3, 0.2), unit(self.HU + np.array([sg * 0.6, 0, 0])), 0.3 * self.u) - d * 0.12 * H
+                L = 0.95 * H * self.ears * (1.0 if self.ear_shape == "point" else 0.7)
+                n_face = -unit(self.HF - (self.HF @ d) * d)                     # thin front to back; -n_face faces forward
+                ear = self._flat_cone(base, base + d * L, 0.5 * H * self.ears, 0.05 * H, -n_face, 0.3)
+                s.add(ear, 0.05 * H, "head", 0.5 * H)
+                bowl = self._flat_cone(base + d * L * 0.12 - n_face * 0.12 * H, base + d * L * 0.88 - n_face * 0.08 * H,
+                                       0.36 * H * self.ears, 0.015 * H, -n_face, 0.22)
+                s.cut(bowl, 0.02 * H)
+                self.ear_inner = getattr(self, "ear_inner", []) + [(base, d, L, n_face)]
+
+    def _near_mouth(self, P):
+        if not self.MOUTH:
+            return np.zeros(len(P), K.F)
+        d = np.min([np.min([np.linalg.norm(P - A(p), axis=1) for p in M], axis=0) for M in self.MOUTH], axis=0)
+        return 1.0 - (d - 0.02 * self.HS) / (0.05 * self.HS)
+
+    @staticmethod
+    def _flat_cone(a, b, ra, rb, thick_dir, ratio):
+        """A tapered capsule flattened to `ratio` of its width along thick_dir (an ear, a fin)."""
+        c = cone(np.zeros(3), np.asarray(b, float) - np.asarray(a, float), ra, rb)
+        t = A(unit(thick_dir)); a = A(a)
+
+        def f(P):
+            Q = P - a
+            h = Q @ t
+            Q = Q + (h / ratio - h)[:, None] * t[None, :]
+            return c(Q) * ratio
+        return f
+
+    def _tail(self):
+        s, u = self.S, self.u
+        T = self.TAIL; n = len(T) - 1
+        rr = np.linspace(0.05, 0.022, n + 1) * u * self.tail_r
+        for i in range(n):
+            s.add(cone(T[i], T[i + 1], rr[i], rr[i + 1]), 0.03 * u, f"tail_{i + 1:02d}", 0.05 * u)
+
+    # ------------------------------------------------------------ regions
+    def fur_length(self, P):
+        """Multiplier of the fur depth: short on the face and lower legs, long on the ruff and the tail, none on the
+        nose, pads, lips and eye rims."""
+        u = self.u
+        L = np.ones(len(P), K.F)
+        legz = self.height * 0.42
+        lower = sstep(legz, legz - 0.12 * u, P[:, 2]) * sstep(-0.1 * u, 0.0, -np.abs(P[:, 1] - (self.Ys + self.Yh) / 2) + 0.9 * u)
+        L = L * (1 - lower * (1 - self.leg_fur))
+        dh = np.linalg.norm(P - A(self.hp(1.1, 0, 0)), axis=1) / (self.HS * 1.6)
+        L = L * (1 - sstep(1.2, 0.7, dh) * (1 - self.face_fur))
+        dn = np.linalg.norm(P - A((self.N0 + self.N1) / 2), axis=1) / (0.2 * u)
+        L = L * (1 + sstep(1.3, 0.6, dn) * (self.ruff - 1))
+        dt = np.min([np.linalg.norm(P - A(t), axis=1) for t in self.TAIL[1:]], axis=0) / (0.1 * u * self.tail_r)
+        L = L * (1 + sstep(1.2, 0.6, dt) * (self.tail_fur - 1))
+        return L * (1 - self.bare(P))
+
+    def bare(self, P):
+        b = np.zeros(len(P), K.F)
+        for f, v in self.bare_regions:
+            b = np.maximum(b, np.clip(f(P), 0, 1) * v)
+        if hasattr(self, "ear_inner"):
+            for base, d, L, nf in self.ear_inner:
+                rel = P - A(base); t = rel @ A(d)
+                inside = sstep(0.0, -0.01 * self.HS, (rel @ A(nf))) * sstep(L * 0.1, L * 0.25, t) * sstep(L * 0.95, L * 0.7, t)
+                b = np.maximum(b, inside * 0.0)
+        return b
+
+    def flows(self):
+        legz = self.height * 0.45
+        return [((0, 1.0, -0.35), None),                                                   # along the body, to the tail
+                ((0, 0.12, -1.0), lambda P: sstep(legz, legz - 0.1 * self.u, P[:, 2])),       # down the legs
+                ((0, 0.6, -0.8), lambda P: sstep(0.5, -0.2, (P - A(self.N1)) @ A(unit((0, -0.6, 0.5))) / (0.25 * self.u)) * 0.0)]
+
+    def weights(self, V, sharp=0.12):
+        w = self.S.weights(V.astype(K.F), sharp)
+        for bn in w:
+            if "_l_" in bn:
+                w[bn][V[:, 0] < -0.012 * self.u] = 0.0
+            elif "_r_" in bn:
+                w[bn][V[:, 0] > 0.012 * self.u] = 0.0
+        tot = sum(w.values()) + 1e-12
+        return {bn: v / tot for bn, v in w.items()}
+
+    def box(self, pad=None):
+        pad = pad if pad is not None else 0.06 * self.u + self.fur * 3
+        P = np.concatenate([self.TAIL, [self.NOSE, self.hp(0.5, 0, 2.2)], [v for v in self.F.values()], [v for v in self.H.values()]])
+        lo = P.min(0) - pad; hi = P.max(0) + pad
+        lo[0] = -max(abs(lo[0]), hi[0]) - 0.1 * self.u; hi[0] = -lo[0]; lo[2] = -0.01
+        return lo, hi
+
+    # ------------------------------------------------------------ making it
+    def build(self, arm, skin, eye, claw=None, tone=None, accent=None, fur=True, h=None, feathers=None, feather_cell=None):
+        """The skin (one mesh: body, head, legs), eyes, and claws or hooves. tone(V, N) / accent(V, N) -> 0..1 per vertex
+        (fur_mat's attributes); default tone: countershaded, dark along the back, pale underneath."""
+        import time
+        t0 = time.time()
+        field = K.Fur(self.S, self.fur, self.fur_cell, self.fur_stretch, self.flows(), self.fur_length, feathers=feathers,
+                      feather_cell=feather_cell) if fur and self.fur > 0 else self.S
+        lo, hi = self.box()
+        h = h or ((0.006 if self.fast else 0.0028) * self.u)
+        V, Q = field.mesh(lo, hi, h, band=8)
+        Nn = K.vertex_normals(V, Q)
+        groove = (1 - field.clump(V.astype(K.F))) * np.clip(self.fur_length(V.astype(K.F)), 0, 1) if field is not self.S else np.zeros(len(V))
+        bare = self.bare(V.astype(K.F))
+        tn = tone(V, Nn) if tone else 0.5 + 0.45 * sstep(0.2, 0.85, Nn[:, 2]) * sstep(self.height * 0.55, self.height * 0.8, V[:, 2]) - 0.5 * sstep(-0.1, -0.6, Nn[:, 2])
+        attrs = {"tone": np.clip(tn, 0, 1), "groove": groove, "bare": bare,
+                 "accent": np.clip(accent(V, Nn), 0, 1) if accent else np.zeros(len(V))}
+        out = [Part(f"{self.prefix}_Body").add((V, Q), skin, weights=self.weights(V), attrs=attrs).object(arm)]
+        print("  body", len(V), "verts", round(time.time() - t0, 1), "s", flush=True)
+        if field is not self.S:                                                    # the game mesh's smooth fur envelope
+            env = K.Fur(self.S, self.fur, self.fur_cell, self.fur_stretch, self.flows(), self.fur_length, envelope=True)
+            EV, EQ = env.mesh(lo, hi, h * 2.0, band=8)
+            K.game_proxy(out[0], Part(f"{self.prefix}_Body_GameProxy").add((EV, EQ), skin, weights=self.weights(EV)).object(arm))
+            print("  envelope", len(EV), "verts", round(time.time() - t0, 1), "s", flush=True)
+        p = Part(f"{self.prefix}_Eyes")
+        for c, look, er in self.EYES:
+            t = np.linspace(0, np.pi, 18)[1:-1]
+            EV, EF = K.lathe(np.stack([np.sin(t) * er, np.cos(t) * er], 1)[::-1], 22)
+            EV[-2] = (0, 0, -er); EV[-1] = (0, 0, er)
+            ang = np.arccos(np.clip(EV[:, 2] / er, -1, 1))
+            p.add((K.xf(EV, K.frame(c, look, (0, 0, 1))), EF), eye, bone="head", attrs={"eye": ang})
+        out.append(p.object(arm))
+        if claw is not None:
+            p = Part(f"{self.prefix}_Claws")
+            for leg, tp, d in getattr(self, "toe_tips", []):
+                a = tp + d * 0.008 * self.u + np.array([0, 0, 0.002]) * self.u
+                b = a + d * 0.03 * self.u * self.paws + np.array([0, 0, -0.016]) * self.u
+                p.add(K.tube(K.smooth_path([a, (a + b) / 2 + np.array([0, 0, 0.004]) * self.u, b], 6), np.linspace(0.0075, 0.001, 6) * self.u * self.paws, 8), claw, bone=f"{leg}_foot")
+            for leg, c, r in getattr(self, "hooves", []):
+                V_, F_ = K.lathe([(r * 0.92, 0.0), (r, 0.004 * self.u), (r * 0.88, 0.07 * self.u), (r * 0.7, 0.085 * self.u), (0.001, 0.088 * self.u)], 24, K.move(c))
+                p.add((V_, F_), claw, bone=f"{leg}_foot")
+            if p.V:
+                out.append(p.object(arm, sharp=50))
+        print("  eyes, claws", round(time.time() - t0, 1), "s", flush=True)
+        return out

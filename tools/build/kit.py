@@ -559,6 +559,14 @@ SCALE = 1.0       # a build may model a body at a reference size and set this to
 DROP = 0.0        # a build may model the upper body at one height and set this to lower every Part (not drop=False ones)
 
 
+def game_proxy(ob, proxy):
+    """Mark `proxy` as the surface the game export reduces instead of `ob` (fur: a smooth envelope; the hero surface's
+    detail is baked onto it). Hidden from renders; tools/build/export_game.py picks it up by the custom property."""
+    proxy["game_proxy_for"] = ob.name
+    proxy.hide_render = True; proxy.hide_set(True)
+    return proxy
+
+
 class Part:
     """One mesh object made of chunks; each chunk has a material and a bone (or per-vertex weights)."""
 
@@ -997,4 +1005,138 @@ def eye(name, iris, pupil=(0.01, 0.01, 0.01), white=(0.85, 0.83, 0.8), size=1.0)
     col = N.ramp(N.attr("eye"), [(p_ * size, c_) for p_, c_ in ((0.0, pupil), (0.19, pupil), (0.22, tuple(c * 0.45 for c in iris)), (0.42, iris), (0.5, tuple(c * 0.25 for c in iris)), (0.54, white))])
     N.link(col, b.inputs["Base Color"])
     _set(b, rough=0.06, coat=1.0)
+    return m
+
+
+# ---------------------------------------------------------------- fur (clumped, as real geometry)
+def _hash3(C, seed):
+    """Per-cell pseudo-random offsets in [0, 1)^3 for integer cell coordinates C (N, 3)."""
+    C = C.astype(np.int64)
+    h = (C[:, 0] * 73856093) ^ (C[:, 1] * 19349663) ^ (C[:, 2] * 83492791) ^ (seed * 2654435761)
+    out = []
+    for k in range(3):
+        x = (h * (2 * k + 1) * 0x9E3779B1 + k * 0x7F4A7C15) & 0xFFFFFFFF
+        x = ((x ^ (x >> 15)) * 0x2C1B3C6D) & 0xFFFFFFFF
+        x = ((x ^ (x >> 12)) * 0x297A2D39) & 0xFFFFFFFF
+        out.append(((x ^ (x >> 15)) & 0xFFFFFF) / float(0x1000000))
+    return np.stack(out, 1).astype(F)
+
+
+def worley(Q, seed=0):
+    """Cellular noise on unit cells: (F1, F2, offset from the nearest feature point) for points Q (N, 3)."""
+    B = np.floor(Q)
+    f1 = np.full(len(Q), 9.0, F); f2 = np.full(len(Q), 9.0, F); v1 = np.zeros_like(Q)
+    for o in [(i, j, k) for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1)]:
+        C = B + np.array(o, F)
+        fp = C + 0.15 + 0.7 * _hash3(C, seed)
+        dv = Q - fp; dd = np.sqrt((dv * dv).sum(1))
+        n1 = dd < f1
+        f2 = np.where(n1, f1, np.minimum(f2, dd)); v1 = np.where(n1[:, None], dv, v1); f1 = np.where(n1, dd, f1)
+    return f1, f2, v1
+
+
+def locks(Q, Nq, Fq, seed=0, length=1.8, width=0.55, slab=0.55, per_cell=2, strands=4.0, round_tip=0.0):
+    """Overlapping tapered locks of hair lying on a surface, in cell space Q (N, 3) with the surface normal Nq and the
+    flow direction Fq (unit, tangent) per point: each jittered feature point near the surface (within `slab` cells
+    along the normal) lays one lock along the flow; the height is the highest lock at each point (they overlap like
+    shingles): buried at the root, rising toward the tip, tapering to a point, with a few strand ridges."""
+    Cq = np.cross(Nq, Fq)                                                # across the flow, in the surface
+    B = np.floor(Q)
+    best = np.zeros(len(Q), F)
+    for o in [(i, j, k) for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1)]:
+        C = B + np.array(o, F)
+        for m in range(per_cell):
+            r = _hash3(C, seed + 101 * m)
+            dv = Q - (C + 0.05 + 0.9 * r)
+            dn = np.abs((dv * Nq).sum(1))
+            s = (dv * Fq).sum(1) / length + 0.12                         # -0.5 root .. +0.5 tip
+            across = np.abs((dv * Cq).sum(1))
+            taper = 1.0 - 0.94 * sstep(-0.1, 0.55, s)
+            if round_tip:                                                # feathers: full width to a rounded end
+                taper = (1 - round_tip) * taper + round_tip * np.sqrt(np.clip(1.0 - (np.maximum(s - 0.05, 0) / 0.45) ** 2, 0, 1))
+            w = width * (0.7 + 0.6 * r[:, 1]) * sstep(-0.62, -0.32, s) * taper
+            prof = np.clip(1.0 - across / np.maximum(w, 1e-4), 0.0, 1.0)
+            h = np.sqrt(prof) * (0.3 + 0.7 * sstep(-0.6, 0.38, s)) * sstep(slab, slab * 0.5, dn)
+            h = h * (0.88 + 0.12 * np.cos((dv * Cq).sum(1) * strands * np.pi / width + r[:, 2] * 6.0))
+            best = np.maximum(best, h.astype(F))
+    return best
+
+
+def _frame_rows(f):
+    f = unit(f); a = unit(np.cross(f, (0.0, 0.0, 1.0) if abs(f[2]) < 0.9 else (1.0, 0.0, 0.0))); b = np.cross(f, a)
+    return np.stack([f, a, b]).astype(F)
+
+
+class Fur(Shape):
+    """A Shape's surface grown into clumped, shingled fur: elongated cells along the flow direction, grooves between
+    them, each clump rising toward its tip. Meshes and weighs like the Shape it wraps.
+      depth: fur thickness (m), cell: clump width (m), stretch: clump length / width,
+      flows: [(direction, weight(P) -> 0..1 or None)]: blended clump patterns (first one is the default),
+      length(P) -> multiplier of depth (0 = bare skin), or None.
+    The value is divided by `soft` so a band or ray march never steps past the steep clump sides."""
+
+    def __init__(self, base, depth=0.02, cell=0.03, stretch=2.4, flows=(((0, 1, -0.3), None),), length=None, seed=3, soft=2.5,
+                 envelope=False, feathers=None, feather_cell=None):
+        """envelope=True: no clumps, the surface at the fur's mean height (the smooth game mesh the clumps bake onto).
+        feathers(P) -> 0..1: where the locks become broad, round-tipped feathers of width feather_cell."""
+        self.envelope = envelope; self.feathers = feathers; self.feather_cell = feather_cell or cell * 1.6
+        self.base = base; self.ops = base.ops; self.depth = depth; self.cell = cell; self.stretch = stretch
+        self.flows = [(_frame_rows(f), w) for f, w in flows]; self.length = length; self.seed = seed; self.soft = soft
+
+    def clump(self, P):
+        """0..1 fur height at points P: overlapping tapered locks along the local flow, laid on the surface."""
+        P = A(P); tot = np.zeros(len(P), F); wsum = np.zeros(len(P), F)
+        Nq = grad(self.base, P, 0.25 * self.cell)
+        for i, (R, wf) in enumerate(self.flows):
+            w = np.ones(len(P), F) if wf is None else np.asarray(wf(P), F)
+            if i and not (w > 1e-3).any():
+                continue
+            f = R[0][None, :] - (Nq @ R[0])[:, None] * Nq                # the flow, laid flat on the surface
+            ok = np.linalg.norm(f, axis=1) > 0.2
+            f = np.where(ok[:, None], f, R[1][None, :] - (Nq @ R[1])[:, None] * Nq)
+            f = f / np.maximum(np.linalg.norm(f, axis=1), 1e-6)[:, None]
+            Q = P / F(self.cell)
+            h = locks(Q, Nq, f.astype(F), self.seed + 17 * i, length=1.8 * self.stretch / 2.4)
+            if self.feathers is not None:                                 # feathers where feathers(P) -> 1
+                fw = np.asarray(self.feathers(P), F)
+                if (fw > 1e-3).any():
+                    m = fw > 1e-3
+                    hf = np.zeros(len(P), F)
+                    hf[m] = locks(Q[m] * F(self.cell / self.feather_cell), Nq[m], f[m].astype(F), self.seed + 5 + 17 * i,
+                                  length=1.15, width=0.85, strands=7.0, round_tip=0.9, per_cell=2)
+                    h = h * (1 - fw) + hf * fw
+            tot += w * h; wsum += w
+        return np.clip(tot / np.maximum(wsum, 1e-6), 0.0, 1.0)
+
+    def __call__(self, P):
+        P = A(P)
+        d = self.base(P)
+        near = np.abs(d) < self.depth * 3.5
+        out = d.copy()
+        if near.any():
+            Pn = P[near]
+            L = np.ones(len(Pn), F) if self.length is None else np.asarray(self.length(Pn), F)
+            out[near] = d[near] - self.depth * L * (0.58 if self.envelope else (0.2 + 0.8 * self.clump(Pn)))
+        return out / F(self.soft)
+
+
+def fur_mat(name, base, dark, pale, bare=(0.02, 0.018, 0.017), accent=None, rough=0.72, scale=1.0):
+    """Fur coloured from vertex attributes: `tone` 0 pale .. 0.5 base .. 1 dark, `accent` 0..1 toward `accent`,
+    `groove` 0..1 (deep between clumps: darker), `bare` 0..1 (nose, pads, lips, eye rims: `bare` colour, glossier).
+    Fine strands along the fur in the bump and a streaked colour, so a baked texture keeps them."""
+    m, nt, b = _new(name); N = Nodes(nt)
+    P = N.rest()
+    col = N.ramp(N.attr("tone"), [(0.0, pale), (0.5, base), (1.0, dark)])
+    if accent:
+        col = N.mix(N.attr("accent"), col, accent)
+    mp = N.node("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (520 / scale, 520 / scale, 520 / scale); N.link(P, mp.inputs[0])
+    strand = N.noise(mp.outputs[0], 1.0, 3.0, 0.6)
+    col = N.mix(N.math("MULTIPLY", N.ramp(strand, [(0.3, (0, 0, 0)), (0.75, (1, 1, 1))]), 0.45), col,
+                N.mix(1.0, col, (1.45, 1.45, 1.45), "MULTIPLY"))
+    col = N.mix(N.math("MULTIPLY", N.attr("groove"), 0.75), col, N.mix(1.0, col, (0.32, 0.3, 0.28), "MULTIPLY"))
+    col = N.mix(N.attr("bare"), col, bare)
+    N.link(col, b.inputs["Base Color"])
+    N.link(N.math("SUBTRACT", rough, N.math("MULTIPLY", N.attr("bare"), rough - 0.3)), b.inputs["Roughness"])
+    b.inputs["Sheen Weight"].default_value = 0.06
+    N.link(N.bump(N.math("ADD", strand, N.math("MULTIPLY", N.attr("groove"), -0.6)), 0.45, 0.0015 * scale), b.inputs["Normal"])
     return m

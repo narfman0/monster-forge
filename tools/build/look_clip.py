@@ -58,10 +58,13 @@ for loc, e in (((-1.2 * s, 2.0 * s, 1.6 * s), 260), ((1.8 * s, 0.6 * s, 0.5 * s)
     ob.rotation_euler = (Vector(ctr) - ob.location).to_track_quat("-Z", "Y").to_euler()
 sc.render.engine = "CYCLES"; sc.cycles.samples = SPP; sc.cycles.use_denoising = True
 sc.view_settings.view_transform = "AgX"
-sc.render.resolution_x = PX; sc.render.resolution_y = int(PX * 4 / 3)
+LAND = max(hi[0] - lo[0], hi[1] - lo[1]) > 1.25 * H
+sc.render.resolution_x = int(PX * 4 / 3) if LAND else PX; sc.render.resolution_y = PX if LAND else int(PX * 4 / 3)
 cd = bpy.data.cameras.new("cam"); cam = bpy.data.objects.new("cam", cd); sc.collection.objects.link(cam); sc.camera = cam
 cd.lens = 50
-tgt = Vector((ctr[0], ctr[1], lo[2] + 0.45 * H)); dist = 1.25 * H / 2 / (cd.sensor_width / 2 / cd.lens) + s * 0.3
+tv = cd.sensor_width / 2 / cd.lens
+tgt = Vector((ctr[0], ctr[1], lo[2] + 0.45 * H))
+dist = (max(1.3 * H / 2 / (0.75 * tv), 1.1 * s / 2 / tv) if LAND else 1.25 * H / 2 / tv) + s * 0.3
 cam.location = tgt + Vector((0.55 * dist, 0.83 * dist, 0.25 * H)); cam.rotation_euler = (tgt - cam.location).to_track_quat("-Z", "Y").to_euler()
 arm.animation_data_create()
 rows = []

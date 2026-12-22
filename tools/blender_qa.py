@@ -677,7 +677,8 @@ def clamp_metallic(materials) -> None:
         bsdf.inputs["Metallic"].default_value = 0.0
 
 
-clamp_metallic(me.materials)
+if job.get("source") != "srd-built":  # built creatures bake real metal (buckles, armour) into their ORM map
+    clamp_metallic(me.materials)
 bpy.ops.object.select_all(action="DESELECT")
 obj.select_set(True)
 bpy.ops.export_scene.gltf(filepath=job["dst"], export_format="GLB", use_selection=True,

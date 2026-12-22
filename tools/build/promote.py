@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -67,7 +68,10 @@ def main() -> int:
         if "rig" in stages:
             if mon["body_plan"] in HUMANOID_PLANS:
                 ext_rig.run_one(SOURCE, mon, ext, map_only=False)
-            else:
+            else:                                                     # keep the built skeleton: it is the kept rig
+                ext_rig.prep(SOURCE, mon, ext)                        # QA-framed skinned copy, rig/skintokens_rigged.glb
+                d = forge.OUT_ROOT / SOURCE / mid
+                shutil.copyfile(d / "rig" / "skintokens_rigged.glb", d / "rig" / "chosen.glb")
                 forge_stage("rig", mid)
         if "anim" in stages:
             forge_stage("anim", mid)

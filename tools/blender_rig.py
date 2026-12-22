@@ -1254,8 +1254,9 @@ if job["mode"] == "finalize":
         report["leg_seams"] = rig_reweight.smooth_seams(arm, me, rig_topology, int(job.get("feet", 0)),
                                                         bool(job.get("upright")))
     report["sockets"] = add_sockets()
-    set_albedo(job["base_color"])
-    clamp_metallic(me.data.materials)  # same rule as blender_qa.py, for rigs built from older model.glb files
+    if not job.get("keep_materials"):  # built creatures (srd-built) carry their own baked maps and real metal
+        set_albedo(job["base_color"])
+        clamp_metallic(me.data.materials)  # same rule as blender_qa.py, for rigs built from older model.glb files
     lods = {k: transfer(path) for k, path in job["lods"].items()}  # weighted in the chosen rig's rest pose
     grounded = ground_feet(int(job.get("feet", 0)), [me, *lods.values()])
     if grounded:

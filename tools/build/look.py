@@ -49,7 +49,8 @@ for o in sc.objects:
 P = np.concatenate(pts); lo, hi = P.min(0), P.max(0)
 H = hi[2] - lo[2]; ctr = (lo + hi) / 2; size = max(H, hi[0] - lo[0], hi[1] - lo[1])
 # head: the topmost tenth of the points on the -Y half, or the armature's head bone when there is one
-head = Vector((ctr[0], ctr[1], hi[2] - 0.12 * H))
+fr = P[P[:, 1] < np.percentile(P[:, 1], 6)]                 # no head bone: the front of the creature
+head = Vector(fr.mean(0)) if len(fr) else Vector((ctr[0], ctr[1], hi[2] - 0.12 * H))
 for o in sc.objects:
     if o.type == "ARMATURE":
         for nm in ("head", "Head", "DEF-head"):
@@ -62,7 +63,7 @@ g.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.2, 
 g.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.8
 bpy.context.object.data.materials.append(g)
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
-bg = w.node_tree.nodes["Background"]; bg.inputs[0].default_value = (0.42, 0.45, 0.5, 1); bg.inputs[1].default_value = 0.55
+bg = w.node_tree.nodes["Background"]; bg.inputs[0].default_value = (0.42, 0.45, 0.5, 1); bg.inputs[1].default_value = 0.3
 
 
 def light(loc, energy, sz, kind="AREA"):
@@ -76,9 +77,9 @@ def light(loc, energy, sz, kind="AREA"):
 
 
 s = size
-light((ctr[0] - 1.2 * s, ctr[1] - 2.0 * s, ctr[2] + 1.6 * s), 260 * s * s, 1.6 * s)          # key, front left
-light((ctr[0] + 1.8 * s, ctr[1] - 0.6 * s, ctr[2] + 0.5 * s), 90 * s * s, 1.6 * s)           # fill, right
-light((ctr[0] + 0.6 * s, ctr[1] + 2.2 * s, ctr[2] + 1.6 * s), 220 * s * s, 1.2 * s)          # rim, behind
+light((ctr[0] - 1.2 * s, ctr[1] - 2.0 * s, ctr[2] + 1.6 * s), 130 * s * s, 1.6 * s)          # key, front left
+light((ctr[0] + 1.8 * s, ctr[1] - 0.6 * s, ctr[2] + 0.5 * s), 40 * s * s, 1.6 * s)           # fill, right
+light((ctr[0] + 0.6 * s, ctr[1] + 2.2 * s, ctr[2] + 1.6 * s), 140 * s * s, 1.2 * s)          # rim, behind
 sc.render.engine = "CYCLES"; sc.cycles.samples = SPP; sc.cycles.use_denoising = True
 sc.cycles.device = "GPU" if os.environ.get("DEVICE", "CPU") != "CPU" else "CPU"
 if sc.cycles.device == "GPU":
@@ -87,18 +88,28 @@ if sc.cycles.device == "GPU":
     for dv in pr.devices:
         dv.use = True
 sc.view_settings.view_transform = "AgX"
-sc.render.resolution_x = PX; sc.render.resolution_y = int(PX * 4 / 3)
+LAND = max(hi[0] - lo[0], hi[1] - lo[1]) > 1.25 * (hi[2] - lo[2])      # long creatures: landscape frames
+sc.render.resolution_x = int(PX * 4 / 3) if LAND else PX; sc.render.resolution_y = PX if LAND else int(PX * 4 / 3)
 sc.render.image_settings.file_format = "PNG"; sc.render.film_transparent = False
 cd = bpy.data.cameras.new("cam"); cam = bpy.data.objects.new("cam", cd); sc.collection.objects.link(cam); sc.camera = cam
 cd.lens = 85; cd.clip_start = 0.01 * s; cd.clip_end = 100 * s
-tv = cd.sensor_width / 2 / cd.lens                     # portrait frame: the height gets the sensor width
+tv = cd.sensor_width / 2 / cd.lens                     # the long side of the frame gets the sensor width
+tvH, tvW = (0.75 * tv, tv) if LAND else (tv, 0.75 * tv)
 mid_ = Vector((ctr[0], ctr[1], lo[2] + 0.5 * H))
-wide = max(hi[0] - lo[0], hi[1] - lo[1])
-dist = max(1.15 * H / 2 / tv, 1.15 * wide / 2 / (tv * 0.75)) + wide / 2
+wx, wy = hi[0] - lo[0], hi[1] - lo[1]
+
+
+def dist_for(across, depth):
+    """Camera distance that fits the height and the width seen across the frame."""
+    return max(1.12 * H / 2 / tvH, 1.12 * across / 2 / tvW) + depth / 2
+
+
+dist = dist_for(max(wx, wy), max(wx, wy))
 hd = max(0.35 * H if H < 3 else 0.25 * H, 0.18)
-CAMS = {"front": (mid_ + Vector((0, -dist, 0.08 * H)), mid_), "back": (mid_ + Vector((0, dist, 0.08 * H)), mid_),
-        "left": (mid_ + Vector((dist, 0, 0.08 * H)), mid_), "q": (mid_ + Vector((0.64 * dist, -0.77 * dist, 0.2 * H)), mid_),
-        "qb": (mid_ + Vector((-0.64 * dist, 0.77 * dist, 0.25 * H)), mid_), "top": (mid_ + Vector((0, -0.6 * dist, 0.9 * dist)), mid_),
+df, ds, dq = dist_for(wx, wy), dist_for(wy, wx), dist_for(0.75 * (wx + wy), 0.75 * (wx + wy))
+CAMS = {"front": (mid_ + Vector((0, -df, 0.08 * H)), mid_), "back": (mid_ + Vector((0, df, 0.08 * H)), mid_),
+        "left": (mid_ + Vector((ds, 0, 0.08 * H)), mid_), "q": (mid_ + Vector((0.64 * dq, -0.77 * dq, 0.2 * H)), mid_),
+        "qb": (mid_ + Vector((-0.64 * dq, 0.77 * dq, 0.25 * H)), mid_), "top": (mid_ + Vector((0, -0.6 * dist, 0.9 * dist)), mid_),
         "head": (head + Vector((0.35 * hd, -1.0 * hd * 3.2, 0.05 * hd)), head)}
 tiles = []
 for v in views:

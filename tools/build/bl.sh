@@ -6,7 +6,7 @@
 #    sRGB texture renders pale
 #  - only these variables reach the script: PX SPP DEVICE FAST VIEWS TEX MF_OUT
 OFF="${MF_BLENDER:-$(ls -d "$HOME"/.cache/*/blender-*-linux-x64/blender 2>/dev/null | sort -V | tail -1)}"
-PASS=(HOME="$HOME" PATH=/usr/bin:/bin PX="$PX" SPP="$SPP" DEVICE="${DEVICE:-CPU}" FAST="$FAST" VIEWS="$VIEWS" TEX="$TEX" MF_OUT="$MF_OUT")
+PASS=(HOME="$HOME" PATH=/usr/bin:/bin PX="$PX" SPP="$SPP" DEVICE="${DEVICE:-CPU}" FAST="$FAST" VIEWS="$VIEWS" TEX="$TEX" MF_OUT="$MF_OUT" BAKE_REACH="$BAKE_REACH")
 if [ -n "$OFF" ] && [ -x "$OFF" ]; then exec env -i "${PASS[@]}" "$OFF" -b --factory-startup -P "$@"; fi
 OC="$HOME/.cache/monster-forge-scratch/ocio"
 if [ ! -f "$OC/config.ocio" ]; then

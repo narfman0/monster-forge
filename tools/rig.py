@@ -523,6 +523,7 @@ def stage_rig(fg, mon: dict, d: Path, args) -> None:
     tex = d / "textures"
     albedo = tex / "base_color_painted.png"
     rep = blender(fg, {"mode": "finalize", "src": str(chosen), "base_color": str(albedo if albedo.exists() else tex / "base_color.png"),
+                       "keep_materials": mon["source"] == "srd-built",
                        "lods": lod_paths, "out_dir": str(d), "report": str(d / "rig.json"),
                        "sprawl": sprawled(mon), "hands": bool(mon.get("hands")),
                        "sockets": mon.get("sockets") or [], "feet": FEET.get(mon["body_plan"], 0),
