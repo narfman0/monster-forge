@@ -15,7 +15,10 @@ CANID = dict(legs="digitigrade", ear_shape="point")
 FELID = dict(head_style="feline", tail_r=0.7, tail_fur=1.0, waist=0.95, hips=1.05, depth=0.9, leg_r=1.3, paws=1.35, legs="digitigrade", ear_shape="round", muzzle=0.4, muzzle_w=1.15, cranium=1.12, ears=0.55, head=1.35, nose=0.5)
 URSID = dict(waist=1.0, hips=1.05, belly=0.3, legs="plantigrade", ear_shape="round", muzzle=0.62, muzzle_w=1.3, cranium=1.3, ears=0.42, tail=0.08,
              tail_r=1.3, head=1.3, depth=1.3, leg_r=1.6, leg_fur=1.0, jowl=0.4, head_down=22.0)
-EQUID = dict(head_style="equine", waist=1.02, hips=1.1, belly=0.2, depth=0.72, tail_lift=-15.0, legs="unguligrade", ear_shape="point", muzzle=1.35, muzzle_w=0.85, cranium=0.9, ears=0.5, neck_up=58.0, head_down=48.0, toes=0)
+EQUID = dict(head_style="equine", equine=1.0, waist=1.15, hips=1.12, belly=0.0, depth=0.75, tail_lift=-15.0, legs="unguligrade", ear_shape="point",
+             muzzle=1.35, muzzle_w=0.8, cranium=1.0, ears=0.8, neck_up=45.0, head_down=52.0, toes=0, tail=0.35, tail_droop=80.0, tail_r=0.8)
+_EQ0 = dict(head_style="equine", waist=1.02, hips=1.1, belly=0.2, depth=0.72, tail_lift=-15.0, legs="unguligrade", ear_shape="point", muzzle=1.35,
+            muzzle_w=0.85, cranium=0.9, ears=0.5, neck_up=58.0, head_down=48.0, toes=0)     # the plain hoofed build (camel, bare skeleton)
 CERVID = dict(waist=0.95, hips=1.05, depth=0.7, legs="unguligrade", ear_shape="point", muzzle=1.2, muzzle_w=0.75, cranium=0.95, ears=0.62, neck_up=52.0, head_down=30.0, toes=0)
 SUID = dict(waist=1.05, hips=1.0, belly=0.4, legs="unguligrade", ear_shape="point", muzzle=1.0, muzzle_w=1.05, cranium=1.05, ears=0.5, neck=0.1, neck_up=10.0, head_down=25.0, toes=0)
 MUSTELID = dict(legs="plantigrade", ear_shape="round", muzzle=0.6, ears=0.35, neck_up=25.0)
@@ -95,28 +98,28 @@ BEASTS = {
                        extras=[("tusks", dict(size=1.4))]),
     # ---------------------------------------------------------------- equids
     "pony": dict(look="a stocky shaggy pony: dun coat, dark mane and tail, short legs",
-                 q=dict(EQUID, height=1.25, length=1.0, bulk=1.4, neck=0.52, head=1.05, tail=0.35, tail_droop=80.0, fur=0.012, fur_cell=0.03, ruff=1.2),
+                 q=dict(EQUID, height=1.25, length=0.86, bulk=1.4, neck=0.62, head=1.05, tail=0.35, tail_droop=80.0, fur=0.012, fur_cell=0.03, ruff=1.2),
                  coat=((0.4, 0.3, 0.17), (0.05, 0.035, 0.025), (0.55, 0.46, 0.34), None), pattern="plain", eye=(0.08, 0.05, 0.03), mane=(0.04, 0.035, 0.03)),
     "mule": dict(look="a mule: brown short coat, long ears, short upright mane, pale muzzle and belly",
-                 q=dict(EQUID, height=1.45, length=1.15, bulk=1.2, neck=0.62, head=1.05, ears=0.85, tail=0.35, tail_droop=80.0, fur=0.005, fur_cell=0.02),
+                 q=dict(EQUID, height=1.45, length=1.0, bulk=1.2, neck=0.74, head=1.05, ears=1.3, tail=0.35, tail_droop=80.0, fur=0.005, fur_cell=0.02),
                  coat=((0.2, 0.12, 0.07), (0.05, 0.035, 0.025), (0.5, 0.42, 0.33), None), pattern="plain", eye=(0.08, 0.05, 0.03), muzzle_pale=True,
                  mane=(0.05, 0.035, 0.025)),
     "riding-horse": dict(look="a chestnut riding horse: glossy short coat, flaxen mane and tail, white blaze",
-                         q=dict(EQUID, height=1.6, length=1.25, bulk=1.15, neck=0.72, head=1.05, tail=0.35, tail_droop=80.0, fur=0.004, fur_cell=0.02),
+                         q=dict(EQUID, height=1.6, length=1.1, bulk=1.15, neck=0.86, head=1.05, tail=0.35, tail_droop=80.0, fur=0.004, fur_cell=0.02),
                          coat=((0.32, 0.12, 0.04), (0.1, 0.04, 0.015), (0.55, 0.4, 0.25), None), pattern="plain", eye=(0.06, 0.04, 0.02), mane=(0.45, 0.35, 0.2)),
     "draft-horse": dict(look="a massive bay draft horse: dark brown coat, black mane and tail, heavy white feathering at the hooves",
-                        q=dict(EQUID, height=1.8, length=1.4, bulk=1.6, chest=1.2, neck=0.78, head=1.05, tail=0.35, tail_droop=80.0, fur=0.005, fur_cell=0.02,
+                        q=dict(EQUID, height=1.8, length=1.26, bulk=1.6, chest=1.2, neck=0.9, head=1.05, tail=0.35, tail_droop=80.0, fur=0.005, fur_cell=0.02,
                                leg_fur=3.0),
                         coat=((0.16, 0.07, 0.03), (0.02, 0.015, 0.012), (0.6, 0.57, 0.52), None), pattern="socks", eye=(0.06, 0.04, 0.02), mane=(0.02, 0.016, 0.014)),
     "warhorse": dict(look="a powerful grey warhorse: dappled grey coat, dark legs, long dark-grey mane and tail",
-                     q=dict(EQUID, height=1.7, length=1.32, bulk=1.35, chest=1.15, neck=0.76, head=1.05, tail=0.35, tail_droop=80.0, fur=0.004, fur_cell=0.02),
+                     q=dict(EQUID, height=1.7, length=1.17, bulk=1.35, chest=1.15, neck=0.9, head=1.05, tail=0.35, tail_droop=80.0, fur=0.004, fur_cell=0.02),
                      coat=((0.35, 0.35, 0.36), (0.08, 0.08, 0.085), (0.55, 0.55, 0.56), None), pattern="dapple", eye=(0.06, 0.04, 0.02), mane=(0.12, 0.12, 0.13)),
     "nightmare": dict(look="a demonic black horse with a mane and tail of flickering orange fire, glowing red eyes, smoking hooves",
-                      q=dict(EQUID, height=1.7, length=1.32, bulk=1.25, neck=0.74, head=1.05, tail=0.35, tail_droop=70.0, fur=0.004, fur_cell=0.02),
+                      q=dict(EQUID, height=1.7, length=1.17, bulk=1.25, neck=0.88, head=1.05, tail=0.35, tail_droop=70.0, fur=0.004, fur_cell=0.02),
                       coat=((0.02, 0.018, 0.018), (0.005, 0.005, 0.005), (0.05, 0.04, 0.04), (0.9, 0.3, 0.03)), pattern="embers", eye=(1.0, 0.25, 0.02),
                       mane=(1.0, 0.38, 0.05), mane_glow=6.0),
     "unicorn": dict(look="a pure white unicorn with a silver-white mane and tail, golden spiral horn, cloven gleaming hooves, deep blue eyes",
-                    q=dict(EQUID, height=1.6, length=1.25, bulk=1.1, neck=0.74, head=1.05, tail=0.35, tail_droop=70.0, fur=0.004, fur_cell=0.02),
+                    q=dict(EQUID, height=1.6, length=1.1, bulk=1.1, neck=0.88, head=1.05, tail=0.35, tail_droop=70.0, fur=0.004, fur_cell=0.02),
                     coat=((0.78, 0.78, 0.8), (0.55, 0.56, 0.6), (0.86, 0.86, 0.88), None), pattern="plain", eye=(0.1, 0.2, 0.6), mane=(0.85, 0.86, 0.9),
                     extras=[("unicorn_horn", {})]),
     # ---------------------------------------------------------------- cervids, caprids
@@ -183,7 +186,7 @@ BEASTS.update({
                                 head_down=20.0, leg_r=2.0, paws=1.7, tail=0.3, tail_r=0.5, ear_shape="round", ears=0.3, fur=0.0),
                          coat=((0.24, 0.17, 0.16), (0.1, 0.07, 0.065), (0.42, 0.26, 0.22), None), pattern="plain", eye=(0.08, 0.04, 0.02)),
     "camel": dict(look="a dromedary camel: sandy tan coat, one tall hump, a long curved neck, a drooping lip, knobbly long legs",
-                  q=dict(EQUID, head_style="canine", height=2.0, length=1.35, bulk=1.15, depth=0.7, neck=1.0, neck_up=35.0, head=1.3, muzzle=1.1,
+                  q=dict(_EQ0, head_style="canine", height=2.0, length=1.35, bulk=1.15, depth=0.7, neck=1.0, neck_up=35.0, head=1.3, muzzle=1.1,
                          head_down=5.0, leg_r=0.95, tail=0.45, fur=0.012, fur_cell=0.03, ruff=1.5),
                   coat=((0.48, 0.36, 0.2), (0.25, 0.17, 0.08), (0.62, 0.52, 0.36), None), pattern="plain", eye=(0.06, 0.04, 0.02),
                   extras=[("humps", dict(n=1, size=1.4))]),
@@ -221,7 +224,7 @@ BEASTS.update({
                        head="eagle", feather_front=0.3, beak_col=(0.45, 0.4, 0.3),
                        wings=dict(kind="feather", at=dict(span=2.3, fold=0.5), col=((0.1, 0.08, 0.06), (0.45, 0.42, 0.36)), bars=0.2)),
     "pegasus": dict(look="a pegasus: a white horse with great white feathered wings, a flowing silver mane and tail",
-                    q=dict(EQUID, height=1.6, length=0.95, bulk=1.1, neck=0.6, fur=0.006, fur_cell=0.02),
+                    q=dict(EQUID, height=1.6, length=1.0, bulk=1.1, neck=0.76, head=1.05, fur=0.006, fur_cell=0.02),
                     coat=((0.75, 0.74, 0.72), (0.4, 0.4, 0.42), (0.85, 0.85, 0.84), None), pattern="plain", eye=(0.15, 0.1, 0.06),
                     mane=(0.7, 0.72, 0.75),
                     wings=dict(kind="feather", at=dict(span=2.4, fold=0.5), col=((0.6, 0.6, 0.6), (0.85, 0.85, 0.85)))),
@@ -280,7 +283,7 @@ BEASTS.update({
 BEASTS.update({
     "warhorse-skeleton": dict(look="the animated skeleton of a warhorse: yellowed bones, a bare ribcage and spine, a long horse skull "
                                      "with empty sockets glowing faintly, scraps of rusted barding",
-                              q=dict(EQUID, height=1.6, length=0.95, bulk=0.42, depth=0.5, waist=0.6, belly=0.0, neck=0.6, leg_r=0.55, fur=0.0),
+                              q=dict(_EQ0, height=1.6, length=0.95, bulk=0.42, depth=0.5, waist=0.6, belly=0.0, neck=0.6, leg_r=0.55, fur=0.0),
                               coat=((0.5, 0.45, 0.33), (0.2, 0.17, 0.12), (0.62, 0.58, 0.48), None), pattern="plain", eye=(1.0, 0.3, 0.1),
                               scales=False, extras=[("ribs", dict(size=1.0))]),
 })
@@ -513,7 +516,7 @@ def _extras(Q, arm, E, horn):
                         _tube_part(p, horn, arc, 0.022 * Q.u * size, "spine_02" if y < (Q.Ys + Q.Yh) / 2 else "spine_01", 14, 8, 0.6)
             elif kind == "unicorn_horn" and sg > 0:
                 base = Q.S.trace(hp(1.05, 0, 0.3), unit(Q.HU + Q.HF * 0.6), Q.u) - unit(Q.HU + Q.HF * 0.6) * 0.04 * H
-                d = unit(Q.HU * 0.9 + Q.HF * 0.75)
+                d = unit(Q.HU * 0.9 + Q.HF * (0.15 if Q.equine else 0.75))          # rising ~30 degrees from the brow
                 L = 2.4 * H
                 n = 40
                 t = np.linspace(0, 1, n)
@@ -522,37 +525,78 @@ def _extras(Q, arm, E, horn):
                 pts = base + d * (t * L)[:, None] + (np.cos(t * 22) [:, None] * side + np.sin(t * 22)[:, None] * side2) * (0.03 * H * (1 - t))[:, None]
                 V, Fs = K.tube(pts, 0.12 * H * (1 - t) ** 0.9 + 0.003, 12)
                 p.add((V, Fs), horn, bone="head", attrs={"along": np.concatenate([np.repeat(t, 12), [0.0, 1.0]])})
-        p.object(arm, sharp=50)
+        if p.V:                                                     # shape-only extras (a camel's humps) leave no part
+            p.object(arm, sharp=50)
 
 
 def _mane(Q, arm, E, mat):
-    """A horse's mane (a crest of locks along the top of the neck) and a long tail of locks."""
+    """A horse's mane (flat locks from the crest lying down the off (right) side of the neck, and a forelock) and a full
+    tail: locks leaving the whole dock, arching out and falling in a fan to below the hocks."""
     rng = np.random.default_rng(4)
     p = K.Part(f"{Q.prefix}_Mane")
-    N0, N2 = Q.N0, Q.N2
-    for i, t in enumerate(np.linspace(0.0, 1.0, 26)):
-        q = N0 + (N2 - N0) * t
-        top = Q.S.trace(q, (0, 0.2, 1.0), Q.u) - np.array([0, 0, 0.01 * Q.u])
-        sg = 1 if i % 2 else -1
-        L = (0.22 - 0.1 * t) * Q.u * rng.uniform(0.8, 1.2)
-        d = unit(np.array([sg * 0.6, 0.25, -1.0]))
-        pts = [top, top + np.array([sg * 0.03 * Q.u, 0, 0.02 * Q.u]), top + d * L * 0.6 + np.array([sg * 0.04 * Q.u, 0, 0]), top + d * L]
-        bone = "neck_01" if t < 0.5 else "neck_02" if t < 0.9 else "head"
-        V, Fs = K.tube(K.smooth_path(pts, 10), np.linspace(0.022, 0.003, 10) * Q.u, 8, squash=0.45)
-        p.add((V, Fs), mat, bone=bone if bone in Q.bone_names else "head")
+    u = Q.u
+    if E.get("torso") or not hasattr(Q, "neck_axis"):              # no horse neck (centaur) or an older build: the plain crest
+        N0, N2 = Q.N0, Q.N2
+        for i, t in enumerate(np.linspace(0.0, 1.0, 26)):
+            q = N0 + (N2 - N0) * t
+            top = Q.S.trace(q, (0, 0.2, 1.0), u) - np.array([0, 0, 0.01 * u])
+            sg = 1 if i % 2 else -1
+            L = (0.22 - 0.1 * t) * u * rng.uniform(0.8, 1.2)
+            d = unit(np.array([sg * 0.6, 0.25, -1.0]))
+            pts = [top, top + np.array([sg * 0.03 * u, 0, 0.02 * u]), top + d * L * 0.6 + np.array([sg * 0.04 * u, 0, 0]), top + d * L]
+            bone = "neck_01" if t < 0.5 else "neck_02" if t < 0.9 else "head"
+            V, Fs = K.tube(K.smooth_path(pts, 10), np.linspace(0.022, 0.003, 10) * u, 8, squash=0.45)
+            p.add((V, Fs), mat, bone=bone if bone in Q.bone_names else "head")
+    else:
+        Pb, Pt = Q.neck_axis
+        ax = unit(Pt - Pb); upn = unit(np.array([0.0, ax[2], -ax[1]]))
+        X = np.array([1.0, 0, 0])
+        side = -1.0                                                   # falls to the horse's right
+        for i, t in enumerate(np.linspace(0.12, 1.0, 40)):
+            c = Pb + (Pt - Pb) * t
+            L = (0.24 - 0.08 * t) * u * rng.uniform(0.8, 1.2) * E.get("mane_len", 1.0)
+            th1 = min(1.9, L / (0.085 * u))
+            pts = []
+            for j, a in enumerate(np.linspace(-0.25, th1, 7)):
+                d = unit(upn * math.cos(a) + X * side * math.sin(a))
+                o = c - ax * 0.05 * u * (j / 6) ** 1.5
+                pts.append(Q.S.trace(o, d, u) + d * (0.012 + 0.006 * j / 6) * u)
+            out = unit(upn * math.cos(th1 * 0.5) + X * side * math.sin(th1 * 0.5))
+            bone = "neck_01" if t < 0.45 else "neck_02" if t < 0.93 else "head"
+            V, Fs = K.tube(K.smooth_path(pts, 12), np.linspace(0.032, 0.006, 12) * u, 8, up=out, squash=0.35)
+            p.add((V, Fs), mat, bone=bone if bone in Q.bone_names else "head")
+        if Q.head_style == "equine" and "head" in Q.bone_names:          # the forelock, down the forehead between the eyes
+            L_ = Q.head_len / Q.HS
+            for k in range(6):
+                x = (k - 2.5) / 2.5 * 0.012 * L_
+                f1 = 0.3 + 0.1 * rng.uniform()
+                pts = [Q.S.trace(Q.hp(f * L_, x * (1 + 2.0 * f / f1), 0.0), Q.HU, u) + Q.HU * 0.006 * u for f in np.linspace(0.02, f1, 6)]
+                V, Fs = K.tube(K.smooth_path(pts, 10), np.linspace(0.012, 0.002, 10) * u, 8, up=Q.HU, squash=0.5)
+                p.add((V, Fs), mat, bone="head")
     T = Q.TAIL
-    for k in range(18):                                                 # the tail: locks from the dock hanging down
-        a = rng.uniform(0, 2 * np.pi); rr = rng.uniform(0, 0.03) * Q.u
-        start = T[1] + np.array([math.cos(a) * rr, 0, math.sin(a) * rr])
-        L = 0.75 * Q.height * rng.uniform(0.85, 1.1)
-        pts = [start, start + np.array([0, 0.08, -0.1]) * Q.u, start + np.array([math.cos(a) * 0.03, 0.12, -0.5 * L / Q.u]) * Q.u,
-               np.array([start[0] + math.cos(a) * 0.04 * Q.u, start[1] + 0.1 * Q.u, max(0.05 * Q.u, start[2] - L)])]
-        V, Fs = K.tube(K.smooth_path(pts, 14), np.linspace(0.028, 0.004, 14) * Q.u, 8)
+    nm = [b for b in Q.bone_names if b.startswith("tail_")]
+    n_t = len(T) - 1
+    for k in range(52):                                                 # the tail: locks from all along the dock
+        s_ = rng.uniform(0.0, 0.9) ** 1.3
+        i = min(int(s_ * n_t), n_t - 1); f = s_ * n_t - i
+        c = T[i] + (T[i + 1] - T[i]) * f
+        a = rng.uniform(-1.0, 1.0) * 2.2                               # round the dock: 0 is its top
+        rd = 0.035 * u * Q.tail_r * (1 - 0.5 * s_)
+        start = c + np.array([math.sin(a) * rd, 0.0, math.cos(a) * rd * 0.7])
+        sw = math.sin(a) * rng.uniform(0.3, 0.6)                        # fan out to the side it leaves from
+        z_end = max(0.05 * u, Q.height * rng.uniform(0.16, 0.3))
+        yb = T[-1][1] + rng.uniform(0.02, 0.09) * u
+        pts = [start, start + np.array([sw * 0.02 * u, 0.06 * u, 0.01 * u]),
+               np.array([start[0] + sw * 0.06 * u, yb + 0.03 * u, start[2] - 0.3 * (start[2] - z_end)]),
+               np.array([start[0] + sw * 0.09 * u, yb + 0.01 * u, start[2] - 0.7 * (start[2] - z_end)]),
+               np.array([start[0] + sw * 0.07 * u, yb - 0.01 * u + rng.uniform(-0.02, 0.02) * u, z_end])]
+        V, Fs = K.tube(K.smooth_path(pts, 16), np.linspace(0.034, 0.006, 16) * u, 8, squash=0.55)
         z = V[:, 2]
-        wt = sstep(start[2] - 0.05 * Q.u, start[2] - 0.3 * Q.u, z)
-        w = {"tail_01": 1 - wt}
-        nm = [b for b in Q.bone_names if b.startswith("tail_")]
-        w[nm[min(len(nm) - 1, 2)]] = wt
+        wt = sstep(start[2] - 0.05 * u, start[2] - 0.3 * u, z)
+        b0 = nm[min(len(nm) - 1, i)]; b1 = nm[min(len(nm) - 1, max(i, 2))]
+        w = {b0: 1 - wt} if b0 != b1 else {b0: np.ones_like(wt)}
+        if b0 != b1:
+            w[b1] = wt
         p.add((V, Fs), mat, weights=w)
     p.object(arm, sharp=40)
 
@@ -572,7 +616,7 @@ def make(mid):
             Q.S.add(ellipsoid(hp(f, x, up), np.array(r) * H_, Rh), k * H_, bone, 0.5 * H_)
         if E.get("head"):
             pass                                                                      # the head comes from wings.py
-        elif q.get("legs") == "unguligrade" and q.get("muzzle", 1.0) > 1.3:           # a horse's deep wedge of a head
+        elif q.get("legs") == "unguligrade" and q.get("muzzle", 1.0) > 1.3 and not q.get("equine"):   # a horse's deep wedge of a head
             tip = 1.35 + 1.25 * q["muzzle"]
             e(0.85, 0, -0.35, (0.55, 0.75, 0.7), 0.3)                                 # the round jaw (cheek)
             e(0.75, 0, 0.15, (0.5, 0.6, 0.45), 0.3)                                   # broad forehead

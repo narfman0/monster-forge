@@ -28,6 +28,7 @@ DEFAULTS = dict(
     ears=1.0, ear_shape="point", eyes=1.0, nose=1.0, jowl=0.0, head_style="canine",   # "none": the recipe makes the head
     legs="digitigrade", leg_len=1.0, leg_r=1.0, paws=1.0, toes=4, stance=1.0,
     forearm_clear=0.0,           # 0..1: push the forelegs out of a deep ribcage (fused skin tears in motion); dragons use 1
+    equine=0.0,                  # 1: a horse's build (deep straight-bellied barrel, round quarters, deep flat neck, long wedge head)
     tail=0.46, tail_r=1.0, tail_droop=55.0, tail_bones=5, tail_lift=20.0,
     fur=0.022, fur_cell=0.03, fur_stretch=2.4, ruff=1.5, tail_fur=1.9, leg_fur=0.5, face_fur=0.45,
 )
@@ -182,8 +183,29 @@ class Quad:
         s.add(ellipsoid((0, mid + 0.13 * u * span, z(0.15) + 0.03 * u * (1 - w)), (0.1 * u * bb * (0.6 + 0.4 * w), 0.16 * u * span, r(0.115 * w + 0.03 * self.belly))), 0.06, "spine_01", 0.1 * u)
         if self.belly:
             s.add(ellipsoid((0, mid, z(0.3)), (0.12 * u * bb, 0.22 * u * span, r(0.12 * self.belly))), 0.06, "spine_02", 0.12 * u)
-        s.add(ellipsoid((0, Yh + 0.03 * u, z(0.12)), (0.11 * u * bb * hp_, 0.15 * u, r(0.12) * 1.1)), 0.05, "pelvis", 0.12 * u)          # croup
-        s.add(ellipsoid((0, Yh + 0.1 * u, hs - 0.1 * u), (0.075 * u * hp_, 0.1 * u, 0.08 * u)), 0.04, "pelvis", 0.1 * u)                   # rump
+        if self.equine:                                                       # its own croup: no rump bulging out under the tail
+            self._trunk_equine()
+        else:
+            s.add(ellipsoid((0, Yh + 0.03 * u, z(0.12)), (0.11 * u * bb * hp_, 0.15 * u, r(0.12) * 1.1)), 0.05, "pelvis", 0.12 * u)          # croup
+            s.add(ellipsoid((0, Yh + 0.1 * u, hs - 0.1 * u), (0.075 * u * hp_, 0.1 * u, 0.08 * u)), 0.04, "pelvis", 0.1 * u)                   # rump
+
+    def _trunk_equine(self):
+        """A horse's barrel: deep, the back level and the underline straight from the girth to the flank (the separate
+        ellipsoids above give a wasp waist and a bumpy back), and round, heavy quarters down to the gaskin."""
+        s, u, hs = self.S, self.u, self.height
+        bb, hp_ = math.sqrt(self.bulk), self.hips
+        top = hs - 0.02 * u
+        rz = 0.58 * hs * self.depth / 2                                       # half the withers-to-girth depth
+        rx = 0.135 * u * bb
+        ya, yb = self.Ys + 0.1 * u, self.Yh - 0.12 * u
+        P = [np.array([0.0, ya + (yb - ya) * t, top - rz]) for t in (0.0, 1 / 3, 2 / 3, 1.0)]
+        for a, b, bone in zip(P[:-1], P[1:], ("chest", "spine_02", "spine_01")):
+            s.add(self._flat_cone(a, b, rz, rz, (1.0, 0, 0), min(1.0, rx / rz)), 0.06 * u, bone, 0.14 * u)
+        s.add(ellipsoid((0, self.Yh - 0.02 * u, hs - 0.14 * u), (0.125 * u * bb * hp_, 0.17 * u, 0.13 * u)), 0.06 * u, "pelvis", 0.12 * u)   # croup
+        for sg in (1, -1):                                                    # the quarters: thigh and hamstring muscle
+            leg = "hind_l" if sg > 0 else "hind_r"
+            c = np.array([sg * 0.05 * u * bb * hp_, self.Yh + 0.0 * u, hs - 0.26 * u])
+            s.add(ellipsoid(c, (0.08 * u * bb * hp_, 0.15 * u, 0.18 * u)), 0.06 * u, f"{leg}_upper", 0.1 * u)
 
     def _legs(self):
         s, u, lr, pw = self.S, self.u, self.leg_r * math.sqrt(self.bulk), self.paws
@@ -212,6 +234,14 @@ class Quad:
                 s.add(sphere(P["hock"] + np.array([0, 0.012, 0]) * u, 0.03 * u * lr), 0.02, f"{leg}_ankle", 0.04 * u)
                 ank_r = 0.023 * u * lr
             s.add(cone(P["wrist" if front else "hock"], P["paw"], ank_r, ank_r * 0.95), 0.02, f"{leg}_ankle", 0.04 * u)
+            if self.equine:                                                  # a horse's joints: flat knee, fetlock; hamstring to the hock
+                if front:
+                    s.add(ellipsoid(P["wrist"] + np.array([0, 0.004, 0.01]) * u, (0.03 * u * lr, 0.03 * u * lr, 0.045 * u)), 0.02, f"{leg}_lower", 0.04 * u)
+                else:
+                    a = np.array([P["hip"][0], self.Yh + 0.12 * u, self.height * 0.5])
+                    b = P["hock"] + np.array([0, 0.028, 0.02]) * u
+                    s.add(self._flat_cone(a, b, 0.05 * u * lr, 0.02 * u * lr, (1.0, 0, 0), 0.55), 0.04 * u, f"{leg}_lower", 0.06 * u)
+                s.add(sphere(P["paw"] + np.array([0, 0.008, 0.004]) * u, ank_r * 1.25), 0.02, f"{leg}_ankle", 0.03 * u)
             self._foot(leg, P["paw"], P["toe"], sg, ank_r, pw)
 
     def _foot(self, leg, paw, toe, sg, r, pw):
@@ -238,14 +268,19 @@ class Quad:
     def _neck_head(self):
         s, u, hs_ = self.S, self.u, self.HS
         nr = self.neck_r * math.sqrt(self.bulk)
-        s.add(cone(self.N0 + np.array([0, 0.04, -0.03]) * u, self.N1, 0.105 * u * nr, 0.085 * u * nr), 0.05, "neck_01", 0.1 * u)
-        s.add(cone(self.N1, self.N2, 0.085 * u * nr, 0.072 * u * nr), 0.04, "neck_02", 0.08 * u)
-        s.add(ellipsoid((self.N0 + self.N1) / 2 + np.array([0, -0.02, -0.06]) * u, (0.08 * u * nr, 0.09 * u, 0.1 * u)), 0.05, "neck_01", 0.1 * u)   # throat
+        if self.equine:
+            self._neck_equine(nr)
+        else:
+            s.add(cone(self.N0 + np.array([0, 0.04, -0.03]) * u, self.N1, 0.105 * u * nr, 0.085 * u * nr), 0.05, "neck_01", 0.1 * u)
+            s.add(cone(self.N1, self.N2, 0.085 * u * nr, 0.072 * u * nr), 0.04, "neck_02", 0.08 * u)
+            s.add(ellipsoid((self.N0 + self.N1) / 2 + np.array([0, -0.02, -0.06]) * u, (0.08 * u * nr, 0.09 * u, 0.1 * u)), 0.05, "neck_01", 0.1 * u)   # throat
         hp = self.hp; H = self.HS
         self.EYES, self.MOUTH = [], []
         self.NOSE = hp(1.5, 0, 0)
         if self.head_style == "none":                                     # the recipe adds the head to Q.S
             return
+        if self.equine and self.head_style == "equine":
+            return self._head_equine()
         cr, mz, mw = self.cranium, self.muzzle, self.muzzle_w
         Rh = np.stack([np.array([1.0, 0, 0]), self.HF, self.HU], 1)        # head frame: x, forward, up
 
@@ -318,6 +353,82 @@ class Quad:
                                        0.36 * H * self.ears, 0.015 * H, -n_face, 0.22)
                 s.cut(bowl, 0.02 * H)
                 self.ear_inner = getattr(self, "ear_inner", []) + [(base, d, L, n_face)]
+
+    def _neck_equine(self, nr):
+        """A horse's neck: laterally flat and deep, its base running from the withers down to the point of the shoulder,
+        tapering to the throatlatch, with an arched crest on top."""
+        s, u, hs = self.S, self.u, self.height
+        self.head_len = Lh = 2.35 * self.muzzle * self.HS
+        Pb = np.array([0.0, self.Ys + 0.02 * u, hs - 0.15 * u]); rb = 0.14 * u * nr
+        if self.head_style == "equine":                                       # the throatlatch, behind a horse's jaw
+            Pt = self.N2 + self.HF * 0.12 * Lh - self.HU * 0.12 * Lh; rt = 0.18 * Lh * nr
+        else:                                                                 # someone else's head (an eagle's)
+            Pt = self.N2 - self.HU * 0.25 * self.HS; rt = 0.075 * u * nr
+        Pm = (Pb + Pt) / 2; rm = (rb + rt) / 2
+        self.neck_axis = (Pb, Pt)
+        s.add(self._flat_cone(Pb, Pm, rb, rm, (1.0, 0, 0), 0.56), 0.05 * u, "neck_01", 0.12 * u)
+        s.add(self._flat_cone(Pm, Pt, rm, rt, (1.0, 0, 0), 0.66), 0.05 * u, "neck_02", 0.1 * u)
+        ax = unit(Pt - Pb); up = unit(np.array([0.0, ax[2], -ax[1]]))         # up and back, square to the neck
+        R = np.stack([np.array([1.0, 0, 0]), ax, up], 1)
+        c = Pb + (Pt - Pb) * 0.55 + up * rm * 0.62
+        s.add(ellipsoid(c, (0.05 * u * nr, 0.34 * np.linalg.norm(Pt - Pb), 0.07 * u), R), 0.05 * u, "neck_02", 0.1 * u)   # crest
+
+    def _head_equine(self):
+        """A horse's head as a long wedge (lengths in head lengths L): broad flat forehead, deep round cheeks, a straight
+        face tapering to a soft deep muzzle; eyes set on the sides, ears at the poll."""
+        s, hp, H = self.S, self.hp, self.HS
+        L = self.head_len / H                                              # head length in head units
+        cr = self.cranium
+        Rh = np.stack([np.array([1.0, 0, 0]), self.HF, self.HU], 1)
+        X = np.array([1.0, 0, 0])
+
+        def e(f, x, up, r, k=0.05):
+            s.add(ellipsoid(hp(f * L, x * L, up * L), np.array(r) * L * H, Rh), k * L * H, "head", 0.5 * H)
+
+        def fc(f0, u0, r0, f1, u1, r1, ratio=1.0, k=0.05):
+            s.add(self._flat_cone(hp(f0 * L, 0, u0 * L), hp(f1 * L, 0, u1 * L), r0 * L * H, r1 * L * H, X, ratio), k * L * H, "head", 0.5 * H)
+        e(0.19, 0, 0.0, (0.17 * cr, 0.21, 0.13 * cr), 0.06)                   # cranium and broad forehead
+        e(0.28, 0, -0.22, (0.16 * self.muzzle_w / 0.8, 0.19, 0.2), 0.08)      # the round cheeks (jaw muscles)
+        fc(0.3, -0.04, 0.13, 0.86, -0.05, 0.09, 0.95, 0.06)                  # the long straight face
+        fc(0.3, -0.3, 0.1, 0.86, -0.17, 0.06, 1.1, 0.06)                     # the lower jaw line
+        e(0.895, 0, -0.08, (0.105, 0.105, 0.13), 0.05)                       # the soft muzzle
+        e(0.85, 0, -0.2, (0.06, 0.07, 0.05), 0.04)                           # chin
+        for sg in (1, -1):
+            e(0.29, sg * 0.12, 0.06, (0.05, 0.08, 0.035), 0.04)               # brow over the eye
+            e(0.93, sg * 0.055, -0.03, (0.045, 0.06, 0.065), 0.03)            # nostril flare
+        self.NOSE = nose = s.trace(hp(0.85 * L, 0, -0.06 * L), self.HF, 0.3 * L * H)
+        muz = ellipsoid(hp(0.97 * L, 0, -0.08 * L), np.array((0.12, 0.1, 0.16)) * L * H, Rh)
+        self.bare_regions.append((lambda P, f=muz: 1.0 - f(P) / (0.04 * L * H), 0.85))
+        for sg in (1, -1):                                                 # nostrils: on the front corners of the muzzle
+            o = s.trace(hp(0.86 * L, sg * 0.03 * L, -0.02 * L), unit(self.HF + X * sg * 0.55), 0.3 * L * H)
+            s.cut(ellipsoid(o, np.array((0.022, 0.03, 0.045)) * L * H, Rh), 0.01 * L * H)
+        self.MOUTH = []
+        for sg in (1, -1):                                                 # the lip line
+            pts = [s.trace(hp(f * L, 0.0, (-0.17 - 0.02 * (1 - i / 11)) * L), X * sg, 0.3 * L * H)
+                   for i, f in enumerate(np.linspace(0.72, 1.0, 12))]
+            self.MOUTH.append(np.array(pts))
+        self.bare_regions.append((self._near_mouth, 1.0))
+        self.EYES = []
+        for sg in (1, -1):                                                 # eyes on the sides of the head
+            look = unit(self.HF * 0.35 + X * sg + self.HU * 0.15)
+            er = 0.038 * L * H * self.eyes
+            surf = s.trace(hp(0.3 * L, sg * 0.03 * L, 0.02 * L), look, 0.4 * L * H)
+            c = surf - look * er * 0.45
+            s.cut(sphere(c, er * 1.12), 0.015 * H)
+            s.add(torus(c + look * er * 0.25, look, er * 1.0, er * 0.28), 0.015 * H, "head", 0.5 * H)
+            self.EYES.append((c, look, er))
+            self.bare_regions.append((lambda P, c=c, er=er: 1.0 - (np.linalg.norm(P - A(c), axis=1) - er * 1.25) / (er * 0.6), 1.0))
+        if self.ear_shape:                                                 # ears at the poll, standing up (not along HU)
+            for sg in (1, -1):
+                d = unit(self.HU - self.HF * 0.9 + X * sg * 0.35)
+                base = s.trace(hp(0.1 * L, sg * 0.07 * L, 0.04 * L), unit(self.HU + X * sg * 0.5), 0.3 * L * H) - d * 0.03 * L * H
+                Le = 0.95 * H * self.ears
+                n_face = -unit(self.HF - (self.HF @ d) * d)
+                s.add(self._flat_cone(base, base + d * Le, 0.3 * H * self.ears, 0.04 * H, -n_face, 0.36), 0.05 * H, "head", 0.5 * H)
+                bowl = self._flat_cone(base + d * Le * 0.12 - n_face * 0.1 * H * self.ears, base + d * Le * 0.88 - n_face * 0.07 * H * self.ears,
+                                       0.21 * H * self.ears, 0.012 * H, -n_face, 0.22)
+                s.cut(bowl, 0.02 * H)
+                self.ear_inner = getattr(self, "ear_inner", []) + [(base, d, Le, n_face)]
 
     def _near_mouth(self, P):
         if not self.MOUTH:
@@ -437,7 +548,10 @@ class Quad:
                 b = a + d * 0.03 * self.u * self.paws + np.array([0, 0, -0.016]) * self.u
                 p.add(K.tube(K.smooth_path([a, (a + b) / 2 + np.array([0, 0, 0.004]) * self.u, b], 6), np.linspace(0.0075, 0.001, 6) * self.u * self.paws, 8), claw, bone=f"{leg}_foot")
             for leg, c, r in getattr(self, "hooves", []):
-                V_, F_ = K.lathe([(r * 0.92, 0.0), (r, 0.004 * self.u), (r * 0.88, 0.07 * self.u), (r * 0.7, 0.085 * self.u), (0.001, 0.088 * self.u)], 24, K.move(c))
+                prof = [(r * 0.92, 0.0), (r, 0.004 * self.u), (r * 0.88, 0.07 * self.u), (r * 0.7, 0.085 * self.u), (0.001, 0.088 * self.u)]
+                if self.equine:                                                  # a horse's hoof: low, the wall sloping in
+                    prof = [(r * 0.95, 0.0), (r, 0.004 * self.u), (r * 0.82, 0.04 * self.u), (r * 0.6, 0.048 * self.u), (0.001, 0.05 * self.u)]
+                V_, F_ = K.lathe(prof, 24, K.move(c))
                 p.add((V_, F_), claw, bone=f"{leg}_foot")
             if p.V:
                 out.append(p.object(arm, sharp=50))
