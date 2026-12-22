@@ -433,7 +433,7 @@ def horns(B, arm, mat, name, kind="ram", size=1.0):
         elif kind == "bull":
             pts = [base, base + np.array([sg * 0.9, 0.1, 0.25]) * L, base + np.array([sg * 1.5, -0.2, 0.8]) * L, base + np.array([sg * 1.6, -0.6, 1.3]) * L]
         else:
-            pts = [base, base + np.array([sg * 0.1, 0.2, 0.45]) * L]
+            pts = [base, base + np.array([sg * 0.05, 0.1, 0.25]) * L, base + np.array([sg * 0.1, 0.2, 0.45]) * L]
         n = 22
         path = K.smooth_path(pts, n)
         rr = 0.03 * H * size * np.linspace(1.0, 0.06, n) ** 0.8
@@ -527,4 +527,60 @@ def bandages(B, arm, mat, name, off=0.008, rows=1.0, loose=0.25, seed=5):
             P = K.trace(armf, np.tile(c, (40, 1)), D, far=0.2); N = K.grad(armf, P)
             V, Fs = K.ribbon(P + N * 0.002, N, 0.035, 0.003, closed=True)
             p.add((V, Fs), mat, bone=f"upper_arm.{S}" if x < B.UP else f"forearm.{S}")
+    return p.object(arm, sharp=50)
+
+
+def wings(B, arm, mat, name, kind="bat", span=1.0, membrane=None, droop=0.0):
+    """A pair of wings from the shoulder blades, half spread (rigid to the chest; the biped clips do not beat them).
+    kind: bat (bone spars with a membrane between them; `membrane` its material) | feather (layered feather blades)."""
+    T = B.T
+    p = Part(name)
+    for sg in (1, -1):
+        m = np.array([sg, 1.0, 1.0])
+        root = np.array([0.07, 0.11, T + 0.47]) * m
+        sh = root + np.array([sg * 0.22, 0.12, 0.2]) * span
+        wr = sh + np.array([sg * 0.32, 0.08, 0.12 - 0.2 * droop]) * span
+        if kind == "bat":
+            fingers = [wr + np.array([sg * a, b_, c]) * span for a, b_, c in ((0.55, 0.0, 0.25), (0.6, 0.2, -0.05), (0.45, 0.35, -0.35), (0.25, 0.4, -0.6))]
+            for a_, b_, r0, r1 in ((root, sh, 0.035, 0.03), (sh, wr, 0.03, 0.022)):
+                p.add(K.tube(K.smooth_path([a_, (a_ + b_) / 2 + np.array([0, 0, 0.02]), b_], 8), np.linspace(r0, r1, 8) * max(span, 0.6), 10), mat, bone="chest")
+            p.add(K.ball(wr, 0.03 * max(span, 0.6), 12), mat, bone="chest")
+            p.add(K.tube(K.smooth_path([wr, wr + np.array([sg * 0.02, -0.06, 0.06]) * span], 6), np.linspace(0.015, 0.002, 6) * span, 8), mat, bone="chest")   # thumb claw
+            for f in fingers:
+                p.add(K.tube(K.smooth_path([wr, (wr + f) / 2 + np.array([0, 0, 0.03]) * span, f], 10), np.linspace(0.018, 0.004, 10) * max(span, 0.6), 8), mat, bone="chest")
+            # membrane: fans between neighbouring rays from the wrist (the forearm back to the shoulder, the fingers, the body side)
+            rays = [sh] + fingers + [np.array([0.12 * sg, 0.12, T + 0.12])]
+            for a_, b_ in zip(rays[:-1], rays[1:]):
+                nu, nv = 10, 8
+                G = np.zeros((nu, nv, 3))
+                for i_, t in enumerate(np.linspace(0, 1, nu)):
+                    for j_, v in enumerate(np.linspace(0, 1, nv)):
+                        q = wr + (a_ - wr) * t * (1 - v) + (b_ - wr) * t * v
+                        G[i_, j_] = q - (q - wr) * 0.22 * math.sin(math.pi * v) * t ** 2 + np.array([0, 0.012, 0]) * math.sin(math.pi * v) * t
+                V, Fs = K.sheet(G, 0.004, flip=sg < 0)
+                p.add((V, Fs), membrane or mat, bone="chest")
+        else:
+            from bird import feather
+            hand = wr + np.array([sg * 0.38, 0.06, 0.05]) * span
+            for a_, b_, r0 in ((root, sh, 0.035), (sh, wr, 0.028), (wr, hand, 0.022)):
+                p.add(K.tube(K.smooth_path([a_, (a_ + b_) / 2, b_], 6), np.linspace(r0, r0 * 0.7, 6), 10), mat, bone="chest")
+            back = np.array([0, 0.35, -1.0]) if droop else np.array([0, 0.6, -0.8])
+            rows = []
+            for i in range(10):
+                t = i / 9.0
+                rows.append((wr + (hand - wr) * (1 - 0.8 * t), unit(unit(hand - wr) * (1 - 0.9 * t) + unit(back) * (0.2 + 0.9 * t)), (0.55 - 0.15 * t) * span, 0.07 * span))
+            for i in range(12):
+                t = i / 11.0
+                rows.append((wr + (root - wr) * t * 0.95, unit(back + (wr - root) * 0.2 * (1 - t)), (0.42 - 0.12 * t) * span, 0.08 * span))
+            for i in range(16):
+                t = i / 15.0
+                rows.append((hand + (root - hand) * t + np.array([0, -0.01, 0.02]), unit(back), 0.2 * span, 0.06 * span))
+            rng = np.random.default_rng(4)
+            for root_, d, L, w in rows:
+                d = unit(d + rng.normal(0, 0.03, 3))
+                sd = unit(np.cross(d, np.array([0, 1.0, 0])))
+                V, Fs, al, ac = feather(root_, d, sd, L, w, curl=0.05)
+                if sg < 0:
+                    Fs = [f[:, ::-1] for f in Fs]
+                p.add((V, Fs), membrane or mat, bone="chest", attrs={"along": al, "across": ac})
     return p.object(arm, sharp=50)

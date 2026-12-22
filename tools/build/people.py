@@ -513,6 +513,135 @@ FOLK.update({
                                   ("belt", "iron", dict(width=0.06, z=1.35)), ("pauldrons", "iron", dict(lames=2, size=1.15)), ("bracers", "iron", {}),
                                   ("greaves", "iron", {}), ("helmet", "iron", dict(style="great")), ("horns", "horn", dict(kind="bull", size=0.8))]),
 })
+
+def _fiend(look, height, skin, wings=None, horns=("ram", 1.0), tail=1.0, wear=(), mats=None, hair=None, beard=None, eye=(0.9, 0.5, 0.05),
+           glow=4.0, **body):
+    b = dict(height=height, brow=1.35, jaw=1.15, ears="point", ear=1.25, cheek=0.85)
+    b.update(body)
+    M = {"horn": ("horn", (0.08, 0.06, 0.05), (0.45, 0.4, 0.32)), "skin2": ("skin", skin)}
+    M.update(mats or {})
+    W = list(wear)
+    if horns:
+        W.append(("horns", "horn", dict(kind=horns[0], size=horns[1])))
+    if tail:
+        W.append(("tail", "skin2", dict(length=tail, tip="spade")))
+    if wings:
+        M.setdefault("wingbone", ("skin", tuple(c * 0.7 for c in skin)))
+        W.append(("wings", "wingbone", dict(kind=wings[0], span=wings[1], membrane="membrane")))
+    return dict(look=look, body=b, skin=skin, eye=eye, eye_glow=glow, hair=hair, beard=beard, wrinkles=0.7, blotch=0.6, mats=M, wear=W)
+
+
+def _angel(look, height, skin, wing_col, armour_col, robe_col, hair, eye, **body):
+    b = dict(height=height, bulk=1.05, shoulders=1.08, jaw=1.05, chin=1.05, nose=1.0, brow=1.05)
+    b.update(body)
+    return dict(look=look, body=b, skin=skin, eye=eye, eye_glow=3.0, hair=("long", hair), beard=None, wrinkles=0.2,
+                mats={"robe": ("cloth", robe_col), "plate": ("metal", armour_col), "feather": ("feather", wing_col, (0.9, 0.9, 0.88)),
+                      "leather": ("leather", (0.08, 0.06, 0.04)), "wingbone": ("skin", skin)},
+                wear=[("boots", "leather", dict(top="shin")), ("shirt", "robe", dict(sleeves="long", hem=None)),
+                      ("skirt", "robe", dict(z1="ankle", loose=0.82, flare=0.08, trim="plate")), ("breastplate", "plate", {}),
+                      ("pauldrons", "plate", dict(lames=2)), ("bracers", "plate", {}), ("belt", "plate", dict(width=0.05)),
+                      ("wings", "wingbone", dict(kind="feather", span=1.5, membrane="feather"))])
+
+
+FOLK.update({
+    "imp": _fiend("an imp: a tiny 60 cm red devil with bat wings, small curled horns, a barbed tail, yellow eyes, clawed hands and feet",
+                  0.6, (0.3, 0.05, 0.03), wings=("bat", 0.55), horns=("small", 1.0), tail=0.8, mats={"membrane": ("cloth", (0.18, 0.03, 0.02))},
+                  head=1.35, hands=1.2, feet=1.2, legs=0.9, bulk=0.85),
+    "quasit": _fiend("a quasit: a tiny 60 cm green demon with warty skin, long clawed fingers, small horns, a long tail and burning "
+                     "red eyes", 0.6, (0.12, 0.2, 0.06), wings=None, horns=("small", 1.2), tail=0.9, eye=(0.9, 0.1, 0.03),
+                     head=1.4, hands=1.35, feet=1.2, legs=0.85, bulk=0.75, nose=1.3),
+    "homunculus": _fiend("a homunculus: a 45 cm grey-green wizard's construct, leathery bat wings, a stubby tail, a wide grinning mouth",
+                         0.45, (0.18, 0.2, 0.15), wings=("bat", 0.5), horns=None, tail=0.5, mats={"membrane": ("cloth", (0.12, 0.13, 0.1))},
+                         eye=(0.7, 0.6, 0.1), head=1.4, mouth=1.4, bulk=0.85),
+    "incubus": _fiend("an incubus: a tall, sculpted fiend with ash-grey skin, black bat wings, swept-back horns, a slender spaded tail, "
+                      "black hair and glowing amber eyes, a dark silk shirt open at the chest and fitted trousers",
+                      1.9, (0.2, 0.18, 0.18), wings=("bat", 1.25), horns=("swept", 1.0), tail=1.0, hair=("short", "black"),
+                      mats={"membrane": ("cloth", (0.03, 0.02, 0.025)), "silk": ("cloth", (0.08, 0.01, 0.02)), "hose": ("cloth", (0.02, 0.02, 0.022)),
+                            "leather": ("leather", (0.02, 0.016, 0.014))},
+                      wear=[("trousers", "hose", dict(off=0.01)), ("boots", "leather", dict(top="knee")), ("shirt", "silk", dict(sleeves="long", hem=None))],
+                      bulk=1.05, shoulders=1.08, jaw=1.1),
+    "succubus": _fiend("a succubus: a tall, striking fiend with pale lilac skin, black bat wings, curving horns, a slender spaded "
+                       "tail, long dark hair and glowing violet eyes, a dark gown",
+                       1.8, (0.32, 0.25, 0.3), wings=("bat", 1.2), horns=("swept", 0.9), tail=1.0, hair=("long", "black"), eye=(0.7, 0.3, 1.0),
+                       mats={"membrane": ("cloth", (0.04, 0.02, 0.04)), "gown": ("cloth", (0.06, 0.01, 0.05)), "leather": ("leather", (0.02, 0.016, 0.014))},
+                       wear=[("boots", "leather", dict(top="shin")), ("shirt", "gown", dict(sleeves="none", hem=None)),
+                             ("skirt", "gown", dict(z1="ankle", loose=0.8, flare=0.06))],
+                       bulk=0.85, waist=0.72, bust=0.6, jaw=0.95, brow=1.0, chin=1.0),
+    "horned-devil": _fiend("a horned devil: a 2.7 m winged fiend with scaled red-black hide, massive bat wings, two long horns curving "
+                           "forward, a barbed spaded tail, a fanged maw and burning eyes",
+                           2.7, (0.15, 0.03, 0.02), wings=("bat", 1.8), horns=("bull", 1.4), tail=1.4, mats={"membrane": ("cloth", (0.1, 0.015, 0.01))},
+                           bulk=1.35, shoulders=1.2, neck=1.2, mouth=1.3, hands=1.25),
+    "barbed-devil": _fiend("a barbed devil: a 2 m lean red fiend covered in hooked barbs and spines, a long tail, clawed hands, small "
+                           "horns, burning eyes", 2.0, (0.25, 0.05, 0.03), wings=None, horns=("small", 1.3), tail=1.2,
+                           bulk=0.95, hands=1.25, mouth=1.2),
+    "bearded-devil": _fiend("a bearded devil: a 1.8 m green-skinned fiend with a writhing beard of tendrils, small pointed horns, a "
+                            "long tail, clawed hands, a glaive (prop)", 1.8, (0.12, 0.2, 0.08), wings=None, horns=("small", 1.0), tail=1.1,
+                            beard=(1.2, (0.15, 0.06, 0.04)), bulk=1.05),
+    "chain-devil": _fiend("a chain devil: a 2 m fiend with grey-red skin wrapped in iron chains, hooks and spiked links, a cruel "
+                          "face and burning eyes", 2.0, (0.2, 0.1, 0.08), wings=None, horns=None, tail=0,
+                          mats={"chain": ("metal", (0.18, 0.17, 0.16))}, wear=[("bandages", "chain", dict(rows=0.6))], bulk=1.1),
+    "pit-fiend": _fiend("a pit fiend: a 3.6 m lord of devils with crimson scaled hide, vast bat wings, great ram horns, a heavy spiked "
+                        "tail, a fanged maw and burning eyes", 3.6, (0.2, 0.025, 0.015), wings=("bat", 2.0), horns=("ram", 1.6), tail=1.6,
+                        mats={"membrane": ("cloth", (0.12, 0.015, 0.01))}, bulk=1.5, shoulders=1.25, neck=1.3, mouth=1.3, hands=1.3),
+    "balor": _fiend("a balor: a 3.6 m demon lord of black-red hide, huge bat wings, swept horns, a body wreathed in fire; a flame "
+                    "whip and sword are props", 3.6, (0.06, 0.02, 0.015), wings=("bat", 2.1), horns=("swept", 1.8), tail=0,
+                    mats={"membrane": ("cloth", (0.05, 0.015, 0.01))}, bulk=1.55, shoulders=1.3, neck=1.3, jaw=1.3, eye=(1.0, 0.4, 0.05), glow=8.0),
+    "gargoyle": _fiend("a gargoyle: a hunched 1.8 m creature of grey stone, bat wings of rock, short ram horns, a stone tail, "
+                       "clawed hands and feet", 1.8, (0.17, 0.17, 0.16), wings=("bat", 1.0), horns=("ram", 0.8), tail=0.9,
+                       mats={"membrane": ("stone", (0.15, 0.15, 0.14), 20.0), "horn": ("stone", (0.12, 0.12, 0.11), 30.0), "skin2": ("stone", (0.17, 0.17, 0.16), 20.0),
+                             "wingbone": ("stone", (0.15, 0.15, 0.14), 20.0)},
+                       glow=0.0, eye=(0.1, 0.1, 0.1), bulk=1.2, shoulders=1.15, brow=1.6, mouth=1.3),
+    "dretch": _fiend("a dretch: a small 1.2 m potbellied demon with sagging grey-pink skin, spindly limbs, a bald head and a "
+                     "sullen fanged face", 1.2, (0.3, 0.2, 0.2), wings=None, horns=None, tail=0, eye=(0.7, 0.6, 0.1), glow=0.0,
+                     belly=1.4, bulk=0.85, arms=1.1, mouth=1.3, head=1.15),
+    "half-dragon": _fiend("a half-dragon warrior: a human-shaped body covered in red scales, a crest of small horns, a long scaly "
+                          "tail, slit-pupil eyes; plate armour on the chest and shoulders", 1.95, (0.25, 0.04, 0.02), wings=None,
+                          horns=("swept", 1.1), tail=1.3, eye=(1.0, 0.6, 0.05),
+                          mats={"steel": ("metal", (0.3, 0.3, 0.32)), "leather": ("leather", (0.05, 0.03, 0.02)), "skin2": ("mail", (0.25, 0.04, 0.02))},
+                          wear=[("trousers", "leather", {}), ("boots", "leather", {}), ("breastplate", "steel", {}), ("pauldrons", "steel", dict(lames=2)),
+                                ("bracers", "steel", {}), ("belt", "leather", {})], bulk=1.2, shoulders=1.12),
+    "efreeti": _fiend("an efreeti: a 3.6 m genie of fire with basalt-black skin cracked with glowing embers, a flame beard and hair, "
+                      "gold arm bands, a wide red sash over billowing pantaloons", 3.6, (0.04, 0.03, 0.03), wings=None, horns=("small", 1.2),
+                      tail=0, beard=(1.0, (0.9, 0.3, 0.02)), hair=("topknot", (0.9, 0.3, 0.02)), eye=(1.0, 0.5, 0.05),
+                      mats={"pants": ("cloth", (0.35, 0.04, 0.02)), "gold": ("metal", (0.75, 0.55, 0.18)), "sash": ("cloth", (0.5, 0.08, 0.02))},
+                      wear=[("trousers", "pants", dict(off=0.05, folds=0.012)), ("belt", "sash", dict(width=0.1)), ("bracers", "gold", {})],
+                      bulk=1.4, shoulders=1.2),
+    "azer-sentinel": dict(look="an azer sentinel: a 1.2 m dwarf-like being of living bronze skin, hair and beard of flickering flame, a smith's "
+                      "leather apron and kilt, bronze bracers",
+                 body=dict(height=1.25, bulk=1.4, shoulders=1.15, legs=0.85, head=1.15, brow=1.3, nose=1.2, hands=1.2),
+                 skin=(0.4, 0.22, 0.08), skin_mat=("metal", (0.45, 0.26, 0.1)), eye=(1.0, 0.6, 0.1), eye_glow=6.0, hair=("wild", (1.0, 0.45, 0.05)),
+                 beard=(1.0, (1.0, 0.45, 0.05)), mats={"apron": ("leather", (0.08, 0.05, 0.03)), "bronze": ("metal", (0.45, 0.28, 0.1))},
+                 wear=[("skirt", "apron", dict(z1="knee", loose=0.8)), ("belt", "apron", {}), ("bracers", "bronze", {})]),
+    "magmin": dict(look="a magmin: a squat 1 m elemental of cooling black lava crust split by glowing orange cracks, a lumpy head "
+                        "with bright eye holes",
+                   body=dict(height=1.0, bulk=1.4, legs=0.8, head=1.3, nose=0.6, snub=1.0, lips=0.3, brow=1.4, hands=1.2),
+                   skin=(0.03, 0.02, 0.02), skin_mat=("stone", (0.04, 0.025, 0.02), 25.0), eye=(1.0, 0.5, 0.05), eye_glow=8.0, hair=None, beard=None,
+                   mats={}, wear=[]),
+    "sprite": dict(look="a sprite: a 30 cm fey with pale green skin, pointed ears, dragonfly wings, a leaf tunic, a tiny bow (prop)",
+                   body=dict(height=0.3, bulk=0.8, head=1.25, ears="point", ear=1.4, eyes=1.25),
+                   skin=(0.25, 0.32, 0.18), eye=(0.2, 0.5, 0.15), hair=("short", (0.15, 0.3, 0.08)), beard=None,
+                   mats={"leaf": ("cloth", (0.06, 0.18, 0.04)), "wingbone": ("skin", (0.3, 0.35, 0.25)), "wingfilm": ("feather", (0.4, 0.55, 0.5), (0.85, 0.9, 0.9))},
+                   wear=[("shirt", "leaf", dict(sleeves="none", hem=None)), ("skirt", "leaf", dict(z1="midthigh", hem_ragged=0.04)),
+                         ("wings", "wingbone", dict(kind="feather", span=0.9, membrane="wingfilm"))]),
+    "deva": _angel("a deva: an angel 1.8 m tall with silvery-blue skin, long white hair, glowing eyes, great white feathered wings, "
+                   "silver armour over white robes", 1.8, (0.22, 0.26, 0.32), (0.6, 0.6, 0.6), (0.6, 0.62, 0.66), (0.6, 0.6, 0.58), "white", (0.6, 0.8, 1.0)),
+    "planetar": _angel("a planetar: an angel 2.7 m tall with emerald skin, a bald head, glowing eyes, white feathered wings, gold "
+                       "and white armour over green robes", 2.7, (0.08, 0.22, 0.1), (0.62, 0.6, 0.55), (0.7, 0.52, 0.18), (0.08, 0.2, 0.1), "black", (0.7, 1.0, 0.6),
+                       bulk=1.25, shoulders=1.15),
+    "solar": _angel("a solar: a towering 3 m angel with golden-bronze skin, silver hair, blazing topaz eyes, six-foot gold-white wings, "
+                    "radiant gold armour over white robes", 3.0, (0.4, 0.26, 0.1), (0.75, 0.65, 0.4), (0.75, 0.58, 0.2), (0.7, 0.68, 0.62), "white", (1.0, 0.8, 0.3),
+                    bulk=1.25, shoulders=1.15),
+    "erinyes": dict(look="an erinyes: a fallen-angel warrior woman with ashen skin, black feathered wings, black plate armour with a "
+                         "crested helm, red eyes; longsword and rope are props",
+                    body=dict(height=1.8, bulk=0.95, waist=0.78, bust=0.5, shoulders=1.02, jaw=1.0),
+                    skin=(0.22, 0.2, 0.2), eye=(0.9, 0.05, 0.02), eye_glow=4.0, hair=("long", "black"), beard=None,
+                    mats={"plate": ("metal", (0.04, 0.04, 0.045)), "mail": ("mail", (0.08, 0.08, 0.085)), "leather": ("leather", (0.02, 0.016, 0.014)),
+                          "feather": ("feather", (0.015, 0.015, 0.018), (0.08, 0.08, 0.1)), "wingbone": ("skin", (0.1, 0.1, 0.1))},
+                    wear=[("trousers", "mail", {}), ("boots", "plate", dict(off=0.018)), ("shirt", "mail", dict(sleeves="long", hem=None, folds=0.0)),
+                          ("skirt", "mail", dict(z1="midthigh", loose=0.74, flare=0.02, ripple=0.004)), ("breastplate", "plate", {}),
+                          ("pauldrons", "plate", dict(lames=2)), ("bracers", "plate", {}), ("greaves", "plate", {}), ("belt", "leather", {}),
+                          ("wings", "wingbone", dict(kind="feather", span=1.3, membrane="feather", droop=1.0))]),
+})
 PEOPLE.update(FOLK)
 
 
@@ -523,6 +652,9 @@ def _mat(name, spec):
     if kind == "horn":
         from dragon import horn_mat
         return horn_mat(name, col, spec[2] if len(spec) > 2 else (0.6, 0.55, 0.45))
+    if kind == "feather":
+        from bird import feather_mat
+        return feather_mat(name, col, spec[2] if len(spec) > 2 else tuple(min(1.0, c * 1.6) for c in col))
     if kind == "stone":
         return K.scales(name, col, tuple(c * 0.35 for c in col), size=spec[2] if len(spec) > 2 else 30.0, metal=0.0, rough=0.85)
     if kind == "glow":
@@ -576,7 +708,7 @@ def make(mid):
             for k in ("z1", "top", "hem", "bottom"):
                 if k in kw:
                     kw[k] = _z(B, kw[k])
-            for k in ("trim", "buckle", "pouch", "straps", "sole", "lining"):
+            for k in ("trim", "buckle", "pouch", "straps", "sole", "lining", "membrane"):
                 if k in kw and isinstance(kw[k], str):
                     kw[k] = M[kw[k]]
             getattr(O, fn)(B, arm, M[mat], f"{pre}{i:02d}_{fn}", **kw)
