@@ -22,7 +22,24 @@ LOG = ROOT / "out" / "srd-built" / "_batch.log"
 VENV = Path.home() / ".cache" / "mf-venv" / "bin" / "python"
 
 
+MIN_FREE_GB = 7.0           # a big furred creature peaks near 6 GB: start a job only when this much memory is free
+
+
+def mem_free_gb():
+    for l in open("/proc/meminfo"):
+        if l.startswith("MemAvailable:"):
+            return int(l.split()[1]) / 1048576
+    return 99.0
+
+
+_gate = __import__("threading").Lock()
+
+
 def one(mid, stages, promote):
+    with _gate:                     # one job at a time waits for memory, so a burst of starts cannot all see the same free GB
+        while mem_free_gb() < MIN_FREE_GB:
+            time.sleep(20)
+        time.sleep(15)              # let the previous job's Blender reach its working set before the next reading
     t0 = time.time()
     env = {"HOME": str(Path.home()), "PATH": "/usr/bin:/bin"}
     r = subprocess.run([str(ROOT / "tools" / "build" / "run.sh"), mid, stages], capture_output=True, text=True, cwd=ROOT)

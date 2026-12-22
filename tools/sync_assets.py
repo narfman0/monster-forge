@@ -260,6 +260,14 @@ def push(dest: str, sources: list[str], dry: bool, delete: bool) -> None:
         rsync(f"{OUT_ROOT / s}/", f"{dest}/out/{s}/", dry, delete=delete and s != "props")
 
 
+def link_asset_server(dest: str) -> None:
+    """Hard-link the game-ready built creatures into the host's asset server (deploy/srv/link_asset_server.sh)."""
+    host, path = dest.split(":", 1)
+    script = (ROOT / "deploy" / "srv" / "link_asset_server.sh").read_text()
+    r = subprocess.run(["ssh", host, f"bash -s -- {path}/out/srd-built"], input=script, capture_output=True, text=True)
+    print((r.stdout.strip() or r.stderr.strip())[-300:])
+
+
 def publish_site(dest: str, dry: bool) -> None:
     sources = ordered(set(registries()) | set(dest_sources(dest)))
     with tempfile.TemporaryDirectory(prefix="mf-site-") as tmp:
@@ -290,6 +298,8 @@ def main() -> int:
         push(dest, picked or discover(), args.dry_run, args.delete)
     if args.cmd != "pull":
         publish_site(dest, args.dry_run)
+    if args.cmd != "pull" and "srd-built" in (picked or discover()) and ":" in dest and not args.dry_run:
+        link_asset_server(dest)
     print(f"done {time.strftime('%H:%M:%S')}{' (dry run)' if args.dry_run else ''}")
     return 0
 
