@@ -20,6 +20,10 @@ draft). `data/build_plan.json` holds the per-monster kit, wave and status; `pyth
 | `arthropod.py` | giant-spider (15 arthropods) | good | insects, scorpions, crabs, centipedes not yet |
 | `dragon.py` + `dragons.py` | 40 true dragons | young red good; wing chain now `wing_x_01..05` like the fly mocap | wing backs bake pale (two-sided thin membrane); wings spread too high; metallic scales glitter when small |
 | harpy recipe | winged bipeds | reads as a harpy | feathers sparse; plumage reads like a tube top |
+| `people.py` FOLK | 25 monstrous people (giants, ogre, hobgoblins, bugbears, vampires, ghouls, zombies, mummies, wight, flesh golem, oni, hags) | hill giant, mummy, oni, bugbear checked | hair still helmet-like; clothes skin-tight |
+| `spiders.py` | spider, giant-wolf-spider, phase-spider | build | read greyish under look lighting |
+| `serpent.py` + `snakes.py` | 5 snakes + purple worm | viper and worm read | worm short and fat; snake pattern faint |
+| `bugs.py` (Bug on arthropod) | scorpions, crabs, fire beetle, wasp, ankheg | all read | insect legs spider-like; glossy chitin reads bronze |
 
 ### Lessons (kept here so the next pass does not relearn them)
 

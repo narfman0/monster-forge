@@ -108,7 +108,8 @@ dist = dist_for(max(wx, wy), max(wx, wy))
 hd = max(0.35 * H if H < 3 else 0.25 * H, 0.18)
 df, ds, dq = dist_for(wx, wy), dist_for(wy, wx), dist_for(0.75 * (wx + wy), 0.75 * (wx + wy))
 CAMS = {"front": (mid_ + Vector((0, -df, 0.08 * H)), mid_), "back": (mid_ + Vector((0, df, 0.08 * H)), mid_),
-        "left": (mid_ + Vector((ds, 0, 0.08 * H)), mid_), "q": (mid_ + Vector((0.64 * dq, -0.77 * dq, 0.2 * H)), mid_),
+        "left": (mid_ + Vector((ds, 0, 0.08 * H)), mid_),
+        "q": (mid_ + Vector((0.64 * dq, -0.77 * dq, 0.2 * H if H > 0.35 * max(wx, wy) else 0.55 * dq)), mid_),   # flat creatures: from above
         "qb": (mid_ + Vector((-0.64 * dq, 0.77 * dq, 0.25 * H)), mid_), "top": (mid_ + Vector((0, -0.6 * dist, 0.9 * dist)), mid_),
         "head": (head + Vector((0.35 * hd, -1.0 * hd * 3.2, 0.05 * hd)), head)}
 tiles = []

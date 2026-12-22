@@ -200,16 +200,21 @@ class Arthropod:
         p.object(arm, sharp=45)
         # eyes: two big in front, the rest in two rows above them
         p = Part(f"{self.prefix}_Eyes")
+        if self.eyes <= 0:
+            spots_ok = False
+        else:
+            spots_ok = True
         head = self.PRO + np.array([0, -0.12, 0.06]) * u
         hr = self.PRO_R * np.array([0.7, 0.5, 0.85])
         spots = [(0.05, -0.02, 0.045), (0.12, 0.02, 0.03), (0.08, 0.05, 0.03), (0.15, 0.06, 0.022)][: max(1, self.eyes // 2)]
-        for sx, up, r in spots:
+        for sx, up, r in (spots if spots_ok else []):
             for sg in (1, -1):
                 d = unit(np.array([sg * sx * 3.0, -1.0, up * 6.0 + 0.4]))
                 c = self.S.trace(head + np.array([sg * sx, 0, up]) * u, d, 0.5 * u)
                 rr = r * u * self.eye_size
                 p.add(K.ball(c - d * rr * 0.35, rr, 18), eye, bone="body")
-        p.object(arm)
+        if spots_ok:
+            p.object(arm)
         rng = np.random.default_rng(5)
         if self.bristles > 0:                                                           # long spiky bristles on the legs
             p = Part(f"{self.prefix}_Bristles")
