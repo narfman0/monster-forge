@@ -28,6 +28,7 @@ DEFAULTS = dict(
     ears=1.0, ear_shape="point", eyes=1.0, nose=1.0, jowl=0.0, head_style="canine",   # "none": the recipe makes the head
     legs="digitigrade", leg_len=1.0, leg_r=1.0, paws=1.0, toes=4, stance=1.0,
     forearm_clear=0.0,           # 0..1: push the forelegs out of a deep ribcage (fused skin tears in motion); dragons use 1
+    junction=2.5, midline=0.05,  # skin weights where a leg meets the trunk (see weights): blend widening, midline fade (x u)
     equine=0.0,                  # 1: a horse's build (deep straight-bellied barrel, round quarters, deep flat neck, long wedge head)
     tail=0.46, tail_r=1.0, tail_droop=55.0, tail_bones=5, tail_lift=20.0,
     fur=0.022, fur_cell=0.03, fur_stretch=2.4, ruff=1.5, tail_fur=1.9, leg_fur=0.5, face_fur=0.45,
@@ -43,7 +44,18 @@ class Quad:
         self.prefix = prefix; self.fast = fast
         self.S = Shape(); self.bare_regions = []; self.cuts_mouth = []
         self._skeleton_points()
-        self._trunk(); self._legs(); self._neck_head(); self._tail()
+        self._trunk()
+        n_ops, n_bare = len(self.S.ops), len(self.bare_regions)
+        self.leg_spread = {}
+        self._legs()
+        for _ in range(3):                                   # legs fused to their pair under the body: spread them, rebuild
+            if not self._leg_gap(n_ops):
+                break
+            del self.S.ops[n_ops:]; del self.bare_regions[n_bare:]
+            for a in ("toe_tips", "hooves"):
+                self.__dict__.pop(a, None)
+            self._legs()
+        self._neck_head(); self._tail()
 
     # ------------------------------------------------------------ joints
     def _skeleton_points(self):
@@ -206,6 +218,40 @@ class Quad:
             leg = "hind_l" if sg > 0 else "hind_r"
             c = np.array([sg * 0.05 * u * bb * hp_, self.Yh + 0.0 * u, hs - 0.26 * u])
             s.add(ellipsoid(c, (0.08 * u * bb * hp_, 0.15 * u, 0.18 * u)), 0.06 * u, f"{leg}_upper", 0.1 * u)
+
+    def _leg_gap(self, n_ops):
+        """Spread a pair of legs whose lower legs touch (heavy bears: the hind legs fused from the knee down, and the
+        skin between them tore 12-19x when one leg swung): move every joint of the leg out by the shortfall, so the
+        pair stands apart (a wider stance, not bow legs) with room for the smooth-union blend and the fur envelope.
+        Only the lower leg counts: thighs meeting under the pelvis are the groin, handled by the weights.
+        Returns True if a joint moved (the caller rebuilds the legs)."""
+        u = self.u
+        trunk = Shape(); trunk.ops = [o for o in self.S.ops[:n_ops] if o[0] == "u" and not str(o[3]).startswith(LEGS)]
+        moved = False
+        for leg, P, keys in (("front_l", self.F, ("sh", "elbow", "wrist", "paw", "toe")), ("hind_l", self.H, ("hip", "knee", "hock", "paw", "toe"))):
+            S = Shape(); S.ops = [o for o in self.S.ops[n_ops:] if o[0] == "u" and str(o[3]).startswith((f"{leg}_lower", f"{leg}_ankle", f"{leg}_foot"))]
+            if not S.ops:
+                continue
+            ys = [P[k][1] for k in keys]
+            z = np.linspace(0.0, self.height, 160)
+            col = np.stack([np.zeros_like(z), np.full_like(z, P[keys[1]][1]), z], 1).astype(K.F)
+            inside = trunk(col) < 0
+            zb = z[inside].min() if inside.any() else self.height                 # the belly over the knees / elbows
+            zk = min(P[keys[1]][2], zb) - 0.03 * u                           # only what hangs below the body and the joint
+            G = np.stack(np.meshgrid(np.linspace(-0.25 * u, 0.25 * u, 51), np.linspace(min(ys) - 0.15 * u, max(ys) + 0.15 * u, 31),
+                                     np.linspace(0.0, zk, 25), indexing="ij"), -1).reshape(-1, 3).astype(K.F)
+            m = S(G) < 0
+            if not m.any():
+                continue
+            fur = 0.58 * self.fur * max(self.leg_fur, 0.5) if self.fur > 0 else 0.0
+            half = min(0.02, 0.02 * u) + fur + 0.012 * u                     # half the gap: blend, fur envelope, margin
+            need = half - float(G[m, 0].min())
+            if need > 0.004 * u:
+                for k in keys:
+                    P[k] = P[k] + np.array([need, 0.0, 0.0])
+                self.leg_spread[leg[:-2]] = self.leg_spread.get(leg[:-2], 0.0) + need     # metres, for the build log
+                moved = True
+        return moved
 
     def _legs(self):
         s, u, lr, pw = self.S, self.u, self.leg_r * math.sqrt(self.bulk), self.paws
@@ -490,10 +536,61 @@ class Quad:
                 ((0, 0.12, -1.0), lambda P: sstep(legz, legz - 0.1 * self.u, P[:, 2])),       # down the legs
                 ((0, 0.6, -0.8), lambda P: sstep(0.5, -0.2, (P - A(self.N1)) @ A(unit((0, -0.6, 0.5))) / (0.25 * self.u)) * 0.0)]
 
-    def weights(self, V, sharp=0.12):
-        w = self.S.weights(V.astype(K.F), sharp)
-        for bn in w:
-            if "_l_" in bn:
+    def weights(self, V, sharp=0.12, junction=None, midline=None):
+        """Skin weights from the tagged primitives (Shape.weights: each bone's nearest primitive, softmax over distance),
+        then two fixes where a leg meets the trunk, which is where quadruped clips tore the skin:
+        - junction: the split between a leg's top bones (shoulder/hip, upper) and the trunk is softened, their weight
+          ratio taken to the power 1/junction, so the armpit and groin shear over a band ~junction times wider instead
+          of tearing across one or two edges (dragon attack 7.2x at chest<->front upper);
+        - midline: those top bones let go toward the midline (over `midline` x u), handing their weight to the chest or
+          pelvis, so the skin under the pelvis and the brisket is not split between the left and right legs, which
+          swing apart (the old hard cut at the midline tore 9-11x under dragon and hydra hips).
+        Other leg bones and any other _l_/_r_ bone keep the hard cut just past the midline."""
+        KJ = self.junction if junction is None else junction
+        MID = self.midline if midline is None else midline
+        u = self.u
+        P = V.astype(K.F)
+        w = {}
+        for op, f, k, bone, r in self.S.ops:                       # per bone log-affinity
+            if op != "u" or bone is None:
+                continue
+            l = -np.maximum(f(P), 0.0).astype(K.F) / K.F(max(0.0015, sharp * r))
+            w[bone] = np.maximum(w[bone], l) if bone in w else l
+        top = None
+        for v in w.values():
+            top = v.copy() if top is None else np.maximum(top, v, out=top)
+        for b in w:                                                # softmax, shifted so a far point never underflows to 0/0
+            w[b] = np.exp(w[b] - top)
+        tot = sum(w.values())
+        for b in w:
+            w[b] /= tot
+        if KJ and KJ != 1:
+            trunk = [b for b in w if not b.startswith(LEGS)]
+            for leg in LEGS:
+                J = [b for b in (f"{leg}_shoulder", f"{leg}_hip", f"{leg}_upper") if b in w]
+                if not J or not trunk:
+                    continue
+                mJ = sum(w[b] for b in J); mT = sum(w[b] for b in trunk)
+                with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+                    r = (mJ / mT) ** (1.0 / KJ)
+                    pJ = np.where(mT > 0, (mJ + mT) * r / (1 + r), mJ + mT)
+                    sJ = np.where(mJ > 0, pJ / mJ, 0.0).astype(K.F)
+                    sT = np.where(mT > 0, (mJ + mT - pJ) / mT, 0.0).astype(K.F)
+                for b in J:
+                    w[b] = w[b] * sJ
+                for b in trunk:
+                    w[b] = w[b] * sT
+        for b in w:
+            w[b][w[b] < 0.03] = 0.0
+        for bn in list(w):
+            if MID and bn.startswith(LEGS) and bn.endswith(("_shoulder", "_hip", "_upper")):
+                sg = 1 if bn.startswith(("front_l", "hind_l")) else -1
+                fade = sstep(0.0, MID * u, sg * V[:, 0]).astype(K.F)
+                root = "chest" if bn.startswith("front") else "pelvis"
+                if root in w:
+                    w[root] = w[root] + w[bn] * (1 - fade)
+                w[bn] = w[bn] * fade
+            elif "_l_" in bn:
                 w[bn][V[:, 0] < -0.012 * self.u] = 0.0
             elif "_r_" in bn:
                 w[bn][V[:, 0] > 0.012 * self.u] = 0.0
