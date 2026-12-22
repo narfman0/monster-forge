@@ -22,6 +22,8 @@ DEFAULTS = dict(
     beak="hooked", beak_size=1.0, eyes=1.0, facing=0.0,          # facing 1: owl eyes forward in a facial disc
     feather=0.02, feather_cell=0.025,          # body feather length and width (x height)
     bare_head=0.0, ear_tufts=0.0, crest=0.0, trousers=1.0,
+    scaly=False, jaw=0.0, tail_len=0.0, tail_bones=1, teeth=0,   # theropods: bare scaly skin, a long toothy head (jaw x head), a long tail
+    membrane=False, furry=False, bat_ears=0.0,                    # bats, pteranodons, stirges: membrane wings; fur instead of feather locks
 )
 
 
@@ -54,6 +56,12 @@ class Bird:
         self.HF = np.array([0, -1.0, -0.12]); self.HF = unit(self.HF)
         self.TAIL0 = self.C - self.AX * 0.27 * u
         self.TAIL1 = self.TAIL0 + unit(-self.AX + np.array([0, 0, -0.25])) * 0.28 * u * self.tail
+        if self.tail_len:                                          # a long counterweight tail, nearly level, drooping at the tip
+            tp = [self.TAIL0]
+            for i in range(self.tail_bones):
+                t = (i + 1) / self.tail_bones
+                tp.append(self.TAIL0 + np.array([0, self.tail_len * u * t, -0.12 * u * t ** 2 - 0.05 * u * t]))
+            self.TAILS = np.array(tp); self.TAIL1 = self.TAILS[-1]
         # legs: knee hidden in the body, the drumstick back down to the ankle, the tarsus to the foot
         self.LEG = {}
         for sg in (1, -1):
@@ -79,7 +87,9 @@ class Bird:
              ("neck_01", "chest", tuple(self.N0), tuple(self.N1), (0, -1, 0), True),
              ("neck_02", "neck_01", tuple(self.N1), tuple(self.N2), (0, -1, 0), True),
              ("head", "neck_02", tuple(self.N2), tuple(self.HC + self.HF * self.HR * 1.6), (0, 0, 1), True),
-             ("tail_01", "pelvis", tuple(self.TAIL0), tuple(self.TAIL1), (0, 0, 1), True)]
+             ] + ([("tail_01", "pelvis", tuple(self.TAIL0), tuple(self.TAIL1), (0, 0, 1), True)] if not self.tail_len else
+                  [(f"tail_{i + 1:02d}", "pelvis" if i == 0 else f"tail_{i:02d}", tuple(self.TAILS[i]), tuple(self.TAILS[i + 1]), (0, 0, 1), True)
+                   for i in range(self.tail_bones)])
         for sg, side in ((1, "l"), (-1, "r")):
             m = MIR if sg < 0 else np.ones(3)
             sh, el, wr, tip = self.WING
@@ -105,14 +115,36 @@ class Bird:
         s.add(cone(self.N0, self.N1, nr * 1.15, nr * 0.95), 0.03 * u, "neck_01", nr)
         s.add(cone(self.N1, self.N2, nr * 0.95, nr * 0.85), 0.03 * u, "neck_02", nr)
         s.add(sphere(self.HC, self.HR), 0.03 * u, "head", self.HR)
+        if self.bat_ears:                                       # tall thin bat ears
+            for sg in (1, -1):
+                b0 = self.HC + np.array([sg * 0.5, 0.1, 0.6]) * self.HR
+                s.add(cone(b0, b0 + np.array([sg * 0.6, 0.1, 1.6]) * self.HR * self.bat_ears, 0.4 * self.HR, 0.06 * self.HR), 0.1 * self.HR, "head", self.HR)
         if self.facing:                                         # an owl's broad flat face
             s.add(ellipsoid(self.HC + np.array([0, -0.2, -0.05]) * self.HR, np.array((1.25, 0.8, 1.05)) * self.HR), 0.04 * u, "head", self.HR)
             for sg in (1, -1):
                 s.cut(sphere(self.HC + np.array([sg * 0.45, -1.35, 0.05]) * self.HR, 0.62 * self.HR), 0.12 * self.HR)
-        s.add(cone(self.TAIL0, self.TAIL0 - (self.TAIL0 - self.TAIL1) * 0.3, 0.06 * u, 0.04 * u), 0.03 * u, "tail_01", 0.05 * u)
+        if self.tail_len:
+            r0 = self.BODY_R[0] * 0.75
+            for i in range(self.tail_bones):
+                t0, t1 = i / self.tail_bones, (i + 1) / self.tail_bones
+                s.add(cone(self.TAILS[i], self.TAILS[i + 1], r0 * (1 - 0.85 * t0) + 0.01 * u, r0 * (1 - 0.85 * t1) + 0.008 * u), 0.04 * u, f"tail_{i + 1:02d}", 0.08 * u)
+        else:
+            s.add(cone(self.TAIL0, self.TAIL0 - (self.TAIL0 - self.TAIL1) * 0.3, 0.06 * u, 0.04 * u), 0.03 * u, "tail_01", 0.05 * u)
+        if self.jaw:                                               # a long deep skull and a lower jaw, the mouth line cut between
+            Hd = self.HR
+            f = self.HF; up = np.array([0, 0, 1.0])
+            Rj = np.stack([np.array([1.0, 0, 0]), f, unit(np.cross(np.array([1.0, 0, 0]), f))], 1)
+            s.add(ellipsoid(self.HC + f * Hd * 0.9 * self.jaw, np.array((0.75, 1.6 * self.jaw, 0.85)) * Hd, Rj), 0.1 * Hd, "head", Hd)
+            s.add(ellipsoid(self.HC + f * Hd * 0.8 * self.jaw - up * Hd * 0.75, np.array((0.65, 1.45 * self.jaw, 0.4)) * Hd, Rj), 0.1 * Hd, "head", Hd)
+            s.cut(ellipsoid(self.HC + f * Hd * 1.3 * self.jaw - up * Hd * 0.42, np.array((0.8, 1.5 * self.jaw, 0.05)) * Hd, Rj), 0.02 * Hd)
+            self.JAW_TIP = self.HC + f * Hd * 2.45 * self.jaw
         for sg, side in ((1, "l"), (-1, "r")):
             hip, knee, ankle, foot = self.LEG[sg]
             s.add(cone(knee, ankle, 0.05 * u * self.bulk * (1 + 0.4 * self.trousers), 0.025 * u), 0.03 * u, f"shin_{side}", 0.04 * u)    # drumstick
+            if self.scaly:                                          # a theropod's drumstick thigh, a muscled shin, a stout tarsus
+                s.add(ellipsoid((hip + knee) / 2 + np.array([sg * 0.02 * u, 0, 0]), (0.07 * u * self.bulk, 0.11 * u, 0.13 * u)), 0.05 * u, f"thigh_{side}", 0.1 * u)
+                s.add(cone(knee, ankle, 0.065 * u * self.bulk, 0.035 * u), 0.04 * u, f"shin_{side}", 0.06 * u)
+                s.add(cone(ankle, foot, 0.032 * u, 0.026 * u), 0.02 * u, f"foot_{side}", 0.04 * u)
             s.add(cone(ankle, foot, 0.017 * u, 0.016 * u), 0.008 * u, f"foot_{side}", 0.02 * u)
             m = MIR if sg < 0 else np.ones(3)
             sh, el, wr, tip = [w * m for w in self.WING]
@@ -120,7 +152,8 @@ class Bird:
             s.add(cone(sh, el, r0, r0 * 0.75), 0.02 * u, f"wing_{side}_01", r0)
             s.add(cone(el, wr, r0 * 0.7, r0 * 0.5), 0.015 * u, f"wing_{side}_02", r0)
             s.add(cone(wr, tip, r0 * 0.5, r0 * 0.2), 0.01 * u, f"wing_{side}_03", r0)
-            s.add(ellipsoid((sh + el) / 2 + np.array([0, 0.03, -0.01]) * u, ((el - sh)[0] * 0.5 + 0.03 * u, 0.07 * u, 0.03 * u)), 0.03 * u, f"wing_{side}_01", r0)   # the patagium
+            if not self.scaly:
+                s.add(ellipsoid((sh + el) / 2 + np.array([0, 0.03, -0.01]) * u, ((el - sh)[0] * 0.5 + 0.03 * u, 0.07 * u, 0.03 * u)), 0.03 * u, f"wing_{side}_01", r0)   # the patagium
         self.EYES = []
         for sg in (1, -1):
             look = unit(np.array([sg * (0.9 - 0.75 * self.facing), -0.4 - 0.9 * self.facing, 0.05]))
@@ -154,7 +187,8 @@ class Bird:
 
     def box(self):
         sh, el, wr, tip = self.WING
-        P = np.array([tip, tip * MIR, self.HC + self.HR * 2, self.HC - self.HR * 2, self.TAIL1, self.C + self.BODY_R, self.C - self.BODY_R])
+        P = np.array([tip, tip * MIR, self.HC + self.HR * 2, self.HC - self.HR * 2, self.TAIL1, self.C + self.BODY_R, self.C - self.BODY_R,
+                      getattr(self, "JAW_TIP", self.HC) + self.HR * 2, getattr(self, "JAW_TIP", self.HC) - self.HR * 2])
         pad = 0.08 * self.u
         lo = P.min(0) - pad; hi = P.max(0) + pad; lo[2] = -0.02 * self.u
         return lo, hi
@@ -164,9 +198,11 @@ class Bird:
         import time
         t0 = time.time()
         u = self.u
+        if self.scaly:
+            return self._build_scaly(arm, M, tone, t0)
         fl = [((0, 1.0, -0.35), None)]
         fur = K.Fur(self.S, self.feather * u, self.feather_cell * u, 2.0, fl, self.feather_len, soft=2.0,
-                    feathers=lambda P: np.ones(len(P), K.F), feather_cell=self.feather_cell * u)
+                    feathers=None if self.furry else (lambda P: np.ones(len(P), K.F)), feather_cell=self.feather_cell * u)
         lo, hi = self.box()
         h = u * (0.01 if self.fast else 0.0042)
         V, Q = fur.mesh(lo, hi, h, band=8)
@@ -179,7 +215,15 @@ class Bird:
         EV, EQ = env.mesh(lo, hi, h * 1.6, band=8)
         K.game_proxy(body, Part(f"{self.prefix}_Body_GameProxy").add((EV, EQ), M["body"], weights=self.weights(EV)).object(arm))
         print("  body", len(V), "verts", round(time.time() - t0, 1), "s", flush=True)
-        self._wings(arm, M["feather"]); self._tail(arm, M["feather"]); self._beak(arm, M["beak"]); self._feet(arm, M["scale"], M["talon"])
+        if self.membrane:
+            self._membrane_wings(arm, M)
+        else:
+            self._wings(arm, M["feather"])
+        if not self.tail_len and not self.membrane:
+            self._tail(arm, M["feather"])
+        if self.beak != "none":
+            self._beak(arm, M["beak"])
+        self._feet(arm, M["scale"], M["talon"])
         p = Part(f"{self.prefix}_Eyes")
         for c, look, er in self.EYES:
             tt = np.linspace(0, np.pi, 18)[1:-1]
@@ -204,6 +248,54 @@ class Bird:
                     p.add((V2, F2), M["feather"], bone="head", attrs={"along": al, "across": ac})
             p.object(arm)
         print("  wings, tail, beak, feet", round(time.time() - t0, 1), "s", flush=True)
+
+    def _membrane_wings(self, arm, M):
+        """Bat-style wings on the bird skeleton via tools/build/wings.bat_wings (an adapter for its Quad-shaped arguments)."""
+        import wings as WG
+        sh, el, wr, tip = self.WING
+        W = {"root": sh, "elbow": el, "wrist": wr, "hand": wr + (tip - wr) * 0.12, "tip": wr + unit(np.array([1.0, -0.12, 0.1])) * 0.42 * self.span * self.u,
+             "span": self.span * self.u, "fold": self.wing_fold}
+
+        class _Q:
+            pass
+        q = _Q(); q.prefix = self.prefix; q.u = self.u; q.Yh = self.PELVIS[1]; q.height = self.C[2] + 0.12 * self.u
+        WG.bat_wings(q, arm, W, M.get("wingbone", M["body"]), M["membrane"], three=True, finger_len=0.42 * self.span * self.u)
+
+    def _build_scaly(self, arm, M, tone, t0):
+        import time
+        u = self.u
+        lo, hi = self.box()
+        V, Q = self.S.mesh(lo, hi, u * (0.008 if self.fast else 0.0032), band=8)
+        Nn = K.vertex_normals(V, Q)
+        belly = sstep(-0.1, -0.6, Nn[:, 2])
+        tn = np.clip(tone(V, Nn), 0, 1) if tone else np.clip(0.62 - 0.45 * belly, 0, 1)
+        Part(f"{self.prefix}_Body").add((V, Q), M["body"], weights=self.weights(V),
+                                        attrs={"tone": tn, "belly": belly, "bare": np.zeros(len(V)), "accent": np.zeros(len(V))}).object(arm)
+        print("  body", len(V), "verts", round(time.time() - t0, 1), "s", flush=True)
+        self._feet(arm, M["scale"], M["talon"])
+        if self.membrane:
+            self._membrane_wings(arm, M)
+        if self.beak != "none" and not self.jaw:
+            self._beak(arm, M["beak"])
+        p = Part(f"{self.prefix}_Eyes")
+        for c, look, er in self.EYES:
+            tt = np.linspace(0, np.pi, 18)[1:-1]
+            EV, EF = K.lathe(np.stack([np.sin(tt) * er, np.cos(tt) * er], 1)[::-1], 22)
+            EV[-2] = (0, 0, -er); EV[-1] = (0, 0, er)
+            p.add((K.xf(EV, K.frame(c, look, (0, 0, 1))), EF), M["eye"], bone="head", attrs={"eye": np.arccos(np.clip(EV[:, 2] / er, -1, 1))})
+        p.object(arm)
+        if self.teeth and self.jaw:
+            p = Part(f"{self.prefix}_Teeth")
+            Hd, f = self.HR, self.HF
+            up = np.array([0, 0, 1.0])
+            for jw in (1, -1):
+                for sg in (1, -1):
+                    for k in range(self.teeth):
+                        t = (k + 0.5) / self.teeth
+                        q = self.HC + f * Hd * (0.3 + 1.95 * t) * self.jaw - up * Hd * 0.42 + np.array([sg * Hd * (0.62 - 0.3 * t), 0, 0])
+                        tl = Hd * (0.22 - 0.08 * t) * (1.0 if jw > 0 else 0.8)
+                        p.add(K.tube(np.array([q + up * jw * 0.05 * Hd, q, q - up * jw * tl]), np.array([0.07, 0.055, 0.005]) * Hd, 6), M["teeth"], bone="head")
+            p.object(arm)
 
     def _wings(self, arm, mat):
         u, sp = self.u, self.span * self.u
@@ -278,6 +370,15 @@ class Bird:
         elif self.beak == "axe":
             pts = [base, base + hf * 0.8 * H * bs, base + hf * 1.4 * H * bs + np.array([0, 0, -0.2 * H * bs]), base + hf * 1.45 * H * bs + np.array([0, 0, -0.7 * H * bs])]
             r = [0.7, 0.6, 0.35, 0.05]
+        elif self.beak == "needle":                                     # a stirge's proboscis
+            pts = [base, base + hf * 0.8 * H * bs, base + hf * 1.8 * H * bs + np.array([0, 0, -0.15 * H])]
+            r = [0.2, 0.08, 0.015]
+        elif self.beak == "long":                                       # a pteranodon's long toothless bill
+            pts = [base, base + hf * 1.2 * H * bs, base + hf * 2.6 * H * bs + np.array([0, 0, -0.1 * H])]
+            r = [0.45, 0.25, 0.02]
+        elif self.beak == "snout":                                      # a bat's short muzzle
+            pts = [base, base + hf * 0.35 * H * bs, base + hf * 0.5 * H * bs]
+            r = [0.4, 0.3, 0.18]
         else:                                                           # raven: straight and strong
             pts = [base, base + hf * 0.6 * H * bs, base + hf * 1.15 * H * bs + np.array([0, 0, -0.12 * H * bs])]
             r = [0.34, 0.22, 0.03]

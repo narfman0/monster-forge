@@ -95,7 +95,7 @@ def feather_wings(Q, arm, W, mat, arm_mat=None, seed=3):
     return p.object(arm)
 
 
-def bat_wings(Q, arm, W, bone_mat, membrane, fingers=4):
+def bat_wings(Q, arm, W, bone_mat, membrane, fingers=4, three=False, finger_len=None):
     """Bony arm, fingers fanning from the hand, a membrane panel between each pair and back to the flank."""
     s_ = W["span"]
     p = Part(f"{Q.prefix}_Wings")
@@ -108,11 +108,11 @@ def bat_wings(Q, arm, W, bone_mat, membrane, fingers=4):
         tips = []
         for j in range(fingers):
             t = j / max(1, fingers - 1)
-            d = unit(lead * (1 - t) + back * t * 1.1 + np.array([0, 0, -0.2 * t]))
-            tips.append(hd + d * np.linalg.norm(tip - hd) * (1.0 - 0.3 * t))
+            d = unit(lead * (1 - t) + back * t * 1.3 + np.array([0, 0, -0.2 * t]))
+            tips.append(hd + d * (finger_len or np.linalg.norm(tip - hd)) * (1.0 - 0.3 * t))
         for j, ft in enumerate(tips):
             path = K.smooth_path([hd, (hd + ft) / 2 + np.array([0, 0, 0.01 * s_]), ft], 12)
-            p.add(K.tube(path, np.linspace(0.016, 0.004, 12) * s_, 8), bone_mat, bone=f"wing_{side}_05" if j == 0 else f"wing_{side}_03",
+            p.add(K.tube(path, np.linspace(0.016, 0.004, 12) * s_, 8), bone_mat, bone=f"wing_{side}_05" if j == 0 and not three else f"wing_{side}_03",
                   attrs=_fur_attrs(12 * 8 + 2, 0.7))
         flank = np.array([sg * 0.11 * Q.u, Q.Yh - 0.05 * Q.u, Q.height - 0.12 * Q.u])
         rays = [root + (el - root) * 0.3, el, wr] + tips + [flank]

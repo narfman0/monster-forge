@@ -98,3 +98,43 @@ def make(colour, age):
             p.object(arm, sharp=50)
         return arm
     return build, look
+
+
+OTHERS = {
+    "wyvern": dict(look="a wyvern: a 5 m two-legged dragon whose forelimbs are its great leathery wings, dark brown-green scales, a "
+                        "long neck, a toothy narrow head without horns, a long tail ending in a barbed scorpion stinger",
+                   d=dict(height=1.7, length=1.25, bulk=1.25, neck=1.3, head=1.3, leg_r=1.7, paws=1.4, tail=3.2, wing_span=2.4, wing_arms=True,
+                          horns="none", spikes=0.5, tail_tip="spikes", snout=1.1),
+                   c=dict(base=(0.06, 0.07, 0.035), dark=(0.015, 0.018, 0.01), pale=(0.3, 0.28, 0.18), membrane=(0.12, 0.08, 0.04),
+                          horn=((0.1, 0.08, 0.05), (0.5, 0.45, 0.35)), eye=(0.85, 0.6, 0.05))),
+    "pseudodragon": dict(look="a pseudodragon: a cat-sized dragon with red-brown scales, a small horned head, big amber eyes, "
+                              "delicate wings and a long tail ending in a stinger barb",
+                         d=dict(height=0.22, length=0.2, bulk=1.1, neck=0.13, head=1.6, leg_r=1.6, paws=1.3, tail=0.5, wing_span=2.4,
+                                horns="swept", spikes=0.6, tail_tip="spade", snout=0.8),
+                         c=dict(base=(0.22, 0.06, 0.025), dark=(0.06, 0.02, 0.01), pale=(0.55, 0.35, 0.15), membrane=(0.3, 0.12, 0.05),
+                                horn=((0.15, 0.1, 0.06), (0.55, 0.45, 0.3)), eye=(0.9, 0.55, 0.05))),
+}
+
+
+def make_other(mid):
+    E = OTHERS[mid]; dd, c = E["d"], E["c"]
+    look = f"{mid.capitalize()} (SRD 5.2.1), built in Blender: {E['look']}."
+
+    def build(fast):
+        u = dd["height"] / 0.8
+        pre = mid[:3].capitalize()
+        D = Dragon(pre, fast=fast, height=dd["height"], length=dd["length"], bulk=dd["bulk"], chest=1.2, waist=0.9, neck=dd["neck"], neck_up=40.0,
+                   neck_r=1.2, head=dd["head"], head_down=8.0, legs="digitigrade", leg_r=dd["leg_r"], paws=dd["paws"], stance=1.3,
+                   tail=dd["tail"], tail_r=1.4, tail_droop=30.0, tail_lift=12.0, tail_bones=9, snout=dd["snout"], horns=dd["horns"],
+                   wings=1.0, wing_span=dd["wing_span"], wing_fold=0.45, wing_arms=dd.get("wing_arms", False), spikes=dd["spikes"],
+                   tail_tip=dd["tail_tip"], scale_size=1.0)
+        M = {"skin": scale_mat(f"{pre}_Hide", c["base"], c["dark"], c["pale"], size=1.0, metal=0.1, rough=0.4, scale=u),
+             "membrane": membrane_mat(f"{pre}_Membrane", c["membrane"], tuple(x * 0.5 for x in c["membrane"]), scale=u),
+             "horn": horn_mat(f"{pre}_Horn", *c["horn"]),
+             "claw": horn_mat(f"{pre}_Claw", c["horn"][0], (0.03, 0.03, 0.03)),
+             "teeth": K.flat(f"{pre}_Teeth", (0.75, 0.7, 0.58), 0.3),
+             "eye": K.eye(f"{pre}_Eye", c["eye"], white=tuple(x * 0.6 for x in c["eye"]), size=1.9)}
+        arm = K.armature(f"{pre}_Rig", D.bones())
+        D.build(arm, M)
+        return arm
+    return build, look

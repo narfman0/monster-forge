@@ -52,6 +52,31 @@ BIRDS = {
                      col=((0.13, 0.1, 0.07), (0.04, 0.03, 0.02), (0.45, 0.4, 0.32)), beak=(0.45, 0.38, 0.22), eye=(0.8, 0.3, 0.05)),
 }
 
+BIRDS.update({
+    "bat": dict(look="a small brown bat: furry body, big ears, a pug snout, thin leathery wings", furmem=True,
+                b=dict(height=0.08, span=2.8, tilt=55.0, bulk=1.2, neck=0.3, head=1.4, legs=0.6, beak="snout", membrane=True, furry=True,
+                       bat_ears=1.0, feather=0.03, feather_cell=0.02, trousers=0.0, wing_fold=0.3),
+                col=((0.12, 0.08, 0.05), (0.04, 0.025, 0.015), (0.25, 0.18, 0.12)), membrane=(0.1, 0.06, 0.04), beak=(0.12, 0.07, 0.06), eye=(0.02, 0.02, 0.02)),
+    "giant-bat": dict(look="a giant bat with a 4.5 m wingspan: dark brown fur, huge ears, a wrinkled snout with fangs, black leathery wings",
+                      b=dict(height=0.9, span=2.8, tilt=55.0, bulk=1.2, neck=0.3, head=1.4, legs=0.6, beak="snout", membrane=True, furry=True,
+                             bat_ears=1.0, feather=0.03, feather_cell=0.02, trousers=0.0, wing_fold=0.3),
+                      col=((0.07, 0.05, 0.035), (0.02, 0.015, 0.01), (0.18, 0.13, 0.09)), membrane=(0.05, 0.035, 0.03), beak=(0.1, 0.06, 0.05), eye=(0.02, 0.02, 0.02)),
+    "stirge": dict(look="a stirge: a cat-sized cross between a bat and a mosquito, rust-red fur, leathery wings, a long needle proboscis, "
+                          "clawed legs", b=dict(height=0.2, span=2.4, tilt=40.0, bulk=0.9, neck=0.4, head=1.1, legs=1.0, beak="needle", membrane=True,
+                                                furry=True, feather=0.025, feather_cell=0.02, trousers=0.0, wing_fold=0.3),
+                   col=((0.25, 0.07, 0.03), (0.07, 0.02, 0.01), (0.4, 0.18, 0.1)), membrane=(0.2, 0.06, 0.03), beak=(0.1, 0.05, 0.04), eye=(0.6, 0.05, 0.02)),
+    "pteranodon": dict(look="a pteranodon: a flying reptile with a 7 m wingspan of leathery membrane, a long toothless beak and a "
+                              "swept-back head crest, grey-brown skin with a pale belly",
+                       b=dict(height=1.2, span=3.0, tilt=50.0, bulk=0.9, neck=1.4, head=1.3, legs=0.8, beak="long", beak_size=1.2, membrane=True,
+                              scaly=True, trousers=0.0, wing_fold=0.35),
+                       col=((0.12, 0.1, 0.08), (0.03, 0.025, 0.02), (0.5, 0.45, 0.38)), membrane=(0.2, 0.14, 0.1), beak=(0.45, 0.38, 0.25), eye=(0.7, 0.5, 0.05)),
+    "cockatrice": dict(look="a cockatrice: a rooster-sized hybrid of a cockerel and a lizard: yellow-and-brown feathered body, a red "
+                              "crest and wattle, leathery bat wings, a long scaly lizard tail",
+                       b=dict(height=0.45, span=2.2, tilt=35.0, bulk=1.15, neck=0.9, head=1.0, beak="raven", membrane=True, crest=1.0,
+                              tail_len=1.0, tail_bones=4, wing_fold=0.4),
+                       col=((0.35, 0.25, 0.06), (0.08, 0.05, 0.02), (0.6, 0.5, 0.25)), membrane=(0.15, 0.1, 0.06), beak=(0.55, 0.45, 0.1), eye=(0.8, 0.3, 0.02)),
+})
+
 
 def make(mid):
     E = BIRDS[mid]
@@ -89,7 +114,54 @@ def make(mid):
              "scale": K.scales(f"{pre}_Scales", (0.5, 0.42, 0.12) if mid not in ("raven", "vulture", "giant-vulture", "axe-beak", "roc") else (0.12, 0.11, 0.1),
                                (0.15, 0.12, 0.05), size=300.0 / max(u, 0.2), metal=0.0, rough=0.5),
              "talon": K.flat(f"{pre}_Talon", (0.02, 0.018, 0.016), 0.25, coat=0.6)}
+        if E.get("membrane"):
+            from dragon import membrane_mat
+            M["membrane"] = membrane_mat(f"{pre}_Membrane", E["membrane"], tuple(c * 0.5 for c in E["membrane"]), scale=u)
+            M["wingbone"] = K.flat(f"{pre}_WingBone", E["col"][1], 0.5)
+        if kw.get("scaly"):
+            from dragon import scale_mat
+            M["body"] = scale_mat(f"{pre}_Hide", base, dark, pale, size=0.6, metal=0.0, rough=0.55, scale=u)
         arm = K.armature(f"{pre}_Rig", Bd.bones())
-        Bd.build(arm, M, tone=tone, accent=accent)
+        Bd.build(arm, M, tone=None if kw.get("scaly") else tone, accent=accent)
+        return arm
+    return build, look
+
+DINOS = {
+    "tyrannosaurus-rex": dict(look="a tyrannosaurus rex: 6 m tall at the hip line, a massive deep skull with a mouth of serrated teeth, "
+                                   "tiny two-fingered arms, powerful clawed legs, a long counterweight tail, olive-brown scaly hide "
+                                   "with darker stripes and a pale belly",
+                              b=dict(height=4.2, span=0.32, wing_fold=0.85, tilt=12.0, bulk=1.25, neck=0.9, head=2.4, legs=1.25, feet=1.3,
+                                     scaly=True, jaw=1.15, tail_len=1.5, tail_bones=7, teeth=11, trousers=1.8, eyes=0.7),
+                              col=((0.09, 0.08, 0.04), (0.02, 0.018, 0.01), (0.4, 0.36, 0.25))),
+    "allosaurus": dict(look="an allosaurus: a lean 3 m-tall predatory dinosaur with a long narrow toothy skull, small horn crests "
+                            "over the eyes, three-fingered clawed arms, a long tail, tan scales with dark brown bands",
+                       b=dict(height=2.6, span=0.55, wing_fold=0.75, tilt=10.0, bulk=1.0, neck=1.0, head=1.9, legs=1.2, feet=1.2,
+                              scaly=True, jaw=1.4, tail_len=1.6, tail_bones=7, teeth=13, trousers=1.4, eyes=0.8),
+                       col=((0.22, 0.15, 0.07), (0.05, 0.035, 0.018), (0.5, 0.42, 0.3))),
+}
+
+
+def make_dino(mid):
+    E = DINOS[mid]
+    look = f"{mid.replace('-', ' ').capitalize()} (SRD 5.2.1), built in Blender: {E['look']}."
+
+    def build(fast):
+        from dragon import scale_mat
+        pre = "".join(w[0].upper() for w in mid.split("-"))[:3]
+        Bd = Bird(pre, fast=fast, **E["b"])
+        u = Bd.u
+        base, dark, pale = E["col"]
+
+        def tone(V, N):
+            belly = sstep(-0.1, -0.6, N[:, 2])
+            stripe = sstep(0.55, 0.85, np.sin(V[:, 1] / u * 14.0)) * sstep(0.0, 0.5, N[:, 2])
+            return 0.6 - 0.45 * belly + 0.3 * stripe
+        M = {"body": scale_mat(f"{pre}_Hide", base, dark, pale, size=1.0, metal=0.0, rough=0.5, scale=u),
+             "scale": scale_mat(f"{pre}_Feet", base, dark, pale, size=0.6, metal=0.0, rough=0.5, scale=u),
+             "talon": K.flat(f"{pre}_Talon", (0.03, 0.025, 0.02), 0.3, coat=0.5),
+             "eye": K.eye(f"{pre}_Eye", (0.8, 0.55, 0.05), white=(0.5, 0.35, 0.05), size=1.8),
+             "teeth": K.flat(f"{pre}_Teeth", (0.75, 0.7, 0.55), 0.3, coat=0.3)}
+        arm = K.armature(f"{pre}_Rig", Bd.bones())
+        Bd.build(arm, M, tone=tone)
         return arm
     return build, look
