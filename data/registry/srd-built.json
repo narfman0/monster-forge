@@ -1,0 +1,58 @@
+{
+ "source": "srd-built",
+ "license": "CC-BY-4.0 (System Reference Document 5.2.1, Wizards of the Coast); models built in Blender by tools/build/",
+ "count": 1,
+ "body_plans": [
+  "biped"
+ ],
+ "monsters": [
+  {
+   "id": "goblin-warrior",
+   "name": "Goblin Warrior",
+   "source": "srd-built",
+   "page": 290,
+   "size": "small",
+   "size_options": [
+    "small"
+   ],
+   "type": "fey",
+   "tags": [
+    "goblinoid"
+   ],
+   "cr": "1/4",
+   "speeds": {
+    "walk": 30
+   },
+   "body_plan": "biped",
+   "body_plan_confidence": 1.0,
+   "body_plan_source": "override",
+   "rig_template": "rigify.basic_human",
+   "animation_set": [
+    "idle",
+    "walk",
+    "attack_melee",
+    "attack_ranged",
+    "hit",
+    "death"
+   ],
+   "scale_m": 1.0,
+   "hands": true,
+   "wields": [
+    "scimitar",
+    "shortbow",
+    "shield"
+   ],
+   "shield": true,
+   "sockets": [
+    "hand_r",
+    "hand_l",
+    "back",
+    "hip_l",
+    "hip_r",
+    "head"
+   ],
+   "unarmed_reference": true,
+   "reference_prompt": "small goblin in scrap leather armor. Small fey. Low-poly game asset, full body, A-pose, front view, plain gray background, clean silhouette, flat even lighting."
+  }
+ ]
+}

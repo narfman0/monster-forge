@@ -1,5 +1,5 @@
 {
- "_": "Blender-built (no AI) model per SRD monster: kit, wave, status. docs/blender-build-plan.md.",
+ "_": "Blender-built (no AI) model per SRD monster: kit, wave, status (todo, exported, look_ok, approved). docs/blender-build-plan.md.",
  "monsters": {
   "aboleth": {
    "name": "Aboleth",
@@ -1091,7 +1091,7 @@
    "type": "fey",
    "size": "small",
    "tri_budget": 8000,
-   "status": "todo"
+   "status": "exported"
   },
   "goblin-boss": {
    "name": "Goblin Boss",

@@ -732,7 +732,7 @@ def visual_desc(mon: dict) -> str | None:
         vp = json.loads(p.read_text())
     except (OSError, ValueError):
         return None
-    table = vp if mon.get("source") == "srd-5.2.1" else (vp.get("sources") or {}).get(mon.get("source"), {})
+    table = vp if mon.get("source") in sources.LOCAL_SOURCES else (vp.get("sources") or {}).get(mon.get("source"), {})
     ent = table.get(mon["id"]) if isinstance(table, dict) else None
     return ent.get("desc") if isinstance(ent, dict) else None
 

@@ -68,8 +68,16 @@ for r in recs:
                "body_plan": bp, "type": ty, "size": r["size"], "tri_budget": BUDGET[r["size"]],
                "status": OLD.get(i, {}).get("status", "todo")}
 
-json.dump({"_": "Blender-built (no AI) model per SRD monster: kit, wave, status. docs/blender-build-plan.md.",
-           "monsters": plan}, open(f"{MF}/data/build_plan.json", "w"), indent=1)
+for i, v in plan.items():                 # a game.glb on disk is at least "exported"
+    if v["status"] == "todo" and os.path.exists(f"{MF}/out/srd-built/{i}/game.glb"):
+        v["status"] = "exported"
+json.dump({"_": "Blender-built (no AI) model per SRD monster: kit, wave, status (todo, exported, look_ok, approved). "
+           "docs/blender-build-plan.md.", "monsters": plan}, open(f"{MF}/data/build_plan.json", "w"), indent=1)
+# the srd-built source: the SRD records of every built monster (the viewer and forge.py read it like any registry)
+built = [dict(r, source="srd-built") for r in recs if plan[r["id"]]["status"] != "todo"]
+json.dump({"source": "srd-built", "license": "CC-BY-4.0 (System Reference Document 5.2.1, Wizards of the Coast); models "
+           "built in Blender by tools/build/", "count": len(built), "body_plans": sorted({r["body_plan"] for r in built}),
+           "monsters": built}, open(f"{MF}/data/registry/srd-built.json", "w"), indent=1)
 
 WAVES = {1: "Pilots (one per new kit, same six as the AI pilots, for side-by-side)",
          2: "Dragons (one parametric kit)", 3: "People and giants (humanoid kit exists)",

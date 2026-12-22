@@ -4,7 +4,7 @@ Goal: a hand-modelled-quality model for each of the 330 SRD 5.2.1 monsters, buil
 Blender by script (no image or mesh generation), rigged, animated, and exported in the same
 layout the AI route writes, so Godot, the viewer and the shots read either one.
 
-Status: draft for review. Nothing here is built yet. `data/build_plan.json` holds the
+Status: wave 0 done and the first pilot (goblin-warrior) runs end to end; see "Pipeline" below. `data/build_plan.json` holds the
 per-monster kit, wave and status; `python3 tools/build_plan.py` regenerates it (and prints the wave lists).
 
 ## Where we start
@@ -34,6 +34,35 @@ background Blender. For 330 models the source of truth must be build scripts: re
 diffable, re-runnable after a kit fix, and runnable headless on `ai` or the 9900x. An MCP adds
 one thing the scripts lack: a live Blender window the user can watch and nudge. Worth it
 only for co-modelling sessions on the 9900x desktop; it does not change the batch.
+
+## Pipeline (working, 2026-12-21)
+
+```sh
+tools/build/run.sh <id> fast                     # quick build + look sheet (about 30 s + 10 s)
+tools/build/run.sh <id>                          # make (hero.blend), look, export (game.glb), look at the game mesh
+env -i HOME=$HOME PATH=/usr/bin:/bin PIL_PYTHON=~/.cache/mf-venv/bin/python \
+  ~/.cache/mf-venv/bin/python tools/build/promote.py <id>     # import, QA, LODs, rig, clips (source srd-built)
+tools/build/bl.sh tools/build/look_clip.py -- <id>             # clip sheet of the rigged model
+python3 -I tools/sync_assets.py push --sources srd-built       # the private viewer, ?source=srd-built
+```
+
+- `tools/build/recipes/<id>.py` defines `build(fast)` with `kit.py` / `humanoid.py` (moved from the private
+  shots project; same conventions: metres, Z up, facing -Y, A-pose). `make.py` writes
+  `out/srd-built/<id>/hero.blend` + `hero.json`; `look.py` the look sheets in `look/`.
+- `export_game.py`: hero parts joined into "hi"; each part decimated (Collapse, X symmetry) to its area
+  share of the budget (faces x3, hands x1.6) and joined into "low", weights limited to 4; smart UV with
+  the head's islands scaled 1.8x; Cycles bakes base colour, roughness, metallic (and emission) through an
+  Emission swap of each Principled input, plus tangent normals (with the materials' bump) and AO; ORM packed;
+  one glTF material (occlusion through a `glTF Material Output` group); turned to face +Y; `game.glb`.
+  Budget: the AI route's `TRI_BUDGET_BY_SIZE` x 2.5 (tiny 12.5k .. gargantuan 62.5k), texture 2048 for
+  tiny/small, 4096 otherwise. The goblin: 1.38M hero triangles -> 20k, bake ~60 s on CPU.
+- `promote.py`: `srd-built` is a local source (`tools/sources.py`); `tools/build_plan.py` writes
+  `data/registry/srd-built.json` from every monster with a `game.glb`. The glb goes through
+  `ext_import` (provider "built", no decimation, override `yaw: 0` because it already faces +Y), QA, LODs;
+  bipeds keep their own skeleton via `ext_rig` (UAL clips; `forge.py promote` puts the UAL idle, walk,
+  attack, hit and death over the procedural ones), other plans use `forge.py rig/anim`.
+- Kit materials now carry grime (Cycles AO in creases, broken by noise), worn edges (pointiness), scuffs,
+  cloth stains and skin wrinkles/blotches, all baked into the game textures.
 
 ## Architecture
 

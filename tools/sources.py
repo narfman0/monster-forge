@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 ENV = "MONSTER_FORGE_EXTRA"
-LOCAL_SOURCES = {"srd-5.2.1"}
+LOCAL_SOURCES = {"srd-5.2.1", "srd-built"}   # srd-built: the same SRD monsters, modelled in Blender (tools/build/)
 
 
 def extra_dir() -> Path:
