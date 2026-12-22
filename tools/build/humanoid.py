@@ -451,9 +451,11 @@ class Body:
 
     def skirt_weights(self, V):
         """A skirt hangs from the hips and is carried by both thighs below: left half by the left, the middle by both."""
-        hips = sstep(self.T - 0.15, self.T + 0.03, V[:, 2])
-        l = sstep(-0.06, 0.06, V[:, 0])
-        return {"hips": hips, "thigh.L": (1 - hips) * l, "thigh.R": (1 - hips) * (1 - l)}
+        # mostly the hips: the thighs pull at most 60% (at the hem), blended across the whole front so the cloth between the
+        # legs shears gently instead of tearing when a full-stride walk splits them (a 12 cm blend stretched edges 18x)
+        leg = 0.6 * (1 - sstep(self.T - 0.2, self.T + 0.03, V[:, 2]))
+        l = sstep(-0.16, 0.16, V[:, 0])
+        return {"hips": 1 - leg, "thigh.L": leg * l, "thigh.R": leg * (1 - l)}
 
     def skirt(self, z0, z1, under=None, off=0.016, flare=0.035, ripple=0.007, folds=20, na=96, nz=24, loose=0.72):
         """A ring grid G[na, nz] from height z0 down to z1 that clears the legs (and `under`, a field it is worn over),

@@ -249,7 +249,8 @@ def skirt(B, arm, mat, name, z0=None, z1=None, under=None, off=0.024, flare=0.05
             edges += [(G[0] + Nh[0] * 0.004, False), (G[-1] + Nh[-1] * 0.004, False)]
         for e, closed in edges:
             e = np.concatenate([e, e[:1]]) if closed else e
-            p.add(K.tube(e, 0.006, 8, caps=False), trim, weights=B.skirt_weights(e))
+            tv = K.tube(e, 0.006, 8, caps=False)
+            p.add(tv, trim, weights=B.skirt_weights(tv[0]))
     return p.object(arm, sharp=50)
 
 
@@ -330,7 +331,8 @@ def tabard(B, arm, mat, name, z1=None, width=72, trim=None):
         p.add((V, Fs), mat, weights=_torso_skirt_weights(B, V))
         if trim is not None:
             for edge in (G[0], G[-1], G[:, -1]):
-                p.add(K.tube(edge + 0.002, 0.004, 6, caps=False), trim, weights=_torso_skirt_weights(B, edge))
+                tv = K.tube(edge + 0.002, 0.004, 6, caps=False)      # weigh the tube's own vertices, not the edge polyline's
+                p.add(tv, trim, weights=_torso_skirt_weights(B, tv[0]))
     return p.object(arm, sharp=50)
 
 

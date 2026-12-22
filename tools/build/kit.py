@@ -608,9 +608,15 @@ class Part:
             f = np.asarray(f)
             if len(f):
                 self.F.append(f + self.n); self.mi.append(np.full(len(f), self.mats.index(mat), np.int32))
+        for k, w in (weights or {}).items():                      # per-vertex arrays must match the geometry: a short one
+            if w is not None and np.ndim(w) and len(w) != len(V):  # leaves vertices unweighted and tears them off in motion
+                raise ValueError(f"{self.name}: weights[{k}] has {len(w)} values for {len(V)} vertices")
         self.W.append((self.n, len(V), bone, weights))
         for k, v in (attrs or {}).items():
-            self.attrs.setdefault(k, []).append((self.n, np.asarray(v, float)))
+            v = np.asarray(v, float)
+            if v.ndim and len(v) != len(V):
+                raise ValueError(f"{self.name}: attrs[{k}] has {len(v)} values for {len(V)} vertices")
+            self.attrs.setdefault(k, []).append((self.n, v))
         self.V.append(V); self.n += len(V)
         return self
 
