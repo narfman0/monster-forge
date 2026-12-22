@@ -162,18 +162,23 @@ BEASTS = {
 }
 
 PACHY = dict(head_style="canine", waist=1.05, hips=1.05, belly=0.5, depth=0.95, legs="plantigrade", ear_shape=None, toes=0)
+# elephants: column legs and feet (Quad pillar), the head built here (_proboscid: domed skull, trunk, tusks, fan ears)
+PILLAR = dict(pillar=1.0, head_style="none", head=1.0, neck_up=5.0, leg_r=1.0, paws=1.0, toes=4)
 BEASTS.update({
     "elephant": dict(look="an African elephant: wrinkled grey hide, huge ear flaps, a long trunk, curved ivory tusks, pillar legs",
-                     q=dict(PACHY, height=3.2, length=1.9, bulk=2.0, chest=1.2, neck=0.25, neck_up=15.0, head=1.6, muzzle=0.55, muzzle_w=1.3, cranium=1.3,
-                            head_down=25.0, leg_r=2.2, thigh=1.25, croup_drop=0.05, paws=2.0, tail=0.9, tail_droop=85.0, tail_r=0.6, fur=0.0),
+                     q=dict(PACHY, **dict(PILLAR, height=3.2, length=1.9, bulk=2.0, chest=1.2, neck=0.25, head=1.1, leg_r=1.12, croup_drop=0.05, tail=0.9,
+                            tail_lift=-50.0, tail_droop=85.0, tail_r=0.6,
+                            fur=0.0)),
                      coat=((0.17, 0.16, 0.15), (0.07, 0.065, 0.06), (0.3, 0.28, 0.26), None), pattern="plain", eye=(0.08, 0.05, 0.03),
+                     proboscid=dict(crown=0.97, dome=0.0, tusks="elephant", tip=0.1), claw=(0.2, 0.18, 0.15),
                      extras=[("trunk", dict(size=1.0)), ("elephant_tusks", dict(size=1.0)), ("ear_flaps", dict(size=1.0))]),
     "mammoth": dict(look="a woolly mammoth: a domed head, a sloping back, shaggy red-brown fur, small ears, a long trunk and huge "
                           "curving tusks",
-                    q=dict(PACHY, height=3.6, length=1.8, bulk=2.1, chest=1.3, hips=0.95, neck=0.25, neck_up=15.0, head=1.7, muzzle=0.55, muzzle_w=1.3,
-                           cranium=1.5, head_down=25.0, leg_r=2.3, thigh=1.5, croup_drop=0.08, paws=2.0, tail=0.6, tail_droop=85.0, tail_r=0.6, fur=0.12, fur_cell=0.12, ruff=1.3, leg_fur=1.0),
-                    coat=((0.2, 0.09, 0.04), (0.06, 0.03, 0.015), (0.35, 0.22, 0.12), None), pattern="plain", eye=(0.06, 0.04, 0.02), hump=True,
-                    extras=[("trunk", dict(size=1.0)), ("elephant_tusks", dict(size=1.6))]),
+                    q=dict(PACHY, **dict(PILLAR, height=3.6, length=1.8, bulk=2.1, chest=1.3, hips=0.9, neck=0.5, head=1.25, leg_r=1.0, croup_drop=0.14, tail=0.6,
+                           tail_lift=-50.0, tail_droop=85.0, tail_r=0.6, fur=0.16, fur_cell=0.12, fur_stretch=3.5, ruff=1.3, leg_fur=0.8)),
+                    coat=((0.2, 0.09, 0.04), (0.06, 0.03, 0.015), (0.35, 0.22, 0.12), None), pattern="plain", eye=(0.06, 0.04, 0.02), hump=1.0,
+                    proboscid=dict(crown=0.97, dome=1.4, tusks="mammoth", tip=0.14), claw=(0.2, 0.18, 0.15),
+                    extras=[("trunk", dict(size=1.0)), ("elephant_tusks", dict(size=1.6)), ("ear_flaps", dict(size=0.35))]),
     "rhinoceros": dict(look="a rhinoceros: thick grey folded armour-like hide, a big front horn and a smaller one behind it, small "
                              "ears, a heavy low head",
                        q=dict(PACHY, height=1.7, length=1.5, bulk=2.0, neck=0.2, neck_up=5.0, head=2.2, muzzle=1.2, muzzle_w=1.1, head_down=35.0,
@@ -384,6 +389,52 @@ def _tube_part(p, mat, pts, r0, bone, n=22, ring=12, tip=0.06):
     p.add((V, Fs), mat, bone=bone, attrs={"along": along})
 
 
+def _proboscid(Q, E):
+    """An elephant's head and neck in Q.S (Quad head_style "none"): a short neck as thick as the head, a domed skull
+    (mammoth: a tall single dome), the face narrowing down to the trunk root, tusk sheaths, a small chin; small eyes
+    low on the side. Lengths in head units D (Q.HS) from the crown T, forward = -Y. Sets Q.prob for the trunk, tusks
+    and ears (_extras) and Q.EYES / Q.NOSE."""
+    P = E["proboscid"]
+    u, hs, D = Q.u, Q.height, Q.HS
+    Q.S.ops = [o for o in Q.S.ops if not (o[0] == "u" and str(o[3]).startswith(("neck", "head")))]
+    T = np.array([0.0, Q.N2[1] - 0.35 * D, hs * P.get("crown", 0.97)])
+
+    def p(f, x, z):
+        return T + np.array([x, -f, z]) * D
+
+    def e(f, x, z, r, k=0.25, bone="head"):
+        Q.S.add(ellipsoid(p(f, x, z), np.array(r) * D), k * D, bone, 0.6 * D)
+    nk0 = np.array([0.0, Q.Ys - 0.02 * u, hs - 0.2 * u]); nk2 = p(-0.4, 0, -1.2)
+    nk1 = (nk0 + nk2) / 2
+    r0, r2 = 0.125 * u * Q.neck_r, 1.05 * D
+    Q.S.add(cone(nk0, nk1, r0, (r0 + r2) / 2), 0.1 * u, "neck_01", 0.12 * u)
+    Q.S.add(cone(nk1, nk2, (r0 + r2) / 2, r2), 0.08 * u, "neck_02", 0.1 * u)
+    e(0.05, 0, -1.1, (1.0, 1.0, 1.15))                                          # cranium
+    e(0.45, 0, -0.75, (0.85, 0.7, 0.75))                                        # forehead
+    dome = P.get("dome", 0.0)
+    if dome:                                                                    # a mammoth's tall peaked dome
+        e(-0.15, 0, -0.35, (0.72, 0.8, 0.95 * dome), 0.35)
+    Q.S.add(cone(p(0.95, 0, -1.4), p(1.15, 0, -2.55), 0.62 * D, 0.42 * D), 0.25 * D, "head", 0.6 * D)   # face to the trunk root
+    for sg in (1, -1):
+        e(0.45, sg * 0.55, -1.75, (0.45, 0.6, 0.6))                             # cheeks
+        Q.S.add(cone(p(0.75, sg * 0.45, -1.9), p(1.02, sg * 0.5, -2.5), 0.26 * D, 0.2 * D), 0.2 * D, "head", 0.6 * D)   # tusk sheath
+    e(0.6, 0, -2.55, (0.45, 0.45, 0.32), 0.2)                                   # chin, the lower lip under the trunk
+    Q.EYES = []
+    S0 = Q.S.only(lambda b: b == "head")
+    for sg in (1, -1):
+        look = unit(np.array([sg * 1.0, -0.45, 0.05]))
+        er = 0.09 * D * Q.eyes
+        surf = S0.trace(p(0.6, sg * 0.3, -1.4), look, 2.0 * D)
+        c = surf - look * er * 0.45
+        Q.S.cut(sphere(c, er * 1.12), 0.015 * D)
+        Q.S.add(K.torus(c + look * er * 0.25, look, er * 1.0, er * 0.3), 0.02 * D, "head", 0.5 * D)
+        Q.EYES.append((c, look, er))
+        Q.bare_regions.append((lambda P_, c=c, er=er: 1.0 - (np.linalg.norm(P_ - A(c), axis=1) - er * 1.25) / (er * 0.6), 1.0))
+    Q.NOSE = p(1.15, 0, -2.5)
+    Q.MOUTH = []
+    Q.prob = dict(p=p, D=D, T=T, tip=P.get("tip", 0.1) * hs, tusks=P.get("tusks", "elephant"))
+
+
 def _extras(Q, arm, E, horn):
     hp, H = Q.hp, Q.HS
     for kind, kw in E.get("extras", []):
@@ -424,6 +475,46 @@ def _extras(Q, arm, E, horn):
             elif kind == "sabres":
                 b = hp(1.6, sg * 0.18, -0.3)
                 _tube_part(p, horn, [b, b - Q.HU * 0.6 * H * size + Q.HF * 0.05 * H, b - Q.HU * 1.1 * H * size - Q.HF * 0.12 * H], 0.07 * H, "head", 14, 10, 0.08)
+            elif kind == "trunk" and sg > 0 and getattr(Q, "prob", None):   # from the face down to near the ground, the tip curled
+                pb = Q.prob; p_, D = pb["p"], pb["D"]
+                a = p_(1.08, 0, -2.25)
+                L = a[2] - pb["tip"]
+                fw = np.array([0.0, -1.0, 0.0]); dn = np.array([0.0, 0.0, -1.0])
+                pts = [a, a + fw * 0.22 * D + dn * 0.3 * L, a + fw * 0.3 * D + dn * 0.62 * L, a + fw * 0.3 * D + dn * 0.88 * L,
+                       a + fw * 0.55 * D + dn * 0.99 * L, a + fw * 0.85 * D + dn * 0.93 * L]
+                n = 34
+                path = K.smooth_path(pts, n)
+                rr = np.linspace(0.46, 0.15, n) ** 1.0 * D * size
+                V, Fs = K.tube(path, rr, 16)
+                ring_t = np.concatenate([np.repeat(np.linspace(0, 1, n), 16), [0.0, 1.0]])
+                p.add((V, Fs), Q.skin_mat, bone="head", attrs={"tone": np.full(len(V), 0.5), "groove": 0.5 + 0.5 * np.sin(ring_t * 140),
+                                                             "bare": np.zeros(len(V)), "accent": np.zeros(len(V))})
+            elif kind == "elephant_tusks" and getattr(Q, "prob", None):     # out of the sheaths, forward and up (mammoth: a spiral)
+                pb = Q.prob; b = pb["p"](0.95, sg * 0.48, -2.35)
+                L = Q.height * 0.45 * size
+                if pb["tusks"] == "mammoth":
+                    rel = [(0.0, 0.0, 0.0), (0.2, 0.1, -0.3), (0.5, 0.28, -0.4), (0.8, 0.33, -0.22), (0.95, 0.2, 0.04), (0.88, 0.03, 0.16)]
+                else:
+                    rel = [(0.0, 0.0, 0.0), (0.25, 0.03, -0.3), (0.6, 0.08, -0.4), (0.9, 0.07, -0.26)]
+                pts = [b + np.array([sg * x, -f, z]) * L for f, x, z in rel]
+                _tube_part(p, horn, pts, 0.21 * pb["D"] * (1.0 if size < 1.2 else 1.25), "head", 30, 14, 0.2)
+            elif kind == "ear_flaps" and getattr(Q, "prob", None):          # fans from the side of the head back over the shoulder
+                pb = Q.prob; p_, D = pb["p"], pb["D"]
+                rim = np.array([(2.0, -0.3), (3.0, 0.6), (3.1, 2.0), (2.3, 3.4), (1.0, 4.3)]) * size      # (back, down) round the edge
+                top, bot = np.array([0.0, 0.0]), np.array([0.25, 1.9]) * max(size, 0.6)
+                nu, nv = 14, 10
+                rimP = K.smooth_path([(x, y, 0.0) for x, y in rim], nu)[:, :2]
+                G = np.zeros((nu, nv, 3))
+                for i in range(nu):
+                    t = i / (nu - 1)
+                    r0 = top + (bot - top) * t
+                    for j in range(nv):
+                        s_ = j / (nv - 1)
+                        b_, d_ = r0 + (rimP[i] - r0) * s_
+                        x = sg * (0.95 + 0.42 * b_ + 0.25 * math.sin(math.pi * s_) * math.sin(math.pi * t))
+                        G[i, j] = p_(0.15, 0, -0.35) + np.array([x * D, b_ * D, -d_ * D])
+                V, Fs = K.sheet(G, 0.05 * D, flip=sg < 0)
+                p.add((V, Fs), Q.skin_mat, bone="head", attrs={"tone": np.full(len(V), 0.5), "groove": np.zeros(len(V)), "bare": np.zeros(len(V)), "accent": np.zeros(len(V))})
             elif kind == "trunk" and sg > 0:                     # a trunk hanging from the muzzle tip, curling at the end
                 tip = Q.NOSE
                 L = Q.height * 0.85 * size
@@ -617,6 +708,8 @@ def make(mid):
 
         def e(f, x, up, r, k=0.1, bone="head"):
             Q.S.add(ellipsoid(hp(f, x, up), np.array(r) * H_, Rh), k * H_, bone, 0.5 * H_)
+        if E.get("proboscid"):
+            _proboscid(Q, E)
         if E.get("head"):
             pass                                                                      # the head comes from wings.py
         elif q.get("legs") == "unguligrade" and q.get("muzzle", 1.0) > 1.3 and not q.get("equine"):   # a horse's deep wedge of a head
@@ -673,8 +766,9 @@ def make(mid):
                 for k in range(kw.get("n", 1)):
                     y = (Q.Ys + Q.Yh) / 2 + (0 if kw.get("n", 1) == 1 else (-0.17 + 0.34 * k) * Q.u)
                     Q.S.add(ellipsoid((0, y, Q.height + 0.02 * Q.u), (0.1 * Q.u, 0.14 * Q.u, 0.16 * Q.u * kw.get("size", 1.0))), 0.1 * Q.u, "spine_02", 0.15 * Q.u)
-        if E.get("hump"):
-            Q.S.add(ellipsoid((0, Q.Ys + 0.05 * Q.u, Q.height - 0.02 * Q.u), (0.12 * Q.u, 0.16 * Q.u, 0.1 * Q.u)), 0.08 * Q.u, "chest", 0.15 * Q.u)
+        if E.get("hump"):                                                             # True, or a height factor (mammoth 1.6)
+            hz = 0.1 * Q.u * float(E["hump"])
+            Q.S.add(ellipsoid((0, Q.Ys + 0.05 * Q.u, Q.height - 0.02 * Q.u), (0.12 * Q.u, 0.16 * Q.u, hz)), 0.08 * Q.u, "chest", 0.15 * Q.u)
         if E.get("hunch"):
             Q.S.add(ellipsoid((0, Q.Ys + 0.08 * Q.u, Q.height - 0.04 * Q.u), (0.1 * Q.u, 0.18 * Q.u, 0.09 * Q.u)), 0.08 * Q.u, "chest", 0.15 * Q.u)
         base, dark, pale, acc = E["coat"]
@@ -690,7 +784,7 @@ def make(mid):
                              bare=E.get("face_col", (0.2, 0.11, 0.07)) if E.get("head") == "human" or E.get("torso") else (0.02, 0.016, 0.015), scale=Q.u,
                              rough=E.get("rough", 0.8), spec=E.get("spec", 0.12))           # fur scatters: little specular, or it reads grey
         eye = K.eye(f"{pre}_Eye", E["eye"], white=tuple(c * 0.5 for c in E["eye"]), size=1.8)
-        claw = K.flat(f"{pre}_Claw", (0.035, 0.03, 0.027), 0.35, coat=0.4)
+        claw = K.flat(f"{pre}_Claw", E.get("claw", (0.035, 0.03, 0.027)), 0.35, coat=0.4)
         bones = Q.bones() + (WG.wing_bones(W) if W else [])
         if TB:
             gone = {"neck_01", "neck_02", "head"}

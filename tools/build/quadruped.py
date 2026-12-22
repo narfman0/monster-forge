@@ -35,6 +35,9 @@ DEFAULTS = dict(
     thigh=0.0,                   # >0: radius factor of the hind leg from hip to knee in place of leg_r*sqrt(bulk) (off: 0). Pillar-
                                  # legged heavyweights (leg_r ~2, bulk ~2) grew a ~1 m round thigh standing above the croup as a ball
     junction=2.5, midline=0.05,  # skin weights where a leg meets the trunk (see weights): blend widening, midline fade (x u)
+    pillar=0.0,                  # 1: graviportal (elephants): straight column legs under a deep flat-sided trunk, round column feet
+                                 # with `toes` nails on the front (hind: toes - 1), the rump falling straight into the hind legs;
+                                 # leg_r then scales the column radii directly (1: an elephant's). Off: 0
     equine=0.0,                  # 1: a horse's build (deep straight-bellied barrel, round quarters, deep flat neck, long wedge head)
     tail=0.46, tail_r=1.0, tail_droop=55.0, tail_bones=5, tail_lift=20.0,
     fur=0.022, fur_cell=0.03, fur_stretch=2.4, ruff=1.5, tail_fur=1.9, leg_fur=0.5, face_fur=0.45,
@@ -58,7 +61,7 @@ class Quad:
             if not self._leg_gap(n_ops):
                 break
             del self.S.ops[n_ops:]; del self.bare_regions[n_bare:]
-            for a in ("toe_tips", "hooves"):
+            for a in ("toe_tips", "hooves", "nails"):
                 self.__dict__.pop(a, None)
             self._legs()
         self._neck_head(); self._tail()
@@ -110,6 +113,17 @@ class Quad:
             H["hock"] = np.array([0.085 * u * st, Yh + 0.13 * u, hs * 0.25])
             H["paw"] = np.array([0.085 * u * st, Yh + 0.065 * u, 0.045 * u])
             H["toe"] = np.array([0.085 * u * st, Yh + 0.0 * u, 0.02 * u])
+        if self.pillar:                                 # opt-in: straight columns, each joint over the foot
+            xf, xh = 0.1 * u * st, 0.095 * u * st
+            F["elbow"] = np.array([xf, Ys + 0.03 * u, hs * 0.5])
+            F["wrist"] = np.array([xf, Ys - 0.005 * u, hs * 0.2])
+            F["paw"] = np.array([xf, Ys - 0.01 * u, 0.07 * u])
+            F["toe"] = np.array([xf, Ys - 0.08 * u, 0.03 * u])
+            H["hip"] = np.array([xh, Yh, H["hip"][2]])
+            H["knee"] = np.array([xh, Yh - 0.04 * u, hs * 0.47])
+            H["hock"] = np.array([xh, Yh + 0.01 * u, hs * 0.17])
+            H["paw"] = np.array([xh, Yh, 0.07 * u])
+            H["toe"] = np.array([xh, Yh - 0.07 * u, 0.03 * u])
         # the forearm must hang clear of the ribcage (the same ellipsoid _shape makes): a deep, broad chest (dragons) put
         # the elbow inside it and the skin fused, tearing ~8x when the leg swung. Push elbow..toe out just enough.
         bb, cd, dp = math.sqrt(self.bulk), self.chest, self.depth
@@ -194,6 +208,8 @@ class Quad:
 
     # ------------------------------------------------------------ the shape
     def _trunk(self):
+        if self.pillar:
+            return self._trunk_pillar()
         s, u, hs, b = self.S, self.u, self.height, self.bulk
         Ys, Yh, sz = self.Ys, self.Yh, self.spine_z
         bb = math.sqrt(b); cd = self.chest; w = self.waist; hp_ = self.hips
@@ -216,6 +232,77 @@ class Quad:
         else:
             s.add(ellipsoid((0, Yh + 0.03 * u, z(0.12) - dc if dc else z(0.12)), (0.11 * u * bb * hp_, 0.15 * u, r(0.12) * 1.1)), 0.05, "pelvis", 0.12 * u)          # croup
             s.add(ellipsoid((0, Yh + 0.1 * u, hs - 0.1 * u - dc if dc else hs - 0.1 * u), (0.075 * u * hp_, 0.1 * u, 0.08 * u)), 0.04, "pelvis", 0.1 * u)                   # rump
+
+    def _trunk_pillar(self):
+        """An elephant's trunk: deep from the high withers to a belly at about half the height, flat-sided hindquarters
+        whose rear drops straight into the hind legs (no croup ball or hams), blends scaled to the body (absolute 5 cm
+        blends left a 4 m body lumpy)."""
+        s, u, hs = self.S, self.u, self.height
+        Ys, Yh = self.Ys, self.Yh
+        bb, cd, w, hp_ = math.sqrt(self.bulk), self.chest, self.waist, self.hips
+        dc = self.croup_drop * u
+        top = hs - 0.03 * u
+        bz = hs * (1 - 0.56 * self.depth)                                     # the belly line
+        sag = 0.04 * u * self.belly
+        k = 0.1 * u
+        zt, zb = top - 0.02 * u, bz
+        s.add(ellipsoid((0, Ys + 0.1 * u, (zt + zb) / 2), (0.125 * u * bb * math.sqrt(cd), 0.3 * u, (zt - zb) / 2)), k, "chest", 0.15 * u)          # ribcage
+        s.add(ellipsoid((0, Ys + 0.08 * u, hs - 0.1 * u), (0.075 * u * bb, 0.2 * u, 0.1 * u)), k, "chest", 0.1 * u)                              # withers
+        s.add(ellipsoid((0, Ys - 0.06 * u, zb + 0.55 * (zt - zb)), (0.1 * u * bb, 0.12 * u, 0.33 * (zt - zb))), k, "chest", 0.12 * u)            # forechest
+        mid = (Ys + Yh) / 2
+        span = max(1.0, (Yh - Ys) / (0.62 * u))
+        zt2 = top - 0.05 * u - 0.5 * dc
+        s.add(ellipsoid((0, mid, (zt2 + zb - sag) / 2), (0.125 * u * bb * w, 0.24 * u * span, (zt2 - zb + sag) / 2)), k, "spine_02", 0.12 * u)  # barrel
+        zt3 = top - 0.05 * u - 0.8 * dc
+        s.add(ellipsoid((0, mid + 0.16 * u * span, (zt3 + zb + 0.04 * u) / 2), (0.12 * u * bb * w, 0.18 * u * span, (zt3 - zb - 0.04 * u) / 2)), k, "spine_01", 0.1 * u)
+        zt4, zb4 = hs - 0.06 * u - dc, bz + 0.07 * u                          # hindquarters: a rounded box, flat sides and rear
+        hx, hy, hz = 0.115 * u * bb * hp_, 0.17 * u, (zt4 - zb4) / 2
+        s.add(K.rbox((0, Yh - 0.06 * u, (zt4 + zb4) / 2), (hx, hy, hz), rnd=0.55 * min(hx, hy)), k, "pelvis", 0.12 * u)
+        s.add(ellipsoid((0, Yh + 0.08 * u, hs - 0.14 * u - dc), (0.05 * u, 0.05 * u, 0.06 * u)), 0.05 * u, "pelvis", 0.06 * u)               # tail root
+
+    @staticmethod
+    def _rcyl(c, r, hz, rnd, sy=1.0):
+        """An upright round (sy: oval along y) cylinder of radius r and half height hz, its edges rounded by rnd."""
+        c = A(c)
+
+        def f(P):
+            Q = P - c
+            rad = np.sqrt(Q[:, 0] ** 2 + (Q[:, 1] / sy) ** 2)
+            dx = rad - (r - rnd); dz = np.abs(Q[:, 2]) - (hz - rnd)
+            return (np.sqrt(np.maximum(dx, 0) ** 2 + np.maximum(dz, 0) ** 2) + np.minimum(np.maximum(dx, dz), 0) - rnd).astype(K.F)
+        return f
+
+    def _legs_pillar(self):
+        """Column legs: a flat-sided thigh and a broad upper arm blending into the trunk, near-uniform forearm and shin,
+        and a round column foot (as long as it is wide) standing flat on the ground with nails round its front."""
+        s, u, pr = self.S, self.u, self.leg_r
+        tl = self.thigh or pr
+        self.nails = []
+        for leg in LEGS:
+            sg = 1 if leg.endswith("_l") else -1
+            m = MIR if sg < 0 else np.ones(3)
+            front = leg.startswith("front")
+            P = {k: v * m for k, v in (self.F if front else self.H).items()}
+            if front:
+                ax = unit(P["sh"] - P["top"])
+                R = np.stack([np.array([sg, 0, 0.0]), unit(np.cross(ax, (sg, 0, 0))), ax], 1)
+                s.add(ellipsoid((P["top"] + P["sh"]) / 2 + np.array([-sg * 0.01, 0.02, 0]) * u, (0.05 * u * pr, 0.12 * u, 0.17 * u), R), 0.1 * u, f"{leg}_shoulder", 0.1 * u)
+                s.add(cone(P["sh"], P["elbow"], 0.085 * u * pr, 0.07 * u * pr), 0.08 * u, f"{leg}_upper", 0.08 * u)
+                s.add(cone(P["elbow"], P["wrist"], 0.066 * u * pr, 0.057 * u * pr), 0.04 * u, f"{leg}_lower", 0.06 * u)
+                s.add(cone(P["wrist"], P["paw"], 0.057 * u * pr, 0.06 * u * pr), 0.03 * u, f"{leg}_ankle", 0.05 * u)
+                rf, sy, n = 0.066 * u * pr * self.paws, 1.0, self.toes
+            else:
+                s.add(self._flat_cone(P["hip"], P["knee"], 0.1 * u * tl, 0.072 * u * tl, (1.0, 0, 0), 0.72), 0.08 * u, f"{leg}_upper", 0.1 * u)
+                s.add(cone(P["knee"], P["hock"], 0.068 * u * pr, 0.056 * u * pr), 0.04 * u, f"{leg}_lower", 0.06 * u)
+                s.add(cone(P["hock"], P["paw"], 0.056 * u * pr, 0.058 * u * pr), 0.03 * u, f"{leg}_ankle", 0.05 * u)
+                rf, sy, n = 0.062 * u * pr * self.paws, 1.12, max(0, self.toes - 1)
+            c = np.array([P["paw"][0], P["paw"][1] - 0.01 * u, 0.05 * u])
+            s.add(self._rcyl(c, rf, 0.05 * u, 0.025 * u, sy), 0.03 * u, f"{leg}_foot", 0.05 * u)
+            for i in range(n):                                               # nails round the front of the foot
+                a = math.radians(-55 + 110 * i / max(1, n - 1)) if n > 1 else 0.0
+                d = np.array([math.sin(a), -math.cos(a) * sy, 0.0])
+                self.nails.append((leg, np.array([c[0] + d[0] * rf * 0.97, c[1] + d[1] * rf * 0.97, 0.03 * u]), 0.017 * u * pr))
+        self.bare_regions.append((lambda P: (0.012 * self.u - P[:, 2]) / (0.01 * self.u), 1.0))       # soles
 
     def _trunk_equine(self):
         """A horse's barrel: deep, the back level and the underline straight from the girth to the flank (the separate
@@ -270,6 +357,8 @@ class Quad:
         return moved
 
     def _legs(self):
+        if self.pillar:
+            return self._legs_pillar()
         s, u, lr, pw = self.S, self.u, self.leg_r * math.sqrt(self.bulk), self.paws
         for leg in LEGS:
             sg = 1 if leg.endswith("_l") else -1
@@ -534,6 +623,9 @@ class Quad:
         L = L * (1 + sstep(1.3, 0.6, dn) * (self.ruff - 1))
         dt = np.min([np.linalg.norm(P - A(t), axis=1) for t in self.TAIL[1:]], axis=0) / (0.1 * u * self.tail_r)
         L = L * (1 + sstep(1.2, 0.6, dt) * (self.tail_fur - 1))
+        if self.pillar:                                                    # a shaggy skirt: longer hair down the flanks
+            fl = sstep(self.height * 0.8, self.height * 0.55, P[:, 2]) * sstep(-0.1 * u, 0.0, -np.abs(P[:, 1] - (self.Ys + self.Yh) / 2) + 0.4 * u)
+            L = L * (1 + 0.6 * fl * sstep(legz - 0.05 * u, legz + 0.1 * u, P[:, 2]))
         return L * (1 - self.bare(P))
 
     def bare(self, P):
@@ -549,6 +641,8 @@ class Quad:
 
     def flows(self):
         legz = self.height * 0.45
+        if self.pillar:                                                    # long hair hangs: back and down the flanks
+            return [((0, 0.5, -1.0), None), ((0, 0.12, -1.0), lambda P: sstep(legz, legz - 0.1 * self.u, P[:, 2]))]
         return [((0, 1.0, -0.35), None),                                                   # along the body, to the tail
                 ((0, 0.12, -1.0), lambda P: sstep(legz, legz - 0.1 * self.u, P[:, 2])),       # down the legs
                 ((0, 0.6, -0.8), lambda P: sstep(0.5, -0.2, (P - A(self.N1)) @ A(unit((0, -0.6, 0.5))) / (0.25 * self.u)) * 0.0)]
@@ -686,6 +780,9 @@ class Quad:
                 if self.equine:                                                  # a horse's hoof: low, the wall sloping in
                     prof = [(r * 0.95, 0.0), (r, 0.004 * self.u), (r * 0.82, 0.04 * self.u), (r * 0.6, 0.048 * self.u), (0.001, 0.05 * self.u)]
                 V_, F_ = K.lathe(prof, 24, K.move(c))
+                p.add((V_, F_), claw, bone=f"{leg}_foot")
+            for leg, c, r in getattr(self, "nails", []):                         # pillar feet: rounded nails
+                V_, F_ = K.ball(c, r, 12, squash=(1.0, 1.0, 1.25))
                 p.add((V_, F_), claw, bone=f"{leg}_foot")
             if p.V:
                 out.append(p.object(arm, sharp=50))
