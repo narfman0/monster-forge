@@ -18,7 +18,7 @@ BIRDS = {
                         beak=(0.7, 0.55, 0.08), eye=(0.8, 0.6, 0.08)),
     "roc": dict(look="a gargantuan bird of prey 10 m tall with a 30 m wingspan: storm-grey and dun plumage, a pale breast, "
                      "a beak like a ship's prow, huge talons",
-                b=dict(height=10.0, span=3.0, bulk=1.1, neck=0.6), col=((0.15, 0.13, 0.1), (0.04, 0.035, 0.03), (0.55, 0.5, 0.42)), pale_breast=True,
+                b=dict(height=10.0, span=3.0, bulk=1.1, neck=0.6), col=((0.06, 0.052, 0.042), (0.016, 0.014, 0.012), (0.38, 0.34, 0.28)), pale_breast=True,
                 beak=(0.55, 0.48, 0.3), eye=(0.8, 0.55, 0.08)),
     "hawk": dict(look="a red-tailed hawk: brown back, pale streaked breast, rufous tail, hooked dark beak, yellow feet",
                  b=dict(height=0.5, span=2.4), col=((0.14, 0.08, 0.04), (0.03, 0.02, 0.012), (0.65, 0.58, 0.45)), pale_breast=True,
@@ -107,7 +107,7 @@ def make(mid):
             return np.zeros(len(V))
 
         base, dark, pale = E["col"]
-        M = {"body": K.fur_mat(f"{pre}_Plumage", base=base, dark=dark, pale=pale, accent=E.get("nape"), bare=E.get("head_skin", (0.3, 0.25, 0.12)), rough=0.65),
+        M = {"body": K.fur_mat(f"{pre}_Plumage", base=base, dark=dark, pale=pale, accent=E.get("nape"), bare=E.get("head_skin", (0.3, 0.25, 0.12)), rough=0.8, spec=0.15),
              "feather": feather_mat(f"{pre}_Feather", dark, base if not E.get("white_head") else tuple(c * 1.6 for c in base), bars=0.25 if mid in ("owl", "giant-owl", "hawk") else 0.0),
              "beak": K.flat(f"{pre}_Beak", E["beak"], 0.3, coat=0.4),
              "eye": K.eye(f"{pre}_Eye", E["eye"], white=tuple(c * 0.6 for c in E["eye"]), size=2.0),

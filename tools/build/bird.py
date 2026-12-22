@@ -17,6 +17,7 @@ from kit import A, Shape, Part, sphere, ellipsoid, cone, chain, torus, sstep, un
 
 MIR = np.array([-1.0, 1.0, 1.0])
 DEFAULTS = dict(
+    chord=1.45,                  # flight-feather length against the span (wing depth front to back)
     stout=1.0,                   # scaly mode: thickness of the shin and tarsus (a tarrasque's pillar legs: 2)
     height=1.0, span=2.4, tilt=35.0,          # standing height (m), wingspan (x height), body pitch (deg, chest up)
     bulk=1.0, neck=1.0, head=1.0, legs=1.0, feet=1.0, tail=1.0, wing_fold=0.35,
@@ -313,22 +314,22 @@ class Bird:
                 t = i / 9.0
                 root = wr + hand * (1.0 - 0.75 * t)
                 d = unit(unit(hand) * (1.0 - 0.85 * t) + back * (0.15 + 0.9 * t) + np.array([0, 0, -0.06]))
-                rows.append((root, d, (0.3 - 0.08 * t) * sp * 0.5, 0.045 * sp * 0.5, f"wing_{side}_03", 0.0))
+                rows.append((root, d, (0.3 - 0.08 * t) * sp * 0.5 * self.chord, 0.07 * sp * 0.5, f"wing_{side}_03", 0.0))
             for i in range(12):                                         # secondaries along the forearm
                 t = i / 11.0
                 root = wr + (el - wr) * t
                 d = unit(back + unit(hand) * (0.25 - 0.3 * t))
-                rows.append((root, d, (0.24 - 0.03 * t) * sp * 0.5, 0.05 * sp * 0.5, f"wing_{side}_02", 0.0))
+                rows.append((root, d, (0.24 - 0.03 * t) * sp * 0.5 * self.chord, 0.075 * sp * 0.5, f"wing_{side}_02", 0.0))
             for i in range(6):                                          # tertials at the elbow
                 t = i / 5.0
                 root = el + (sh - el) * t * 0.6
-                rows.append((root, unit(back - unit(hand) * 0.3), (0.2 - 0.05 * t) * sp * 0.5, 0.05 * sp * 0.5, f"wing_{side}_01", 0.0))
+                rows.append((root, unit(back - unit(hand) * 0.3), (0.2 - 0.05 * t) * sp * 0.5 * self.chord, 0.075 * sp * 0.5, f"wing_{side}_01", 0.0))
             for i in range(18):                                         # greater coverts over them
                 t = i / 17.0
                 root = wr + hand * 0.45 + (sh - wr - hand * 0.45) * t
                 d = unit(back + unit(hand) * (0.4 - 0.5 * t))
                 bone = f"wing_{side}_03" if t < 0.15 else f"wing_{side}_02" if t < 0.65 else f"wing_{side}_01"
-                rows.append((root + np.array([0, 0, 0.012 * u]), d, 0.11 * sp * 0.5, 0.04 * sp * 0.5, bone, 0.15))
+                rows.append((root + np.array([0, 0, 0.012 * u]), d, 0.11 * sp * 0.5 * self.chord, 0.06 * sp * 0.5, bone, 0.15))
             for i in range(16):                                         # lesser coverts on the leading edge
                 t = i / 15.0
                 root = (wr + hand * 0.2) + (sh - wr - hand * 0.2) * t
@@ -436,6 +437,7 @@ def feather_mat(name, dark, light, rough=0.6, bars=0.0):
     v = K._o(vane, "Factor", "Fac")
     col = N.mix(N.math("MULTIPLY", v, 0.2), col, N.mix(1.0, col, (0.6, 0.6, 0.6), "MULTIPLY"))
     N.link(N.grime(col, 0.25), b.inputs["Base Color"])
-    K._set(b, rough=rough, sheen=0.3)
+    K._set(b, rough=rough, sheen=0.12)
+    b.inputs["Specular IOR Level"].default_value = 0.25           # matte plumage: full specular reads grey
     N.link(N.bump(N.math("ADD", v, N.math("MULTIPLY", rach, 1.5)), 0.35, 0.0015), b.inputs["Normal"])
     return m
