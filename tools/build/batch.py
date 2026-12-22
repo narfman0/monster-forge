@@ -64,8 +64,22 @@ def main():
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--stages", default="make,look,export,lookgame")
     ap.add_argument("--no-promote", action="store_true")
+    ap.add_argument("--stale-before", metavar="REV", help="add every built creature whose model_rigged.glb predates commit REV")
+    ap.add_argument("--retry-failed", action="store_true", help="add every creature whose latest _batch.log line is FAILED")
     a = ap.parse_args()
     ids = list(a.ids)
+    out = ROOT / "out" / "srd-built"
+    if a.stale_before:
+        t = int(subprocess.run(["git", "log", "-1", "--format=%ct", a.stale_before], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+        ids += sorted(p.parent.name for p in out.glob("*/model_rigged.glb") if p.stat().st_mtime < t)
+    if a.retry_failed and LOG.exists():
+        last = {}
+        for l in LOG.read_text().splitlines():
+            f = l.split()
+            if len(f) > 2 and f[1] in ("OK", "FAILED"):
+                last[f[2]] = f[1]
+        ids += sorted(k for k, v in last.items() if v == "FAILED")
+    ids = list(dict.fromkeys(ids))                      # dedupe, keep order
     if a.wave is not None:
         plan = json.loads((ROOT / "data" / "build_plan.json").read_text())["monsters"]
         ids += [k for k, v in plan.items() if v["wave"] == a.wave and (ROOT / "tools" / "build" / "recipes" / f"{k}.py").exists()]
