@@ -30,6 +30,7 @@ DEFAULTS = dict(
     lid=12.0, lid_low=21.0,                                       # eyelids: degrees above / below the line of sight
     snout="", snout_len=1.0,     # an animal muzzle on the face: canine | bull | boar | cat | toad | beak | ape | reptile
     skeleton=0,                  # 1: bare bones (ribcage, pelvis, limb bones, a skull) instead of flesh
+    legless=0,                   # 1: no legs; the body tapers from the hips into a whirling column (spirits, elementals, genies)
 )
 
 
@@ -70,6 +71,8 @@ class Body:
         self._torso(); self._legs(); self._arms(); self._head(); self._snout()
         if self.skeleton:
             self._bones_only()
+        if self.legless:
+            self._column()
 
     # ------------------------------------------------------------ places
     def arm_pt(self, p, side=1):
@@ -290,6 +293,22 @@ class Body:
             for off in (-0.011, 0.011):
                 o_ = self.arm_R(sg) @ np.array([0, off, 0])
                 b(cone(p1 + o_, p2 + o_ * 1.2, 0.009, 0.008), f"forearm.{S_}", 0.003)
+
+    def _column(self):
+        """Replace the legs with a twisting column of vapour / flame / water narrowing toward the floor."""
+        s, T = self.S, self.T
+        legs = ("thigh", "shin", "foot", "toe")
+        s.ops = [o for o in s.ops if not (o[0] == "u" and (o[3] or "").split(".")[0] in legs)]
+        n = 14
+        zs = np.linspace(T + 0.05, 0.12, n)
+        tt = np.linspace(0, 1, n)
+        pts = np.stack([0.05 * np.sin(tt * 5.0) * tt, 0.03 + 0.06 * np.cos(tt * 5.0) * tt, zs], 1)
+        rr = 0.15 * (1 - tt) ** 1.2 + 0.025
+        s.add(chain(pts, rr), 0.05, "hips", 0.15)
+        for k in range(3):                                         # trailing wisps spiralling off the column
+            a0 = k * 2.1
+            ww = [np.array([0.12 * math.cos(a0 + 2.5 * t_), 0.12 * math.sin(a0 + 2.5 * t_) + 0.03, T - 0.15 - 0.6 * t_ * T]) * np.array([1 + t_, 1 + t_, 1]) for t_ in np.linspace(0, 1, 6)]
+            s.add(chain(np.array(ww), np.linspace(0.045, 0.008, 6)), 0.04, "hips", 0.08)
 
     def snout_reach(self):
         return 0.0 if not self.snout else (0.14 * self.snout_len + 0.04)

@@ -808,15 +808,15 @@ FOLK.update({
 })
 
 def _spirit(look, height, col, glow, robe, eye, eye_glow=5.0, hood=False, hair=None, wear_extra=(), skin_kind="spirit", **body):
-    b = dict(height=height, bulk=0.85, cheek=0.7)
+    b = dict(height=height, bulk=0.85, cheek=0.7, legless=1)
     b.update(body)
-    W = [("shirt", "robe", dict(sleeves="long", off=0.02, hem=None)),
-         ("skirt", "robe", dict(z1="ankle", loose=0.85, flare=0.1, hem_ragged=0.14, ripple=0.02))]
+    W = [] if robe is None else [("shirt", "robe", dict(sleeves="long", off=0.02, hem=None)),
+                                  ("skirt", "robe", dict(z1="ankle", loose=0.85, flare=0.1, hem_ragged=0.14, ripple=0.02))]
     if hood:
         W.append(("hood", "robe", {}))
     W += list(wear_extra)
     return dict(look=look, body=b, skin=col, skin_mat=(skin_kind, col, glow), eye=eye, eye_glow=eye_glow, hair=hair, beard=None,
-                mats={"robe": (skin_kind, robe, glow * 0.8)}, wear=W)
+                mats={} if robe is None else {"robe": (skin_kind, robe, glow * 0.8)}, wear=W)
 
 
 FOLK.update({
@@ -833,16 +833,16 @@ FOLK.update({
                       1.75, (0.005, 0.005, 0.006), 0.0, (0.005, 0.005, 0.006), (0.6, 0.65, 0.7), eye_glow=2.0, bulk=0.75,
                       nose=0.4, lips=0.2, ear=0.4, wear_extra=()),
     "invisible-stalker": _spirit("an invisible stalker made visible: a 2.4 m vague humanoid shape of swirling grey-white wind, no face, "
-                                 "the lower body a tapering whirl", 2.4, (0.55, 0.6, 0.65), 0.3, (0.6, 0.65, 0.7), (0.8, 0.85, 0.9),
+                                 "the lower body a tapering whirl", 2.4, (0.55, 0.6, 0.65), 0.3, None, (0.8, 0.85, 0.9),
                                  eye_glow=1.0, bulk=0.9, nose=0.3, lips=0.2, eyes=0.5),
     "air-elemental": _spirit("an air elemental: a 4.5 m roaring column of grey-white cloud and wind, a vague head and arms at the top, "
-                             "flaring into a whirlwind below", 4.5, (0.6, 0.65, 0.7), 0.25, (0.65, 0.7, 0.75), (0.85, 0.9, 1.0), eye_glow=3.0,
+                             "flaring into a whirlwind below", 4.5, (0.6, 0.65, 0.7), 0.25, None, (0.85, 0.9, 1.0), eye_glow=3.0,
                              bulk=1.1, shoulders=1.2, nose=0.3, lips=0.2, arms=1.15),
     "fire-elemental": _spirit("a fire elemental: a 3.6 m roaring humanoid flame, white-hot core and orange-red flickering edges, "
-                              "blazing eyes, a body that tapers into a fiery column", 3.6, (1.0, 0.35, 0.04), 6.0, (1.0, 0.25, 0.02), (1.0, 0.95, 0.6),
-                              eye_glow=12.0, hair=("wild", (1.0, 0.4, 0.03)), bulk=0.9, skin_kind="glow"),
+                              "blazing eyes, a body that tapers into a fiery column", 3.6, (1.0, 0.35, 0.04), 6.0, None, (1.0, 0.95, 0.6),
+                              eye_glow=12.0, hair=None, bulk=0.9, skin_kind="fire"),
     "water-elemental": _spirit("a water elemental: a 3.6 m surging wave of clear blue-green water in a vaguely humanoid shape, "
-                               "foam at the crest and arms", 3.6, (0.3, 0.6, 0.65), 0.0, (0.25, 0.55, 0.6), (0.8, 0.95, 1.0), eye_glow=2.0,
+                               "foam at the crest and arms", 3.6, (0.3, 0.6, 0.65), 0.0, None, (0.8, 0.95, 1.0), eye_glow=2.0,
                                skin_kind="water", bulk=1.2, shoulders=1.15, nose=0.3, lips=0.2),
     "earth-elemental": dict(look="an earth elemental: a 3 m hulking mass of rough brown rock and packed earth, boulder fists, a "
                                  "craggy head with deep eye hollows glowing faintly",
@@ -853,7 +853,7 @@ FOLK.update({
                                   ("bracers", "rock", dict(off=0.03)), ("greaves", "rock", dict(off=0.03))]),
     "djinni": dict(look="a djinni: a 3.6 m genie with sky-blue skin, a black topknot and beard, gold earrings and arm bands, bare "
                         "chest, a silk sash, the lower body a swirling whirlwind of cloud",
-                   body=dict(height=3.6, bulk=1.25, shoulders=1.15, jaw=1.1, brow=1.15, ears="point", ear=1.0),
+                   body=dict(height=3.6, bulk=1.25, shoulders=1.15, jaw=1.1, brow=1.15, ears="point", ear=1.0, legless=1),
                    skin=(0.15, 0.3, 0.55), eye=(0.9, 0.85, 0.5), eye_glow=2.0, hair=("topknot", "black"), beard=(0.7, "black"),
                    mats={"cloud": ("spirit", (0.6, 0.7, 0.8), 0.4), "sash": ("cloth", (0.5, 0.3, 0.05)), "gold": ("metal", (0.75, 0.55, 0.18))},
                    wear=[("skirt", "cloud", dict(z0=None, z1="ankle", loose=0.9, flare=0.35, ripple=0.04, hem_ragged=0.15)), ("belt", "sash", dict(width=0.1)),
@@ -885,8 +885,22 @@ def _mat(name, spec):
         return K.glow(name, col, spec[2] if len(spec) > 2 else 4.0)
     if kind == "scale":                                            # reptile scales, not metal
         return K.scales(name, col, tuple(c * 0.4 for c in col), size=spec[2] if len(spec) > 2 else 90.0, metal=0.0, rough=0.45)
-    if kind == "spirit":                                           # pale, faintly self-lit ectoplasm
-        return K.glow(name, col, spec[2] if len(spec) > 2 else 0.6, base=tuple(c * 0.6 for c in col))
+    if kind == "spirit":                                           # pale, faintly self-lit ectoplasm, matte
+        m = K.glow(name, col, spec[2] if len(spec) > 2 else 0.6, base=tuple(c * 0.6 for c in col))
+        m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.65
+        return m
+    if kind == "fire":                                             # dark ember crust with saturated flame flowing through it
+        m, nt, b = K._new(name); N = K.Nodes(nt)
+        P = N.rest()
+        mp = N.node("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1.0, 1.0, 0.35); N.link(P, mp.inputs[0])
+        n = N.noise(mp.outputs[0], spec[2] if len(spec) > 2 else 6.0, 5.0, 0.65)
+        heat = N.ramp(n, [(0.35, (0, 0, 0)), (0.75, (1, 1, 1))])
+        flame = N.ramp(n, [(0.35, (0.25, 0.015, 0.0)), (0.55, (0.9, 0.18, 0.0)), (0.75, (1.0, 0.55, 0.05)), (0.9, (1.0, 0.9, 0.5))])
+        N.link(N.mix(heat, (0.02, 0.008, 0.005), (0.3, 0.06, 0.0)), b.inputs["Base Color"])
+        N.link(flame, b.inputs["Emission Color"])
+        N.link(N.math("MULTIPLY", heat, 2.2), b.inputs["Emission Strength"])
+        K._set(b, rough=0.7)
+        return m
     if kind == "water":
         return K.glass(name, col, rough=0.05, ior=1.33)
     if kind == "cloth":
