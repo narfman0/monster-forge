@@ -1029,5 +1029,7 @@ def make(mid):
                 if k in kw and isinstance(kw[k], str):
                     kw[k] = M[kw[k]]
             getattr(O, fn)(B, arm, M[mat], f"{pre}{i:02d}_{fn}", **kw)
+        import weapons                                             # held weapons and shields (weapons.WEAPONS[mid])
+        weapons.equip(B, arm, mid)
         return arm
     return build, look
