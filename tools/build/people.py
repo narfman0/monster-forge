@@ -862,8 +862,9 @@ FOLK.update({
                    body=dict(height=1.75, bulk=0.75, cheek=0.7, legless=1, ear=0.4, blank=1, noseless=1, eye_r=0.55),
                    skin=(0.008, 0.008, 0.009), skin_mat=("smoke", (0.008, 0.008, 0.009), 4.0), eye=(0.6, 0.65, 0.7), eye_glow=2.5,
                    hair=None, beard=None, mats={"smoke": ("smoke", (0.007, 0.007, 0.008), 4.0)},
-                   wear=[("tatters", "smoke", dict(z0=1.22, z1=0.16, strips=12, loose=0.42, flare=0.07, ripple=0.016, ragged=0.25, tip=0.36,
-                                                   split=0.35, off=0.015, swirl=35.0, wave=0.03, thick=0.012, lift=0.01, seed=5))]),
+                   wear=[("tatters", "smoke", dict(z0=1.22, z1=0.3, strips=12, loose=0.2, flare=0.0, ripple=0.012, ragged=0.22, tip=0.5,
+                                                   split=0.3, off=0.012, swirl=25.0, wave=0.03, thick=0.012, lift=0.01, seed=5,
+                                                   taper=0.62, trail=0.14))]),
     "invisible-stalker": _spirit("an invisible stalker made visible: a 2.4 m vague humanoid shape of swirling grey-white wind, no face, "
                                  "the lower body a tapering whirl", 2.4, (0.55, 0.6, 0.65), 0.3, None, (0.8, 0.85, 0.9),
                                  eye_glow=1.0, bulk=0.9, nose=0.3, lips=0.2, eyes=0.5),
@@ -980,6 +981,26 @@ def _smoke_column(B):
 
 
 FOLK["shadow"]["body_fn"] = FOLK["wraith"]["body_fn"] = _smoke_column
+
+
+def _shadow_taper(B):
+    """Shadow: no pelvis or seat flaring below the waist, and a smoke column that narrows from the waist toward the floor
+    (its tatters taper over it), so the figure tapers into tendrils instead of belling out over the hips like a dress."""
+    if B.legless != 1:
+        return
+    from kit import chain, ellipsoid
+    B.S.ops = B.S.ops[:-4]                                       # Body._column's column and its three wisps
+    o = B.S.ops
+    if [x[3] for x in o[:3]] == ["hips"] * 3:                    # _torso's pelvis and two seat pieces: one slim pelvis
+        B.S.ops = [("u", ellipsoid((0, 0.015, B.T + 0.06), (0.105, 0.07, 0.11)), o[0][2], "hips", o[0][4])] + o[3:]
+    tt = np.linspace(0, 1, 10)
+    tk = next(w[2] for w in FOLK["shadow"]["wear"] if w[0] == "tatters")   # follow the tatters' sweep back
+    zs = np.linspace(B.T + 0.05, 0.5, 10)
+    ys = 0.015 + tk["trail"] * np.clip((tk["z0"] - zs) / (tk["z0"] - tk["z1"]), 0, 1) ** 2
+    B.S.add(chain(np.stack([np.zeros(10), ys, zs], 1), 0.095 * (1 - 0.65 * tt)), 0.05, "hips", 0.12)
+
+
+FOLK["shadow"]["body_fn"] = _shadow_taper
 PEOPLE.update(FOLK)
 
 

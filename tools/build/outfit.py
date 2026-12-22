@@ -291,9 +291,10 @@ def cloak(B, arm, mat, name, z1=None, lining=None, hood_up=False, off=0.05):
 
 
 def hood(B, arm, mat, name, off=0.032, peak=0.04):
-    """A hood up over the head, open at the face, a cowl over the shoulders."""
+    """A hood up over the head, open at the face, a cowl over the shoulders. The head is clamped by `_HeadBound`, or a
+    thin-lipped face (lips ~0.2) grows a slab out to the mesh box at mouth height."""
     H, HC = B.head, B.HC
-    sub = B.S.only(lambda b: b in ("head", "neck") or part(b) == "chest")
+    sub = _HeadBound(B, B.S.only(lambda b: b in ("head", "neck") or part(b) == "chest"))
     zc = HC[2] - 0.025 * H                                       # an oval opening round the face
     face = lambda P: np.minimum((HC[1] - 0.0 * H) - P[:, 1],
                                 (1.0 - np.sqrt((P[:, 0] / (0.08 * H)) ** 2 + ((P[:, 2] - zc) / (0.115 * H)) ** 2)) * 0.08 * H)
@@ -760,13 +761,16 @@ def pincers(B, arm, mat, name, size=1.0):
 
 # ------------------------------------------------------------------ undead and spirit garments
 def tatters(B, arm, mat, name, z0=None, z1=None, strips=18, split=0.45, tip=0.3, ragged=0.12, off=0.03, flare=0.1,
-            loose=0.84, ripple=0.012, folds=18, arc=None, thick=0.004, lift=0.006, seed=13, swirl=0.0, wave=0.0):
+            loose=0.84, ripple=0.012, folds=18, arc=None, thick=0.004, lift=0.006, seed=13, swirl=0.0, wave=0.0,
+            taper=0.0, trail=0.0):
     """Cloth hanging in ragged tongues: a skirt grid from z0 down to z1 cut into `strips` strips that meet edge to edge
     above `split` (fraction of the way down) and narrow below it into rounded, uneven ends `tip` of their width (a
     tattered robe hem, or the smoking lower edge of a shadow), each strip up to `ragged` m shorter than z1. Every other
     strip sits `lift` further out so neighbours overlap instead of z-fighting. Hips-dominant skirt weights (the walk
     shears the cloth instead of tearing it). arc=(a0, a1) degrees keeps only those strips (0 = left, 90 = back, 270 = front).
-    Smoke: `swirl` degrees twists the strips round the body toward their ends, `wave` m sways each one sideways."""
+    Smoke: `swirl` degrees twists the strips round the body toward their ends, `wave` m sways each one sideways, `taper`
+    draws the ring in toward the middle going down (0.6 = the hem 60% narrower: a column of tendrils, not a bell) and
+    `trail` m sweeps the lower strips back."""
     z0 = B.T + 0.08 if z0 is None else z0
     z1 = B.ANK[2] + 0.08 if z1 is None else z1
     m = 5                                                        # columns per strip; neighbours share their edge column
@@ -774,6 +778,15 @@ def tatters(B, arm, mat, name, z0=None, z1=None, strips=18, split=0.45, tip=0.3,
     G, D, a = B.skirt(z0, z1, off=off, flare=flare, ripple=ripple, folds=folds, loose=loose, na=na, nz=26)
     deg = np.degrees(a) % 360
     t = np.linspace(0, 1, G.shape[1])
+    cy = 0.012 + trail * t ** 2                                  # the ring's middle, swept back going down
+    if taper or trail:                                           # narrower going down, but never inside the body
+        G = G.copy()
+        R = np.hypot(G[..., 0], G[..., 1] - 0.012)
+        under = Offset(B.S.only(lambda b: (b or "").split(".")[0] in ("hips", "thigh", "shin")), off)
+        for j in range(G.shape[1]):
+            O = np.tile([0, cy[j], G[0, j, 2]], (na, 1))
+            rb = np.clip(((K.trace(under, O, D) - O) * D).sum(1), 0.0, 0.45)
+            G[:, j, :2] = O[:, :2] + D[:, :2] * np.maximum(R[:, j] * (1 - taper * t[j] ** 1.2), rb)[:, None]
     rng = np.random.default_rng(seed)
     p = Part(name)
     for k in range(strips):
@@ -795,8 +808,8 @@ def tatters(B, arm, mat, name, z0=None, z1=None, strips=18, split=0.45, tip=0.3,
             S = S + np.array([-dc[1], dc[0], 0.0])[None, None, :] * (wave * t * np.sin(2 * np.pi * 1.3 * t + ph))[None, :, None]
         if swirl:
             th = np.radians(swirl) * t ** 1.5
-            x, y = S[..., 0], S[..., 1] - 0.012
-            S[..., 0], S[..., 1] = x * np.cos(th) - y * np.sin(th), x * np.sin(th) + y * np.cos(th) + 0.012
+            x, y = S[..., 0], S[..., 1] - cy[None, :]
+            S[..., 0], S[..., 1] = x * np.cos(th) - y * np.sin(th), x * np.sin(th) + y * np.cos(th) + cy[None, :]
         V, Fs = K.sheet(S, thick)
         p.add((V, Fs), mat, weights=B.skirt_weights(V))
     return p.object(arm, sharp=50)
@@ -821,33 +834,37 @@ class _HeadBound(Shape):
         return np.maximum(d, np.minimum.reduce([sph, cap, P[:, 2] - self.zc]).astype(d.dtype))
 
 
-def cowl(B, arm, mat, name, off=0.04, peak=0.07, depth=0.015, face=(0.09, 0.1), face_z=-0.035, crown_mat=None, gem=None,
+def cowl(B, arm, mat, name, off=0.035, peak=0.035, face=(0.085, 0.105), face_z=-0.03, flare=0.45, crown_mat=None, gem=None,
          points=7, crown_h=0.13, crown_z=0.075, bottom=0.03):
-    """A deep hood pulled up round the head: its front edge brought `depth` forward round the face, a peak `peak` up and
-    back, down to `bottom` m above the shoulder joints (tucked under a mantle, whose offset is larger). The oval opening
-    (`face` = half width, half height in head units, centred `face_z` head units below the skull's middle) frames the
-    face from chin to brow; keep it shallow, or the hood's sides hide the face in a three-quarter view. `crown_mat`: a
+    """A soft cloth hood pulled up round the head: a rounded dome `off` m clear of the skull (its crown drawn `peak` m up
+    and back), falling smoothly onto the shoulders as a round drape that ends `bottom` m above the shoulder joints
+    (tucked under a mantle). Built from two smooth primitives rather than an offset of the head, so the face's flat
+    pieces (thin lips) can't grow a slab and nothing boxes in the neck below the chin. The oval opening (`face` = half
+    width, half height in head units, centred `face_z` head units below the skull's middle) widens by `flare` toward its
+    rim, so the face shows in front and three-quarter views and the hood's shadowed inside frames it. `crown_mat`: a
     tall spiked crown worn over the hood above the opening (`points` spikes, tallest at the front, `crown_h` head units;
     `gem` at the front), so the silhouette keeps the crown at full-body distance."""
     H, HC, J = B.head, B.HC, B.J
-    sub = _HeadBound(B, B.S.only(lambda b: b in ("head", "neck") or part(b) == "chest"))
+    S = Shape()                                                  # dome over the skull + a round drape over the shoulders
+    S.add(ellipsoid(B.hp(0, 0.015, 0.025), np.array([0.077 * H + off, 0.105 * H + off, 0.095 * H + off])), 0.0, "head", 0.1)
+    S.add(ellipsoid(np.array([0, 0.03, J[2] + 0.02]), np.array([0.95 * J[0], 0.075 * B.bulk + 0.07, 0.15])), 0.05, "chest", 0.1)
     zc, fw, fh = HC[2] + face_z * H, face[0] * H, face[1] * H
-    hole = lambda P: np.minimum(HC[1] - P[:, 1], (1.0 - np.sqrt((P[:, 0] / fw) ** 2 + ((P[:, 2] - zc) / fh) ** 2)) * 0.08 * H)
-    clips = [lambda P: (J[2] + bottom) - P[:, 2], hole, lambda P: np.abs(P[:, 0]) - 0.2 * B.shoulders]
+
+    def hole(P):                                                 # the opening, flaring toward the front rim
+        s = 1 + flare * np.clip((HC[1] - 0.06 * H - P[:, 1]) / (0.08 * H), 0, 1)
+        return np.minimum(HC[1] - P[:, 1], (1.0 - np.sqrt((P[:, 0] / (fw * s)) ** 2 + ((P[:, 2] - zc) / (fh * s)) ** 2)) * 0.08 * H)
+    clips = [lambda P: (J[2] + bottom) - P[:, 2], hole]
 
     def deform(P):
         P = np.array(P, float)
         up = sstep(HC[2] + 0.04 * H, B.top + 0.03, P[:, 2]) * sstep(HC[1] - 0.05, HC[1] + 0.1, P[:, 1])
-        P = P + np.array([0, 1.0, 0.7])[None, :] * (peak * up)[:, None]
-        fwd = sstep(HC[1] + 0.02 * H, HC[1] - 0.09 * H, P[:, 1]) * sstep(J[2] + 0.02, HC[2] - 0.08 * H, P[:, 2])
-        P[:, 1] -= depth * fwd
-        return P
+        return P + np.array([0, 1.0, 0.7])[None, :] * (peak * up)[:, None]
     lo = np.array([-0.32, HC[1] - 0.22 * H, J[2] - 0.05]); hi = np.array([0.32, HC[1] + 0.24 * H, B.top + 0.1])
-    V, Q = Offset(sub, off, clips).mesh(lo, hi, _h(B), band=8)
+    V, Q = Offset(S, 0.0, clips).mesh(lo, hi, _h(B), band=8)
     V = _folds(deform(V), Q, 0.003)
     p = Part(name).add((V, Q), mat, weights=B.weights(V, B.S.only(lambda b: b in ("head", "neck", "chest"))))
     if crown_mat is not None:
-        hf = Offset(_HeadBound(B, B.S.only(lambda b: b == "head")), off + 0.007)
+        hf = Offset(S.only(lambda b: b == "head"), 0.007)
         c0 = np.array([HC[0], HC[1] + 0.01 * H, HC[2] + crown_z * H])
         P, N = ring(hf, c0, 72); P2, N2 = ring(hf, c0 + np.array([0, 0, 0.016 * H]), 72)
         P, P2 = deform(P), deform(P2)
