@@ -24,6 +24,12 @@ SPIDERS = {
                          pattern="runes"),
 }
 
+SPIDERS["drider"] = dict(look="a drider: the lower body of a giant black spider and, rising from where its head would be, the torso, arms and "
+                               "head of a drow with dark grey-violet skin, white hair and red eyes",
+                         a=dict(size=1.0, body_h=0.5, legs=4, leg_len=1.0, eyes=0, fangs=0.15, palps=0.15, hair=0.0),
+                         col=((0.03, 0.025, 0.03), (0.008, 0.007, 0.009), (0.12, 0.1, 0.13), (0.1, 0.08, 0.12)), eye=(0.9, 0.1, 0.05), glow=0.0,
+                         pattern="plain", torso=dict(scale=1.0, bulk=0.95))
+
 
 def make(mid):
     E = SPIDERS[mid]
@@ -53,8 +59,22 @@ def make(mid):
         skin = K.fur_mat(f"{pre}_Skin", base=base, dark=dark, pale=pale, bare=bare, rough=0.6, scale=1.0)
         eye = K.glow(f"{pre}_Eye", E["eye"], E["glow"], base=tuple(c * 0.3 for c in E["eye"])) if E["glow"] else K.flat(f"{pre}_Eye", (0.01, 0.01, 0.01), 0.1, coat=1.0)
         fang = K.flat(f"{pre}_Fang", (0.012, 0.01, 0.01), 0.22, coat=0.6)
-        arm = K.armature(f"{pre}_Rig", S.bones())
+        TI = None
+        bones = S.bones()
+        if E.get("torso"):                                          # a drider: a drow's torso rising from the front of the spider
+            import torso as TS
+            tw = E["torso"]
+            base = S.PRO + np.array([0, -S.PRO_R[1] * 0.55, S.PRO_R[2] * 0.55])
+            TB, TI = TS.add_torso(S.S, base, tw.get("scale", 1.0), parent="body", female=tw.get("female", False), bulk=tw.get("bulk", 1.0))
+            bones = bones + TB
+            S.box = (lambda box0, top: (lambda pad=None: (lambda lh: (np.minimum(lh[0], top - 0.6), np.maximum(lh[1], top + 0.1)))(box0())))(S.box, TI["top"])
+            tone0 = tone
+            tone = lambda V, N: np.where(V[:, 2] > base[2] + 0.02, 0.0, tone0(V, N))    # the torso takes the pale (skin) end
+        arm = K.armature(f"{pre}_Rig", bones)
         S.build(arm, skin, eye, fang, tone=tone)
+        if TI:
+            TS.torso_eyes(arm, TI, K.glow(f"{pre}_TEye", (0.9, 0.1, 0.05), 3.0), f"{pre}_TorsoEyes")
+            TS.hair(arm, TI, K.hair(f"{pre}_Hair", (0.75, 0.75, 0.78)), f"{pre}_Hair", length=1.3)
         if E["pattern"] == "runes":                                       # glowing marks on the abdomen
             p = K.Part(f"{pre}_Marks")
             g = K.glow(f"{pre}_Glow", (0.25, 0.45, 1.0), 4.0, base=(0.02, 0.03, 0.08))

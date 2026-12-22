@@ -408,7 +408,8 @@ class Quad:
             EV[-2] = (0, 0, -er); EV[-1] = (0, 0, er)
             ang = np.arccos(np.clip(EV[:, 2] / er, -1, 1))
             p.add((K.xf(EV, K.frame(c, look, (0, 0, 1))), EF), eye, bone="head", attrs={"eye": ang})
-        out.append(p.object(arm))
+        if self.EYES:
+            out.append(p.object(arm))
         if claw is not None:
             p = Part(f"{self.prefix}_Claws")
             for leg, tp, d in getattr(self, "toe_tips", []):

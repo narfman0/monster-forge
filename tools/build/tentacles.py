@@ -34,6 +34,12 @@ CREATURES = {
                         "jagged teeth, an eye stalk, and two long tentacles ending in spiked leafy pads",
                    size=2.4, kind="otyugh", n=2, tl=1.6, tr=0.05, col=((0.17, 0.12, 0.07), (0.05, 0.035, 0.02), (0.35, 0.3, 0.2)),
                    eye=(0.8, 0.7, 0.2)),
+    "xorn": dict(look="a xorn: a 1.5 m barrel-shaped creature of pebbly stone-grey hide, a wide toothed mouth on top of its head, three "
+                      "eyes around its body, three thick clawed arms and three stubby legs set radially", size=1.5, kind="xorn", n=6, tl=0.5, tr=0.07,
+                 col=((0.2, 0.19, 0.17), (0.06, 0.055, 0.05), (0.4, 0.38, 0.34)), eye=(0.8, 0.7, 0.3)),
+    "cloaker": dict(look="a cloaker: a 2.4 m manta-like creature of black leathery hide spread like a cloak, a pale face-like underside "
+                         "with red eyes and fangs, a whip tail", size=2.4, kind="cloaker", n=5, tl=0.6, tr=0.02,
+                    col=((0.02, 0.02, 0.025), (0.008, 0.008, 0.01), (0.4, 0.37, 0.35)), eye=(0.9, 0.08, 0.04)),
     "darkmantle": dict(look="a darkmantle: a small squid-like cave predator with a black domed mantle that hangs like a stalactite, "
                             "a skirt of webbing between its tentacles", size=0.7, kind="darkmantle", n=8, tl=0.9, tr=0.05,
                        col=((0.03, 0.03, 0.035), (0.01, 0.01, 0.012), (0.2, 0.18, 0.2)), eye=(0.5, 0.05, 0.05)),
@@ -112,6 +118,28 @@ class Tentacled:
             self._eyes([(0, self.tents[-1][2][-1] - self.C + np.array([0, -0.02, 0.02]) * u, 0.05 * u)])
             for sg in (1, -1):
                 self._tent(self.C + np.array([sg * 0.34, -0.05, 0.1]) * u, unit(np.array([sg * 1.0, -0.3, 0.2])), E["tl"] * u, E["tr"] * u)
+        elif k == "xorn":                                          # three legs and three arms round a barrel, the mouth on top
+            self.C = np.array([0, 0, 0.5 * u])
+            s.add(ellipsoid(self.C, (0.3 * u, 0.3 * u, 0.36 * u)), 0.1 * u, "body", 0.3 * u)
+            s.cut(ellipsoid(self.C + np.array([0, 0, 0.36]) * u, (0.14 * u, 0.14 * u, 0.06 * u)), 0.03 * u)
+            self._eyes([(0, np.array([math.sin(a) * 0.27, -math.cos(a) * 0.27, 0.18]) * u, 0.04 * u) for a in (0, 2.094, 4.189)], look=None)
+            self.EYES = [(c, unit(np.array([c[0], c[1], 0.1 * u])), er) for c, _, er in self.EYES]
+            for j in range(3):
+                a = 2 * math.pi * j / 3 + math.pi / 3
+                d = np.array([math.sin(a), -math.cos(a), 0])
+                self._tent(self.C + d * 0.22 * u - np.array([0, 0, 0.25 * u]), unit(d * 0.4 + np.array([0, 0, -1.0])), 0.3 * u, 0.09 * u, segs=2, taper=0.4, curl=0.0)
+            for j in range(3):
+                a = 2 * math.pi * j / 3
+                d = np.array([math.sin(a), -math.cos(a), 0])
+                self._tent(self.C + d * 0.28 * u + np.array([0, 0, 0.1 * u]), unit(d + np.array([0, 0, 0.3])), 0.55 * u, 0.07 * u, segs=3, taper=0.5, curl=-0.3)
+        elif k == "cloaker":                                       # a flat leathery cloak spread over the floor, four corners and a tail
+            self.C = np.array([0, 0, 0.12 * u])
+            s.add(ellipsoid(self.C, (0.18 * u, 0.25 * u, 0.06 * u)), 0.05 * u, "body", 0.2 * u)
+            self._eyes([(sg, np.array([sg * 0.06, -0.18, -0.02]) * u, 0.02 * u) for sg in (1, -1)], look=(0, -0.6, -0.4))
+            for j, (dx, dy) in enumerate(((1, -0.6), (-1, -0.6), (1, 0.7), (-1, 0.7))):
+                self._tent(self.C + np.array([dx * 0.12, dy * 0.15, 0]) * u, unit(np.array([dx, dy, -0.1])), 0.45 * u, 0.04 * u, segs=3, taper=0.8, curl=0.0)
+            self._tent(self.C + np.array([0, 0.25, 0]) * u, unit(np.array([0, 1.0, -0.1])), 0.6 * u, 0.025 * u, segs=4, taper=0.9, curl=0.6)
+            self.CLOAK = True
         elif k == "darkmantle":
             self.C = np.array([0, 0, 0.45 * u])
             s.add(ellipsoid(self.C + np.array([0, 0, 0.15]) * u, (0.28 * u, 0.28 * u, 0.3 * u)), 0.1 * u, "body", 0.3 * u)
@@ -188,6 +216,21 @@ class Tentacled:
         tentw = sum(v for k_, v in w.items() if k_.startswith("tent"))
         under = np.clip(sstep(0.1, -0.5, Nn[:, 2]) * tentw, 0, 1)
         Part(f"{self.prefix}_Body").add((V, Q), M["skin"], weights=w, attrs={"under": under}).object(arm)
+        if getattr(self, "CLOAK", False):                          # the cloak: a skin stretched between the body and the four corners
+            corners = [self.tents[i][2] for i in (0, 2, 3, 1)]      # front-l, back-l, back-r, front-r round the body
+            pc = Part(f"{self.prefix}_Cloak")
+            for a_, b_, (ja, jb) in zip(corners, corners[1:] + corners[:1], ((0, 2), (2, 3), (3, 1), (1, 0))):
+                nu, nv = len(a_), 8
+                G = np.zeros((nu, nv, 3))
+                for i in range(nu):
+                    for jj, v in enumerate(np.linspace(0, 1, nv)):
+                        G[i, jj] = a_[i] * (1 - v) + b_[i] * v - np.array([0, 0, 0.01 * u * math.sin(math.pi * v)])
+                CV, CF = K.sheet(G, 0.006 * u)
+                n_ = len(CV)
+                wa = np.tile(1 - np.linspace(0, 1, nv), nu); wa = np.concatenate([wa, wa])[:n_]
+                pc.add((CV, CF), M["skin"], weights={f"tent_{ja + 1:02d}_01": wa * 0.5, f"tent_{jb + 1:02d}_01": (1 - wa) * 0.5, "body": np.full(n_, 0.5)},
+                       attrs={"under": np.zeros(n_)})
+            pc.object(arm)
         p = Part(f"{self.prefix}_Eyes")
         for c, look, er in self.EYES:
             tt = np.linspace(0, np.pi, 18)[1:-1]

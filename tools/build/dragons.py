@@ -107,6 +107,18 @@ OTHERS = {
                           horns="none", spikes=0.5, tail_tip="spikes", snout=1.1),
                    c=dict(base=(0.06, 0.07, 0.035), dark=(0.015, 0.018, 0.01), pale=(0.3, 0.28, 0.18), membrane=(0.12, 0.08, 0.04),
                           horn=((0.1, 0.08, 0.05), (0.5, 0.45, 0.35)), eye=(0.85, 0.6, 0.05))),
+    "dragon-turtle": dict(look="a dragon turtle: a 15 m sea dragon with a vast domed shell of dark green plates ridged with spikes, a "
+                                "long scaly neck, a horned dragon head, thick flippered legs, a long tail",
+                          d=dict(height=3.5, length=4.0, bulk=2.2, neck=2.6, head=1.5, leg_r=2.4, paws=1.8, tail=4.5, wing_span=1.0, wings=0.0,
+                                 horns="swept", spikes=0.7, tail_tip="spikes", snout=1.0, shell=1.0),
+                          c=dict(base=(0.05, 0.1, 0.06), dark=(0.012, 0.025, 0.015), pale=(0.4, 0.42, 0.25), membrane=(0.05, 0.1, 0.06),
+                                 horn=((0.12, 0.1, 0.06), (0.6, 0.55, 0.4)), eye=(0.9, 0.7, 0.1))),
+    "hydra": dict(look="a hydra: a 6 m reptilian body on four squat legs with five long serpentine necks, each ending in a snarling "
+                        "horned head, mottled green-bronze scales and a pale belly",
+                  d=dict(height=1.8, length=1.6, bulk=1.7, neck=1.9, head=1.0, leg_r=2.0, paws=1.5, tail=2.6, wing_span=1.0, wings=0.0,
+                         horns="none", spikes=0.5, tail_tip="spikes", snout=1.0, neck_r=0.65, heads=(-0.8, -0.4, 0.0, 0.4, 0.8)),
+                  c=dict(base=(0.08, 0.1, 0.03), dark=(0.02, 0.025, 0.01), pale=(0.45, 0.4, 0.22), membrane=(0.05, 0.08, 0.03),
+                         horn=((0.1, 0.08, 0.05), (0.55, 0.5, 0.38)), eye=(0.9, 0.6, 0.05))),
     "pseudodragon": dict(look="a pseudodragon: a cat-sized dragon with red-brown scales, a small horned head, big amber eyes, "
                               "delicate wings and a long tail ending in a stinger barb",
                          d=dict(height=0.22, length=0.2, bulk=1.1, neck=0.13, head=1.6, leg_r=1.6, paws=1.3, tail=0.5, wing_span=2.4,
@@ -124,9 +136,9 @@ def make_other(mid):
         u = dd["height"] / 0.8
         pre = mid[:3].capitalize()
         D = Dragon(pre, fast=fast, height=dd["height"], length=dd["length"], bulk=dd["bulk"], chest=1.2, waist=0.9, neck=dd["neck"], neck_up=40.0,
-                   neck_r=1.2, head=dd["head"], head_down=8.0, legs="digitigrade", leg_r=dd["leg_r"], paws=dd["paws"], stance=1.3,
+                   neck_r=dd.get("neck_r", 1.2), head=dd["head"], head_down=8.0, legs="digitigrade", leg_r=dd["leg_r"], paws=dd["paws"], stance=1.3,
                    tail=dd["tail"], tail_r=1.4, tail_droop=30.0, tail_lift=12.0, tail_bones=9, snout=dd["snout"], horns=dd["horns"],
-                   wings=1.0, wing_span=dd["wing_span"], wing_fold=0.45, wing_arms=dd.get("wing_arms", False), spikes=dd["spikes"],
+                   wings=dd.get("wings", 1.0), wing_span=dd["wing_span"], wing_fold=0.45, wing_arms=dd.get("wing_arms", False), spikes=dd["spikes"],
                    tail_tip=dd["tail_tip"], scale_size=1.0)
         M = {"skin": scale_mat(f"{pre}_Hide", c["base"], c["dark"], c["pale"], size=1.0, metal=0.1, rough=0.4, scale=u),
              "membrane": membrane_mat(f"{pre}_Membrane", c["membrane"], tuple(x * 0.5 for x in c["membrane"]), scale=u),
@@ -134,6 +146,33 @@ def make_other(mid):
              "claw": horn_mat(f"{pre}_Claw", c["horn"][0], (0.03, 0.03, 0.03)),
              "teeth": K.flat(f"{pre}_Teeth", (0.75, 0.7, 0.58), 0.3),
              "eye": K.eye(f"{pre}_Eye", c["eye"], white=tuple(x * 0.6 for x in c["eye"]), size=1.9)}
+        if dd.get("shell"):                                        # a domed shell of plates over the back
+            sc = np.array([0, (D.Ys + D.Yh) / 2, D.height * 0.95])
+            D.S.add(K.ellipsoid(sc, (0.34 * D.u * dd["bulk"] ** 0.5, (D.Yh - D.Ys) * 0.75 + 0.2 * D.u, 0.32 * D.u)), 0.08 * D.u, "spine_02", 0.3 * D.u)
+            for k in range(12):
+                a = 2 * np.pi * k / 12
+                q = sc + np.array([np.cos(a) * 0.3 * D.u, np.sin(a) * ((D.Yh - D.Ys) * 0.6), 0.22 * D.u])
+                D.S.add(K.cone(q, q + np.array([0, 0, 0.14 * D.u]), 0.06 * D.u, 0.005 * D.u), 0.03 * D.u, "spine_02", 0.1 * D.u)
+        if dd.get("heads"):                                        # copies of the neck and head side by side, fanned out
+            probe = np.array([D.hp(f, x, z) for f in (0.0, 1.0, 2.0) for x in (-0.5, 0, 0.5) for z in (-0.4, 0, 0.4)]).astype(K.F)
+            offs = [np.array([dx * D.u, -abs(dx) * 0.2 * D.u, -abs(dx) * 0.25 * D.u]) for dx in dd["heads"]]
+            ops = []
+            for o in D.S.ops:
+                headish = (o[0] == "u" and (o[3] or "").startswith(("neck", "head", "jaw"))) or (o[0] == "c" and float(np.min(o[1](probe))) < 0.0)
+                if headish:
+                    for dv in offs:
+                        ops.append((o[0], (lambda P, f=o[1], dv=dv: f(P - dv.astype(P.dtype))), o[2], o[3], o[4]))
+                else:
+                    ops.append(o)
+            D.S.ops = ops
+            r_ = 0.09 * D.u * dd.get("neck_r", 1.0) * 1.3
+            for dv in offs:                                        # bridge each neck's root back to the chest
+                n1 = D.NECK[1] + dv
+                D.S.add(K.cone(D.NECK[0] - np.array([0, -0.05, 0.05]) * D.u, n1, r_ * 1.4, r_), 0.08 * D.u, "neck_01", 0.2 * D.u)
+            D.EYES = [(c + dv, look, er) for dv in offs for c, look, er in D.EYES]
+            box0 = D.box
+            mx = max(abs(x) for x in dd["heads"]) * D.u
+            D.box = lambda pad=None, box0=box0, mx=mx: (lambda lh: (lh[0] - np.array([mx, 0, 0.3 * mx]), lh[1] + np.array([mx, 0, 0])))(box0(pad))
         arm = K.armature(f"{pre}_Rig", D.bones())
         D.build(arm, M)
         return arm

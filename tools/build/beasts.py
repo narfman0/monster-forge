@@ -275,6 +275,27 @@ BEASTS.update({
                     wings=dict(kind="bat", at=dict(span=2.2, fold=0.55), col=((0.2, 0.06, 0.03), (0.35, 0.1, 0.05)))),
 })
 
+BEASTS.update({
+    "warhorse-skeleton": dict(look="the animated skeleton of a warhorse: yellowed bones, a bare ribcage and spine, a long horse skull "
+                                     "with empty sockets glowing faintly, scraps of rusted barding",
+                              q=dict(EQUID, height=1.6, length=0.95, bulk=0.42, depth=0.5, waist=0.6, belly=0.0, neck=0.6, leg_r=0.55, fur=0.0),
+                              coat=((0.5, 0.45, 0.33), (0.2, 0.17, 0.12), (0.62, 0.58, 0.48), None), pattern="plain", eye=(1.0, 0.3, 0.1),
+                              scales=False, extras=[("ribs", dict(size=1.0))]),
+})
+
+BEASTS.update({
+    "centaur-trooper": dict(look="a centaur: the body and legs of a chestnut horse and, where its neck would be, the torso, arms and head of "
+                                   "a tanned bearded man with long brown hair; a longbow and pike are props",
+                            q=dict(EQUID, head_style="none", ear_shape=None, height=1.6, length=0.95, bulk=1.15, neck=0.1, fur=0.006, fur_cell=0.02),
+                            coat=((0.12, 0.05, 0.02), (0.03, 0.015, 0.008), (0.3, 0.18, 0.1), None), pattern="plain", eye=(0.2, 0.12, 0.05),
+                            mane=(0.08, 0.04, 0.02), face_col=(0.27, 0.15, 0.09),
+                            torso=dict(scale=1.15, hair=(0.08, 0.045, 0.02), hair_len=1.2, eye=(0.25, 0.15, 0.06))),
+    "lamia": dict(look="a lamia: the body of a tawny lion with the torso, arms and head of a beautiful dark-haired woman; golden "
+                         "jewellery", q=dict(_LION, head_style="none", ear_shape=None, height=1.2, neck=0.1, ruff=1.0),
+                  coat=((0.34, 0.22, 0.09), (0.07, 0.045, 0.02), (0.6, 0.5, 0.32), None), pattern="plain", eye=(0.5, 0.3, 0.1),
+                  face_col=(0.3, 0.17, 0.11), torso=dict(scale=1.0, female=True, bulk=0.85, hair=(0.02, 0.015, 0.012), hair_len=1.4, eye=(0.6, 0.4, 0.05))),
+})
+
 
 def _coat(Q, E):
     """tone (0 pale .. 0.5 base .. 1 dark) and accent (0..1) per vertex for the entry's pattern."""
@@ -480,6 +501,14 @@ def _extras(Q, arm, E, horn):
                     top = Q.S.trace(np.array([0, y, Q.height * 0.6]), (0, 0, 1.0), Q.u)
                     _tube_part(p, horn, [top - np.array([0, 0, 0.03]) * Q.u, top + np.array([0, 0.06, 0.14]) * Q.u * size, top + np.array([0, 0.14, 0.26]) * Q.u * size],
                                0.07 * Q.u * size, "spine_02" if y < (Q.Ys + Q.Yh) / 2 else "spine_01", 10, 8, 0.1)
+            elif kind == "ribs" and sg > 0:                          # a skeleton's ribcage, spine ridge and skull ridges
+                for k in range(12):
+                    y = Q.Ys + 0.05 * Q.u + (Q.Yh - Q.Ys - 0.1 * Q.u) * k / 11
+                    top = np.array([0, y, Q.spine_z])
+                    for s2 in (1, -1):
+                        arc = [top, top + np.array([s2 * 0.12, 0, -0.06]) * Q.u, top + np.array([s2 * 0.15, 0, -0.2]) * Q.u * (1.0 if k < 9 else 0.7),
+                               top + np.array([s2 * 0.06, -0.02, -0.33]) * Q.u * (1.0 if k < 9 else 0.6)]
+                        _tube_part(p, horn, arc, 0.022 * Q.u * size, "spine_02" if y < (Q.Ys + Q.Yh) / 2 else "spine_01", 14, 8, 0.6)
             elif kind == "unicorn_horn" and sg > 0:
                 base = Q.S.trace(hp(1.05, 0, 0.3), unit(Q.HU + Q.HF * 0.6), Q.u) - unit(Q.HU + Q.HF * 0.6) * 0.04 * H
                 d = unit(Q.HU * 0.9 + Q.HF * 0.75)
@@ -561,6 +590,14 @@ def make(mid):
         elif E.get("head") == "human":
             face = WG.human_head(Q, E.get("head_size", 1.0))
         W = WG.wing_points(Q, **E["wings"]["at"]) if E.get("wings") else None
+        TB = TI = None
+        if E.get("torso"):                                          # a centaur / lamia: a human torso where the neck would be
+            import torso as TS
+            Q.S.ops = [o for o in Q.S.ops if not (o[0] == "u" and (o[3] or "").startswith(("neck", "head")))]
+            tw = E["torso"]
+            base = np.array([0, Q.Ys - 0.04 * Q.u, Q.height - 0.06 * Q.u])
+            TB, TI = TS.add_torso(Q.S, base, tw.get("scale", 1.0), parent="chest", female=tw.get("female", False), bulk=tw.get("bulk", 1.0))
+            Q.bare_regions.append((TS.torso_region(TI), 1.0))
         if E.get("heads"):                                          # several heads: the neck and head shapes copied side by side
             offs = [np.array([dx * Q.u, 0, 0]) for dx in E["heads"]]
             probe = np.array([Q.hp(f, x, z) for f in (0.0, 0.8, 1.6, 2.4) for x in (-0.5, 0, 0.5) for z in (-0.4, 0, 0.4)])
@@ -600,10 +637,18 @@ def make(mid):
                              rough=0.5 if E["scales"] else 0.22, scale=Q.u)
         else:
             skin = K.fur_mat(f"{pre}_Fur", base=base, dark=dark, pale=pale, accent=acc,
-                             bare=E.get("face_col", (0.2, 0.11, 0.07)) if E.get("head") == "human" else (0.02, 0.016, 0.015), scale=Q.u)
+                             bare=E.get("face_col", (0.2, 0.11, 0.07)) if E.get("head") == "human" or E.get("torso") else (0.02, 0.016, 0.015), scale=Q.u)
         eye = K.eye(f"{pre}_Eye", E["eye"], white=tuple(c * 0.5 for c in E["eye"]), size=1.8)
         claw = K.flat(f"{pre}_Claw", (0.035, 0.03, 0.027), 0.35, coat=0.4)
         bones = Q.bones() + (WG.wing_bones(W) if W else [])
+        if TB:
+            gone = {"neck_01", "neck_02", "head"}
+            keep = []
+            for bb_ in bones:
+                if bb_[0] in gone or bb_[1] in gone:
+                    gone.add(bb_[0]); continue
+                keep.append(bb_)
+            bones = keep + TB
         Q.bone_names = [b[0] for b in bones]
         arm = K.armature(f"{pre}_Rig", bones)
         Q.skin_mat = skin
@@ -622,6 +667,11 @@ def make(mid):
                 WG.bat_wings(Q, arm, W, skin, membrane_mat(f"{pre}_Membrane", wd["col"][0], wd["col"][1], scale=Q.u))
         if beak:
             WG.beak_part(Q, arm, beak, K.flat(f"{pre}_Beak", E.get("beak_col", (0.6, 0.48, 0.1)), 0.3, coat=0.4), E.get("head_size", 1.0))
+        if TI:
+            import torso as TS
+            TS.torso_eyes(arm, TI, K.eye(f"{pre}_TEye", E["torso"].get("eye", (0.25, 0.15, 0.06))), f"{pre}_TorsoEyes")
+            if E["torso"].get("hair"):
+                TS.hair(arm, TI, K.hair(f"{pre}_Hair", E["torso"]["hair"]), f"{pre}_Hair", length=E["torso"].get("hair_len", 1.0))
         if E.get("tail_spikes"):                                     # a manticore's tail: a fan of iron-dark spikes at the tip
             p = K.Part(f"{pre}_Spikes")
             hm = K.flat(f"{pre}_SpikeMat", (0.05, 0.04, 0.035), 0.3, coat=0.5)
@@ -649,7 +699,7 @@ def make(mid):
 def _horn_mat(name, mid):
     if mid == "unicorn":
         return K.metal(name, (0.85, 0.65, 0.25), 0.25, scratches=0.1)
-    if mid in ("boar", "giant-boar", "saber-toothed-tiger", "elephant", "mammoth"):
+    if mid in ("boar", "giant-boar", "saber-toothed-tiger", "elephant", "mammoth", "warhorse-skeleton"):
         return _ramp(name, (0.75, 0.68, 0.52), (0.9, 0.86, 0.75))
     return _ramp(name, (0.18, 0.12, 0.07), (0.62, 0.55, 0.42))
 
