@@ -37,9 +37,10 @@ Plan and kits: `docs/blender-build-plan.md`. Equipment rule: `docs/equipment.md`
 1. When `mf-batch-rebuild` finishes: `~/.cache/mf-venv/bin/python tools/build/audit.py`, then
    `tools/build/bl.sh tools/build/stretch.py -- <ids>` for anything without a fresh `anims/stretch.json`.
    Fix what fails.
-2. Verify `cdfcf1f` (quadruped junctions) on young-red-dragon, owlbear and wolf. Its agent was stopped
-   before its last check promote: the attack clip went 7.08 -> 5.75 and the run now gets UAL clips,
-   but owlbear is unverified.
+2. Verify `cdfcf1f` (quadruped junctions) with real promotes of young-red-dragon, owlbear and wolf. The
+   agent measured only a surrogate (re-weighting the already-promoted meshes): dragon attack 7.0 -> 4.4,
+   hydra attack 7.45 -> 4.25, wolf run 5.84 -> 5.19. It was stopped before its full promote, and the
+   owlbear is unmeasured.
 3. Known weak spots: bugbear face (dark mask), camel (crude), gaskin heavy and hooves small on
    horses, bronze/copper horn rings subtle, hair at fast quality on grafted torsos.
 4. Memory: 8 jobs leave about 5 GB free. If export/bake OOM kills reappear (oni, sea-hag and vampire
