@@ -10,8 +10,8 @@ import kit as K
 from humanoid import Body
 import outfit as O
 
-SKINS = {"fair": (0.42, 0.26, 0.19), "tan": (0.33, 0.19, 0.12), "olive": (0.3, 0.2, 0.12), "brown": (0.17, 0.09, 0.055),
-         "dark": (0.08, 0.045, 0.03), "pale": (0.48, 0.33, 0.27), "ruddy": (0.4, 0.21, 0.15)}
+SKINS = {"fair": (0.33, 0.19, 0.13), "tan": (0.27, 0.15, 0.09), "olive": (0.24, 0.15, 0.09), "brown": (0.15, 0.08, 0.048),
+         "dark": (0.07, 0.04, 0.028), "pale": (0.34, 0.22, 0.17), "ruddy": (0.32, 0.16, 0.11)}
 HAIR = {"black": (0.012, 0.01, 0.009), "brown": (0.05, 0.028, 0.014), "auburn": (0.11, 0.035, 0.012), "blond": (0.3, 0.2, 0.08),
         "grey": (0.25, 0.24, 0.23), "white": (0.6, 0.58, 0.55), "red": (0.18, 0.04, 0.01)}
 
@@ -238,9 +238,224 @@ PEOPLE = {
                                   ("bracers", "leather", {}), ("hood", "robe", dict(peak=0.1))]),
 }
 
+# ---------------------------------------------------------------------------- monstrous people on the same body
+def _giant(look, height, skin, hair, beard, mats, wear, **body):
+    b = dict(height=height, bulk=1.35, shoulders=1.12, neck=1.15, jaw=1.15, brow=1.2, nose=1.15, hands=1.1, feet=1.1)
+    b.update(body)
+    return dict(look=look, body=b, skin=skin, eye=(0.12, 0.1, 0.06), hair=hair, beard=beard, mats=mats, wear=wear)
+
+
+FOLK = {
+    "hill-giant": _giant("a 5 m brutish giant: pot-bellied, slouched, dirty ruddy skin, a crude hide tunic and fur loincloth "
+                         "tied with rope, bare feet, a shock of greasy brown hair and patchy beard; a club is a prop",
+                         4.9, (0.3, 0.16, 0.1), ("wild", "brown"), (0.4, "brown"),
+                         {"hide": ("leather", (0.12, 0.08, 0.05)), "fur": ("cloth", (0.1, 0.075, 0.05)), "rope": ("cloth", (0.25, 0.2, 0.12))},
+                         [("shirt", "hide", dict(sleeves="none", hem=None, off=0.02, folds=0.006)),
+                          ("skirt", "fur", dict(z1="midthigh", loose=0.82, hem_ragged=0.06)), ("belt", "rope", dict(width=0.03))],
+                         belly=1.0, bulk=1.5, legs=0.9, brow=1.35, nose=1.3),
+    "stone-giant": _giant("a lean, stony-grey giant 5.5 m tall: hairless, skin like smooth granite with dark veining, deep-set "
+                          "black eyes, a simple leather kilt and wide belt, wrapped forearms",
+                          5.5, (0.2, 0.2, 0.19), None, None,
+                          {"leather": ("leather", (0.09, 0.07, 0.05)), "wrap": ("cloth", (0.18, 0.16, 0.13)), "iron": ("metal", (0.25, 0.25, 0.26))},
+                          [("skirt", "leather", dict(z1="knee", loose=0.8, folds=10)), ("belt", "leather", dict(buckle="iron", width=0.08)),
+                           ("bracers", "wrap", {})],
+                          bulk=1.25, brow=1.4, cheek=0.85, jaw=1.25),
+    "frost-giant": _giant("a 6.4 m giant with pale blue-white skin, braided icy-white hair and beard, a mail shirt over furs, "
+                          "a fur cloak, iron bracers and boots of hide; a greataxe is a prop",
+                          6.4, (0.36, 0.42, 0.5), ("long", (0.7, 0.75, 0.8)), (1.2, (0.7, 0.75, 0.8)),
+                          {"fur": ("cloth", (0.35, 0.32, 0.28)), "mail": ("mail", (0.3, 0.32, 0.35)), "hide": ("leather", (0.12, 0.09, 0.06)),
+                           "iron": ("metal", (0.3, 0.32, 0.35)), "leather": ("leather", (0.06, 0.04, 0.025))},
+                          [("trousers", "fur", dict(off=0.02)), ("boots", "hide", dict(top="knee", off=0.022)),
+                           ("shirt", "mail", dict(sleeves="short", hem=None, folds=0.0)), ("skirt", "mail", dict(z1="midthigh", loose=0.8)),
+                           ("belt", "leather", dict(buckle="iron", width=0.08)), ("bracers", "iron", {}), ("cloak", "fur", dict(z1="knee", off=0.07))]),
+    "fire-giant": _giant("a 5.5 m giant with coal-black skin, a flame-orange beard and hair like fire, wearing heavy blackened "
+                         "steel plate with brass trim; a greatsword is a prop",
+                         5.5, (0.03, 0.025, 0.025), ("short", (0.9, 0.25, 0.02)), (1.0, (0.9, 0.25, 0.02)),
+                         {"steel": ("metal", (0.12, 0.11, 0.11)), "brass": ("metal", (0.6, 0.4, 0.12)), "leather": ("leather", (0.05, 0.03, 0.02)),
+                          "mail": ("mail", (0.12, 0.11, 0.11)), "red": ("cloth", (0.25, 0.03, 0.015))},
+                         [("trousers", "mail", {}), ("boots", "steel", dict(off=0.02)), ("shirt", "red", dict(sleeves="long")),
+                          ("breastplate", "steel", dict(off=0.04)), ("pauldrons", "steel", dict(trim="brass", lames=3, size=1.15)),
+                          ("greaves", "steel", {}), ("bracers", "steel", dict(off=0.02)), ("skirt", "mail", dict(z1="midthigh", loose=0.85)),
+                          ("belt", "leather", dict(buckle="brass", width=0.09))],
+                         bulk=1.55, shoulders=1.2, legs=0.95),
+    "cloud-giant": _giant("a 7.3 m giant of noble bearing with pale lavender-grey skin, long silver hair, in flowing sky-blue "
+                          "robes with silver trim, a jewelled belt",
+                          7.3, (0.34, 0.31, 0.36), ("long", (0.72, 0.72, 0.76)), (0.5, (0.72, 0.72, 0.76)),
+                          {"robe": ("cloth", (0.2, 0.3, 0.5)), "trim": ("metal", (0.7, 0.7, 0.72)), "leather": ("leather", (0.06, 0.05, 0.06))},
+                          [("boots", "leather", dict(top="shin")), ("shirt", "robe", dict(sleeves="long", hem=None, off=0.02)),
+                           ("skirt", "robe", dict(z1="ankle", loose=0.84, flare=0.1, trim="trim")), ("belt", "trim", dict(width=0.05))],
+                          bulk=1.15, shoulders=1.05),
+    "storm-giant": _giant("an 8 m giant with violet-grey skin, long dark-purple hair and beard, in a bronze breastplate over a "
+                          "sea-green tunic, a short cloak; a trident is a prop",
+                          8.0, (0.25, 0.22, 0.3), ("long", (0.12, 0.06, 0.16)), (1.0, (0.12, 0.06, 0.16)),
+                          {"tunic": ("cloth", (0.05, 0.2, 0.17)), "bronze": ("metal", (0.45, 0.3, 0.12)), "leather": ("leather", (0.05, 0.035, 0.025)),
+                           "cloak": ("cloth", (0.04, 0.1, 0.18))},
+                          [("shirt", "tunic", dict(sleeves="short", hem=None)), ("skirt", "tunic", dict(z1="knee", loose=0.8)),
+                           ("boots", "leather", {}), ("breastplate", "bronze", {}), ("bracers", "bronze", {}), ("greaves", "bronze", {}),
+                           ("belt", "leather", dict(buckle="bronze")), ("cloak", "cloak", dict(z1="knee"))],
+                          bulk=1.3, shoulders=1.15),
+    "ogre": dict(look="a 3 m ogre: hulking, pot-bellied, with dull yellowish-tan warty skin, a low brow, small eyes, jutting "
+                      "underbite, lank black hair; a filthy hide loincloth, a rope belt with bones, bare feet",
+                 body=dict(height=3.0, bulk=1.6, shoulders=1.2, neck=1.3, belly=1.2, jaw=1.35, chin=1.2, brow=1.5, nose=1.25, eyes=0.8,
+                           legs=0.85, arms=1.12, hands=1.25, feet=1.2, mouth=1.3),
+                 skin=(0.28, 0.22, 0.12), eye=(0.25, 0.2, 0.05), hair=("short", "black"), beard=None, wrinkles=0.9, blotch=0.8,
+                 mats={"hide": ("leather", (0.11, 0.08, 0.05)), "rope": ("cloth", (0.2, 0.15, 0.08)), "bone": ("horn", (0.6, 0.55, 0.45), (0.8, 0.76, 0.66))},
+                 wear=[("skirt", "hide", dict(z1="midthigh", loose=0.86, hem_ragged=0.07)), ("belt", "rope", dict(width=0.035))]),
+    "hobgoblin-warrior": dict(look="a disciplined hobgoblin soldier: dark orange-red skin, a flat face with a blue-grey nose, "
+                                   "pointed ears, black hair in a topknot; lacquered red scale armour over a dark gambeson, iron "
+                                   "pauldrons and helm, leather boots; longsword and longbow are props",
+                              body=dict(height=1.85, bulk=1.1, shoulders=1.08, ears="point", ear=1.3, jaw=1.1, brow=1.25, nose=0.95),
+                              skin=(0.3, 0.09, 0.03), eye=(0.65, 0.45, 0.05), hair=("topknot", "black"), beard=None,
+                              mats={"gambeson": ("cloth", (0.05, 0.04, 0.04)), "scale": ("mail", (0.25, 0.03, 0.02)), "iron": ("metal", (0.2, 0.2, 0.21)),
+                                    "leather": ("leather", (0.05, 0.03, 0.02)), "brass": ("metal", (0.55, 0.38, 0.14))},
+                              wear=[("shirt", "gambeson", dict(sleeves="long")), ("trousers", "gambeson", {}), ("boots", "leather", {}),
+                                    ("shirt", "scale", dict(sleeves="short", off=0.026, hem=None, folds=0.0)), ("skirt", "scale", dict(z1="midthigh", loose=0.8)),
+                                    ("pauldrons", "iron", dict(trim="brass")), ("bracers", "iron", {}), ("belt", "leather", dict(buckle="brass")),
+                                    ("helmet", "iron", dict(style="full", trim="brass"))]),
+    "hobgoblin-captain": dict(look="a hobgoblin officer: dark orange-red skin, pointed ears, a scarred flat face; black lacquered "
+                                   "half-plate with gold trim over red scale, a crimson cloak, a crested helm",
+                              body=dict(height=1.9, bulk=1.15, shoulders=1.1, ears="point", ear=1.3, jaw=1.12, brow=1.3, nose=0.95),
+                              skin=(0.28, 0.08, 0.03), eye=(0.7, 0.45, 0.05), hair=("topknot", "black"), beard=None,
+                              mats={"gambeson": ("cloth", (0.05, 0.04, 0.04)), "scale": ("mail", (0.25, 0.03, 0.02)), "steel": ("metal", (0.04, 0.04, 0.045)),
+                                    "gold": ("metal", (0.75, 0.55, 0.18)), "leather": ("leather", (0.04, 0.025, 0.018)), "cloak": ("cloth", (0.3, 0.02, 0.02))},
+                              wear=[("shirt", "gambeson", dict(sleeves="long")), ("trousers", "gambeson", {}), ("boots", "leather", dict(sole="gold")),
+                                    ("shirt", "scale", dict(sleeves="elbow", off=0.026, hem=None, folds=0.0)), ("skirt", "scale", dict(z1="midthigh", loose=0.8)),
+                                    ("breastplate", "steel", {}), ("pauldrons", "steel", dict(trim="gold", lames=3)), ("greaves", "steel", {}),
+                                    ("belt", "leather", dict(buckle="gold")), ("cloak", "cloak", {}), ("helmet", "steel", dict(style="full", trim="gold"))]),
+    "bugbear-warrior": dict(look="a 2.1 m bugbear: hunched and long-armed, coarse yellow-brown hide with shaggy brown hair on "
+                                 "the head and shoulders, big round ears, a bear-like nose, small fangs; patched hide armour and a "
+                                 "fur mantle, wrapped feet; morningstar and javelins are props",
+                            body=dict(height=2.1, bulk=1.25, shoulders=1.12, arms=1.2, hands=1.25, feet=1.2, ears="round", ear=1.9, jaw=1.2,
+                                      brow=1.4, nose=1.45, snub=0.6, eyes=0.85, neck=1.15),
+                            skin=(0.25, 0.16, 0.07), eye=(0.6, 0.4, 0.05), hair=("wild", (0.08, 0.05, 0.025)), beard=(0.5, (0.08, 0.05, 0.025)),
+                            mats={"hide": ("leather", (0.1, 0.065, 0.035)), "fur": ("cloth", (0.09, 0.065, 0.04)), "dark": ("leather", (0.035, 0.022, 0.014)),
+                                  "iron": ("metal", (0.24, 0.24, 0.25)), "wrap": ("cloth", (0.12, 0.09, 0.06))},
+                            wear=[("trousers", "wrap", {}), ("boots", "wrap", dict(top="shin")), ("shirt", "hide", dict(sleeves="none", hem=None, off=0.02)),
+                                  ("skirt", "hide", dict(z1="midthigh", loose=0.82, hem_ragged=0.05)), ("belt", "dark", dict(buckle="iron", pouch="dark")),
+                                  ("bracers", "hide", dict(straps="dark")), ("cloak", "fur", dict(z1="hip", off=0.06))]),
+    "bugbear-stalker": dict(look="a lean, hunched bugbear ambusher: yellow-brown hide, shaggy dark hair, big round ears, a dark "
+                                 "hooded leather mantle and tight leathers, wrapped feet",
+                            body=dict(height=2.15, bulk=1.1, shoulders=1.08, arms=1.22, hands=1.25, feet=1.2, ears="round", ear=1.9, jaw=1.2,
+                                      brow=1.4, nose=1.45, snub=0.6, eyes=0.85),
+                            skin=(0.24, 0.15, 0.065), eye=(0.65, 0.42, 0.05), hair=("wild", (0.06, 0.04, 0.02)), beard=None,
+                            mats={"hide": ("leather", (0.04, 0.03, 0.022)), "dark": ("leather", (0.02, 0.016, 0.014)), "iron": ("metal", (0.22, 0.22, 0.23)),
+                                  "wrap": ("cloth", (0.07, 0.06, 0.05))},
+                            wear=[("trousers", "wrap", {}), ("boots", "wrap", dict(top="shin")), ("shirt", "hide", dict(sleeves="long", hem=None, off=0.016)),
+                                  ("belt", "dark", dict(buckle="iron", pouch="dark")), ("baldric", "dark", {}), ("bracers", "dark", {}),
+                                  ("cloak", "hide", dict(z1="hip"))]),
+    "vampire": dict(look="an elegant vampire lord: ashen grey-white skin, red eyes, swept-back black hair, a high-collared black "
+                         "coat with crimson lining and silver clasps over a dark red waistcoat, gloves, polished boots",
+                    body=dict(height=1.85, bulk=0.95, cheek=0.8, jaw=1.05, chin=1.1, brow=1.1, nose=1.05, ears="point", ear=0.8),
+                    skin=(0.3, 0.28, 0.28), eye=(0.8, 0.04, 0.02), hair=("short", "black"), beard=None,
+                    mats={"coat": ("cloth", (0.015, 0.014, 0.016)), "vest": ("cloth", (0.18, 0.015, 0.02)), "silver": ("metal", (0.7, 0.7, 0.72)),
+                          "leather": ("leather", (0.012, 0.01, 0.01)), "hose": ("cloth", (0.02, 0.02, 0.022))},
+                    wear=[("trousers", "hose", dict(off=0.01)), ("boots", "leather", dict(top="knee", sole="silver")),
+                          ("shirt", "vest", dict(sleeves="long", hem=None)), ("shirt", "coat", dict(sleeves="long", off=0.03, hem=None, neck=0.07)),
+                          ("skirt", "coat", dict(z1="knee", arc=(20, 160), loose=0.86, flare=0.08, off=0.04)),
+                          ("belt", "leather", dict(buckle="silver")), ("gloves", "leather", {}), ("cloak", "coat", dict(z1="ankle"))]),
+    "vampire-spawn": dict(look="a feral vampire spawn: gaunt, grey-white skin, red eyes, wild black hair, the torn remains of a "
+                               "shirt and trousers, bare clawed feet",
+                          body=dict(height=1.78, bulk=0.8, waist=0.72, cheek=0.7, brow=1.2, ears="point", ear=0.8, mouth=1.2),
+                          skin=(0.28, 0.27, 0.27), eye=(0.8, 0.04, 0.02), hair=("wild", "black"), beard=None, wrinkles=0.9,
+                          mats={"linen": ("cloth", (0.3, 0.28, 0.24)), "wool": ("cloth", (0.05, 0.045, 0.045))},
+                          wear=[("trousers", "wool", dict(bottom="shin")), ("shirt", "linen", dict(sleeves="elbow", hem=None, folds=0.006))]),
+    "ghoul": dict(look="a ghoul: emaciated, hunched, grey-green mottled skin stretched over bones, a long tongue, pointed ears, "
+                       "yellow eyes, filthy rags at the hips, long black nails",
+                  body=dict(height=1.7, bulk=0.65, waist=0.65, shoulders=0.95, cheek=0.6, jaw=1.1, brow=1.3, nose=0.7, snub=0.7,
+                            ears="point", ear=1.2, mouth=1.35, arms=1.1, hands=1.2),
+                  skin=(0.14, 0.16, 0.11), eye=(0.8, 0.7, 0.1), hair=None, beard=None, wrinkles=1.0, blotch=1.0,
+                  mats={"rag": ("cloth", (0.1, 0.09, 0.07))},
+                  wear=[("skirt", "rag", dict(z1="midthigh", loose=0.75, hem_ragged=0.08, arc=(200, 340)))]),
+    "ghast": dict(look="a ghast: a larger, more bloated ghoul with dark grey-violet mottled skin, a stench-ridden body, sharp teeth, "
+                       "pointed ears, burning yellow eyes, tattered rags",
+                  body=dict(height=1.8, bulk=0.8, waist=0.75, cheek=0.65, jaw=1.15, brow=1.35, nose=0.7, snub=0.7, ears="point", ear=1.2,
+                            mouth=1.4, arms=1.1, hands=1.25),
+                  skin=(0.12, 0.1, 0.12), eye=(0.9, 0.65, 0.05), hair=None, beard=None, wrinkles=1.0, blotch=1.0,
+                  mats={"rag": ("cloth", (0.08, 0.07, 0.06))},
+                  wear=[("skirt", "rag", dict(z1="midthigh", loose=0.78, hem_ragged=0.09))]),
+    "zombie": dict(look="a shambling zombie: grey-green rotting skin, sunken milky eyes, patchy hair, the torn shirt and trousers "
+                        "it was buried in, bare feet",
+                   body=dict(height=1.76, bulk=0.9, cheek=0.75, brow=1.15),
+                   skin=(0.16, 0.17, 0.12), eye=(0.55, 0.55, 0.5), hair=("short", (0.05, 0.045, 0.04)), beard=None, wrinkles=1.0, blotch=1.0,
+                   mats={"linen": ("cloth", (0.22, 0.2, 0.16)), "wool": ("cloth", (0.06, 0.05, 0.04))},
+                   wear=[("trousers", "wool", dict(bottom="shin", folds=0.006)), ("shirt", "linen", dict(sleeves="elbow", hem=None, folds=0.007))]),
+    "ogre-zombie": dict(look="a 3 m rotting ogre corpse: grey-green bloated skin, slack jaw, milky eyes, a torn hide loincloth",
+                        body=dict(height=3.0, bulk=1.55, shoulders=1.2, neck=1.3, belly=1.2, jaw=1.35, chin=1.2, brow=1.5, nose=1.2, eyes=0.8,
+                                  legs=0.85, arms=1.12, hands=1.25, feet=1.2),
+                        skin=(0.15, 0.16, 0.11), eye=(0.55, 0.55, 0.5), hair=None, beard=None, wrinkles=1.0, blotch=1.0,
+                        mats={"hide": ("leather", (0.08, 0.065, 0.045))},
+                        wear=[("skirt", "hide", dict(z1="midthigh", loose=0.86, hem_ragged=0.09))]),
+    "mummy": dict(look="a mummy: a gaunt corpse wound from head to foot in yellowed, stained linen bandages, dark leathery skin "
+                       "showing through gaps, glowing pinpoint eyes",
+                  body=dict(height=1.75, bulk=0.75, waist=0.7, cheek=0.6, brow=1.2, nose=0.8),
+                  skin=(0.08, 0.06, 0.04), eye=(0.1, 0.6, 0.4), hair=None, beard=None, wrinkles=1.0,
+                  mats={"linen": ("cloth", (0.42, 0.36, 0.24)), "dirty": ("cloth", (0.2, 0.16, 0.1))},
+                  wear=[("bandages", "linen", {}), ("skirt", "dirty", dict(z1="midthigh", loose=0.75, hem_ragged=0.06, arc=(210, 330)))]),
+    "mummy-lord": dict(look="a mummy lord: bandaged in fine linen, a gold-and-lapis collar, gold arm bands and a striped royal "
+                            "headcloth, a pleated linen kilt with a gold belt, eyes burning blue",
+                       body=dict(height=1.85, bulk=0.8, waist=0.72, cheek=0.6, brow=1.2),
+                       skin=(0.08, 0.06, 0.04), eye=(0.2, 0.5, 1.0), hair=None, beard=None, wrinkles=1.0,
+                       mats={"linen": ("cloth", (0.45, 0.4, 0.28)), "gold": ("metal", (0.75, 0.55, 0.18)), "kilt": ("cloth", (0.55, 0.5, 0.38)),
+                             "blue": ("cloth", (0.04, 0.08, 0.3))},
+                       wear=[("bandages", "linen", {}), ("skirt", "kilt", dict(z1="knee", loose=0.8, folds=30, ripple=0.01, trim="gold")),
+                             ("belt", "gold", dict(width=0.06)), ("bracers", "gold", dict(off=0.016)), ("hood", "blue", dict(off=0.02, peak=0.0))]),
+    "wight": dict(look="a wight: a withered warrior corpse with taut grey skin, burning cold blue eyes, lank white hair, in a "
+                       "rusted mail shirt and a tattered dark cloak, rotten leather boots",
+                  body=dict(height=1.8, bulk=0.85, cheek=0.65, brow=1.25, jaw=1.1),
+                  skin=(0.18, 0.18, 0.18), eye=(0.3, 0.65, 1.0), hair=("long", "white"), beard=None, wrinkles=1.0,
+                  mats={"mail": ("mail", (0.2, 0.13, 0.08)), "cloak": ("cloth", (0.03, 0.03, 0.035)), "leather": ("leather", (0.04, 0.03, 0.02)),
+                        "wool": ("cloth", (0.04, 0.035, 0.03))},
+                  wear=[("trousers", "wool", {}), ("boots", "leather", {}), ("shirt", "mail", dict(sleeves="elbow", hem=None, folds=0.0)),
+                        ("skirt", "mail", dict(z1="midthigh", loose=0.8)), ("belt", "leather", {}), ("cloak", "cloak", dict(z1="shin"))]),
+    "flesh-golem": dict(look="a 2.4 m flesh golem: a hulking patchwork of mismatched grey, pink and brown skin stitched with "
+                             "black thread, bolts at the neck, a flat scarred skull, torn trousers held by a rope",
+                        body=dict(height=2.4, bulk=1.5, shoulders=1.2, neck=1.35, jaw=1.3, brow=1.5, nose=1.1, arms=1.1, hands=1.3, feet=1.2),
+                        skin=(0.24, 0.17, 0.14), eye=(0.5, 0.5, 0.45), hair=None, beard=None, wrinkles=0.8, blotch=1.0,
+                        mats={"wool": ("cloth", (0.06, 0.05, 0.04)), "rope": ("cloth", (0.2, 0.15, 0.08))},
+                        wear=[("trousers", "wool", dict(bottom="shin", folds=0.008)), ("belt", "rope", dict(width=0.03))]),
+    "oni": dict(look="a 3 m oni: blue-skinned ogre mage with two ivory horns, a wild black mane, tusks, yellow eyes; a dark "
+                     "lacquered breastplate over a crimson robe, a wide sash",
+                body=dict(height=3.0, bulk=1.35, shoulders=1.15, neck=1.2, jaw=1.3, brow=1.45, nose=1.2, mouth=1.3, ears="point", ear=1.2),
+                skin=(0.06, 0.12, 0.3), eye=(0.9, 0.7, 0.05), hair=("wild", "black"), beard=(0.5, "black"),
+                mats={"robe": ("cloth", (0.25, 0.02, 0.025)), "lacquer": ("metal", (0.03, 0.03, 0.035)), "sash": ("cloth", (0.5, 0.36, 0.08)),
+                      "horn": ("horn", (0.5, 0.45, 0.35), (0.85, 0.82, 0.72)), "leather": ("leather", (0.04, 0.03, 0.02))},
+                wear=[("trousers", "robe", dict(off=0.022)), ("boots", "leather", dict(top="shin")), ("shirt", "robe", dict(sleeves="long", hem=None)),
+                      ("breastplate", "lacquer", {}), ("pauldrons", "lacquer", dict(lames=2)), ("belt", "sash", dict(width=0.08)),
+                      ("horns", "horn", dict(kind="straight", size=0.8))]),
+    "green-hag": dict(look="a green hag: a stooped crone with mottled olive-green warty skin, a long hooked nose, wild matted dark "
+                           "green-black hair, long black nails, in a ragged moss-stained shawl and patched skirts",
+                      body=dict(height=1.75, bulk=0.85, waist=0.85, shoulders=0.9, cheek=0.7, chin=1.3, nose=1.8, brow=1.2, ears="point",
+                                ear=0.9, hands=1.2, arms=1.1),
+                      skin=(0.1, 0.16, 0.06), eye=(0.75, 0.6, 0.05), hair=("wild", (0.02, 0.04, 0.02)), beard=None, wrinkles=1.0, blotch=1.0,
+                      mats={"skirt": ("cloth", (0.06, 0.07, 0.04)), "shawl": ("cloth", (0.08, 0.06, 0.04)), "rope": ("cloth", (0.15, 0.12, 0.07))},
+                      wear=[("shirt", "skirt", dict(sleeves="elbow", hem=None, folds=0.006)), ("skirt", "skirt", dict(z1="ankle", loose=0.85, hem_ragged=0.07)),
+                            ("belt", "rope", dict(width=0.025)), ("cloak", "shawl", dict(z1="hip"))]),
+    "sea-hag": dict(look="a sea hag: a hideous crone with clammy pale blue-grey scaly skin, lank seaweed-like hair, fish-white eyes, "
+                         "barnacled skin, a tattered net-like shawl and rotting skirts",
+                    body=dict(height=1.7, bulk=0.85, cheek=0.6, chin=1.2, nose=1.4, brow=1.25, mouth=1.3, ears="point", ear=0.8, hands=1.2),
+                    skin=(0.16, 0.2, 0.2), eye=(0.7, 0.72, 0.65), hair=("long", (0.04, 0.07, 0.04)), beard=None, wrinkles=1.0, blotch=1.0,
+                    mats={"skirt": ("cloth", (0.06, 0.08, 0.07)), "net": ("cloth", (0.15, 0.14, 0.1))},
+                    wear=[("skirt", "skirt", dict(z1="ankle", loose=0.85, hem_ragged=0.1)), ("cloak", "net", dict(z1="hip"))]),
+    "night-hag": dict(look="a night hag: a tall gaunt crone with blue-black skin, two short curled horns, wild white hair, burning "
+                           "red eyes, in a black hooded robe with tattered edges",
+                      body=dict(height=1.85, bulk=0.8, cheek=0.65, chin=1.25, nose=1.5, brow=1.25, ears="point", ear=1.0, hands=1.2),
+                      skin=(0.03, 0.035, 0.06), eye=(0.9, 0.05, 0.02), hair=("wild", "white"), beard=None, wrinkles=1.0,
+                      mats={"robe": ("cloth", (0.02, 0.018, 0.022)), "horn": ("horn", (0.05, 0.04, 0.04), (0.3, 0.28, 0.25))},
+                      wear=[("shirt", "robe", dict(sleeves="long", hem=None)), ("skirt", "robe", dict(z1="ankle", loose=0.84, hem_ragged=0.08)),
+                            ("horns", "horn", dict(kind="ram", size=0.6))]),
+}
+PEOPLE.update(FOLK)
+
 
 def _mat(name, spec):
     kind, col = spec[0], spec[1]
+    if kind == "skin":
+        return K.skin(name, col, scale=K.SCALE)
+    if kind == "horn":
+        from dragon import horn_mat
+        return horn_mat(name, col, spec[2] if len(spec) > 2 else (0.6, 0.55, 0.45))
+    if kind == "glow":
+        return K.glow(name, col, spec[2] if len(spec) > 2 else 4.0)
     if kind == "cloth":
         return K.cloth(name, col)
     if kind == "leather":
@@ -267,7 +482,9 @@ def make(mid):
         pre = "".join(w[0].upper() for w in mid.split("-"))[:3] + "_"
         B = Body(pre[:-1], fast=fast, **E["body"])
         M = {k: _mat(pre + k, v) for k, v in E["mats"].items()}
-        skin = K.skin(pre + "Skin", SKINS[E["skin"]], scale=K.SCALE)
+        skin = K.skin(pre + "Skin", SKINS[E["skin"]] if isinstance(E["skin"], str) else E["skin"], scale=K.SCALE,
+                      wrinkles=E.get("wrinkles", 0.5), blotch=E.get("blotch", 0.3))
+        M["skin"] = skin
         eye = K.eye(pre + "Eye", E["eye"])
         arm = K.armature(pre + "Rig", B.bones())
         B.build(arm, skin, eye)
@@ -275,9 +492,11 @@ def make(mid):
             style = E["hair"][0]
             if any(w[0] == "hood" for w in E["wear"]) and style in ("long", "wild", "ponytail"):
                 style = "short"                                    # under a hood
-            O.hair(B, arm, K.hair(pre + "Hair", HAIR[E["hair"][1]]), pre + "Hair", style=style)
+            hc = HAIR[E["hair"][1]] if isinstance(E["hair"][1], str) else E["hair"][1]
+            O.hair(B, arm, K.hair(pre + "Hair", hc), pre + "Hair", style=style)
         if E.get("beard"):
-            O.beard(B, arm, K.hair(pre + "Beard", HAIR[E["beard"][1]]), pre + "Beard", length=E["beard"][0])
+            bc = HAIR[E["beard"][1]] if isinstance(E["beard"][1], str) else E["beard"][1]
+            O.beard(B, arm, K.hair(pre + "Beard", bc), pre + "Beard", length=E["beard"][0])
         for i, (fn, mat, kw) in enumerate(E["wear"]):
             kw = dict(kw)
             for k in ("z1", "top", "hem", "bottom"):

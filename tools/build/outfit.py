@@ -267,7 +267,9 @@ def hood(B, arm, mat, name, off=0.032, peak=0.04):
     """A hood up over the head, open at the face, a cowl over the shoulders."""
     H, HC = B.head, B.HC
     sub = B.S.only(lambda b: b in ("head", "neck") or part(b) == "chest")
-    face = lambda P: np.minimum.reduce([(HC[1] - 0.0 * H) - P[:, 1], 0.075 * H - np.abs(P[:, 0]), P[:, 2] - (HC[2] - 0.13 * H), (HC[2] + 0.07 * H) - P[:, 2]])
+    zc = HC[2] - 0.025 * H                                       # an oval opening round the face
+    face = lambda P: np.minimum((HC[1] - 0.0 * H) - P[:, 1],
+                                (1.0 - np.sqrt((P[:, 0] / (0.08 * H)) ** 2 + ((P[:, 2] - zc) / (0.115 * H)) ** 2)) * 0.08 * H)
     clips = [lambda P: (B.J[2] - 0.0) - P[:, 2], face, lambda P: np.abs(P[:, 0]) - 0.2 * B.shoulders]
     f = Offset(sub, off, clips)
     lo = np.array([-0.3, HC[1] - 0.2 * H, B.J[2] - 0.04]); hi = np.array([0.3, HC[1] + 0.22 * H, B.top + 0.08])
@@ -358,9 +360,10 @@ def baldric(B, arm, mat, name, width=0.045, left=True):
 def hair(B, arm, mat, name, style="short", length=1.0, seed=3):
     """style: short | long | ponytail | topknot | wild. Locks are chains of balls, lumped for strands."""
     hp, H, HC, T = B.hp, B.head, B.HC, B.T
-    cap = Shape(); cap.add(ellipsoid(hp(0, 0.014, 0.02), np.array((0.089, 0.106, 0.104)) * H), bone="head", r=0.1)
-    n = unit((0.0, 0.55, 0.84)); p0 = hp(0, -0.075, 0.045)
-    parts = [Offset(cap, 0.0, [lambda P: -((P - A(p0)) @ A(n))])]
+    skull = B.S.only(lambda b: b == "head")                       # the scalp: the head grown a little above the hairline
+    n = unit((0.0, 0.55, 0.84)); p0 = hp(0, -0.07, 0.045)
+    sides = lambda P: (HC[2] - 0.03 * H) - P[:, 2] - 0.6 * np.maximum(0, P[:, 1] - HC[1])   # down to the ears, lower behind
+    parts = [Offset(skull, 0.006 * H * (1.3 if style == "wild" else 1.0), [lambda P: -((P - A(p0)) @ A(n)), sides])]
     locks = Shape()
     rng = np.random.default_rng(seed)
     if style in ("long", "wild"):
@@ -368,10 +371,10 @@ def hair(B, arm, mat, name, style="short", length=1.0, seed=3):
         for x0 in np.linspace(-0.08, 0.08, 7):
             sway = rng.normal(0, 0.012 if style == "long" else 0.03, 6)
             pts = [hp(x0, 0.06, 0.06), hp(x0 * 1.1, 0.1, 0.0)] + [np.array([x0 * (1.3 + 0.4 * i / 5) * H + sway[i], 0.1 + 0.018 * i, zs[i]]) for i in range(6)]
-            locks.add(chain(pts, [0.026 * H, 0.03 * H] + list(np.linspace(0.03, 0.012, 6))), 0.02, "head", 0.1)
-        for sg in (1, -1):
-            pts = [hp(sg * 0.07, -0.03, 0.06), hp(sg * 0.09, -0.0, -0.03), hp(sg * 0.1, 0.02, -0.1), np.array([sg * 0.11 * H, 0.03, B.N0[2] + 0.02])]
-            locks.add(chain(pts, [0.02 * H, 0.024 * H, 0.02 * H, 0.012]), 0.016, "head", 0.1)
+            locks.add(chain(pts, [0.016 * H, 0.018 * H] + list(np.linspace(0.018, 0.006, 6))), 0.012, "head", 0.1)
+        for sg in (1, -1):                                       # strands behind the ears, clear of the face
+            pts = [hp(sg * 0.075, 0.01, 0.05), hp(sg * 0.092, 0.03, -0.03), hp(sg * 0.1, 0.05, -0.1), np.array([sg * 0.11 * H, 0.06, B.N0[2] + 0.02])]
+            locks.add(chain(pts, [0.014 * H, 0.015 * H, 0.012 * H, 0.006]), 0.01, "head", 0.1)
     elif style == "ponytail":
         pts = [hp(0, 0.09, 0.05), hp(0, 0.14, 0.0), hp(0, 0.15, -0.08), np.array([0, 0.11, B.N0[2] - 0.08 * length])]
         locks.add(chain(pts, [0.03 * H, 0.026 * H, 0.02 * H, 0.01]), 0.02, "head", 0.1)
@@ -383,7 +386,8 @@ def hair(B, arm, mat, name, style="short", length=1.0, seed=3):
     lo = np.array([-0.26, -0.22, min(T + 0.22, B.N0[2] - 0.3 * length)]); hi = np.array([0.26, 0.34, B.top + 0.05])
     V, Q = f.mesh(lo, hi, 0.005 if B.fast else 0.0026, band=8)
     Nn = K.vertex_normals(V, Q)
-    V = V + Nn * (0.003 * K.lumps(V * np.array([1.0, 1.0, 0.2]), 240, 3, 11) + 0.004 * K.lumps(V * np.array([1.0, 1.0, 0.3]), 45, 4, 7))[:, None]
+    V = V + Nn * (0.0025 * K.lumps(V * np.array([1.0, 1.0, 0.12]), 420, 3, 11) + 0.003 * K.lumps(V * np.array([1.0, 1.0, 0.2]), 160, 5, 9)
+                  + 0.003 * K.lumps(V * np.array([1.0, 1.0, 0.3]), 45, 4, 7))[:, None]
     wh = sstep(B.N0[2] + 0.01, B.N1[2] + 0.03, V[:, 2])
     return Part(name).add((V, Q), mat, weights={"head": wh, "chest": 1 - wh}).object(arm, sharp=40)
 
@@ -396,7 +400,7 @@ def beard(B, arm, mat, name, length=1.0, width=1.0, moustache=True):
         top = hp(x * width, -0.085 + 0.25 * abs(x), -0.07 + 0.3 * abs(x))
         mid = hp(x * 0.75 * width, -0.1 + 0.1 * abs(x), -0.13 - 0.03 * L)
         end = hp(x * 0.3 * width, -0.085, -0.15 - 0.1 * L)
-        s.add(chain([top, mid, end], [0.026 * H * width, 0.026 * H * width, 0.012 * H]), 0.02, "head", 0.1)
+        s.add(chain([top, mid, end], [0.02 * H * width, 0.021 * H * width, 0.008 * H]), 0.014, "head", 0.1)
     for sg in (1, -1):                                             # sideburns into the jaw line
         s.add(chain([hp(sg * 0.07, -0.02, -0.02), hp(sg * 0.068, -0.05, -0.07), hp(sg * 0.05, -0.08, -0.1)], [0.016 * H, 0.022 * H, 0.026 * H * width]), 0.02, "head", 0.1)
         if moustache:
@@ -404,7 +408,7 @@ def beard(B, arm, mat, name, length=1.0, width=1.0, moustache=True):
     a, b = hp(-0.15, -0.2, -0.4), hp(0.15, 0.05, 0.0)
     V, Q = s.mesh(np.minimum(a, b), np.maximum(a, b), 0.0035 if B.fast else 0.002, band=8)
     Nn = K.vertex_normals(V, Q)
-    V = V + Nn * (0.0025 * K.lumps(V * np.array([1.0, 1.0, 0.15]), 300, 5, 11))[:, None]
+    V = V + Nn * (0.003 * K.lumps(V * np.array([1.0, 1.0, 0.1]), 420, 5, 11) + 0.0035 * K.lumps(V * np.array([1.0, 1.0, 0.18]), 140, 6, 9))[:, None]
     return Part(name).add((V, Q), mat, weights={"head": np.ones(len(V))}).object(arm, sharp=40)
 
 
@@ -421,7 +425,7 @@ def horns(B, arm, mat, name, kind="ram", size=1.0):
         elif kind == "swept":
             pts = [base, base + np.array([sg * 0.2, 0.5, 0.7]) * L, base + np.array([sg * 0.35, 1.4, 0.9]) * L, base + np.array([sg * 0.4, 2.2, 0.7]) * L]
         elif kind == "straight":
-            pts = [base, base + np.array([sg * 0.15, 0.1, 0.9]) * L, base + np.array([sg * 0.25, 0.25, 1.9]) * L]
+            pts = [base, base + np.array([sg * 0.15, 0.15, 0.8]) * L, base + np.array([sg * 0.22, 0.45, 1.4]) * L]
         elif kind == "bull":
             pts = [base, base + np.array([sg * 0.9, 0.1, 0.25]) * L, base + np.array([sg * 1.5, -0.2, 0.8]) * L, base + np.array([sg * 1.6, -0.6, 1.3]) * L]
         else:
@@ -470,4 +474,53 @@ def ears_long(B, arm, mat, name, length=1.0):
         G = root + e1 * (u * L)[..., None] + e2 * (v * hw)[..., None]
         G = np.broadcast_to(G, (20, 10, 3)).copy()
         p.add(K.sheet(G, 0.006), mat, bone="head")
+    return p.object(arm, sharp=50)
+
+
+def bandages(B, arm, mat, name, off=0.008, rows=1.0, loose=0.25, seed=5):
+    """Strips of linen wound round the legs, arms, torso and neck (a mummy), each a tilted ring traced on the body."""
+    rng = np.random.default_rng(seed)
+    p = Part(name)
+    T = B.T
+    def wind(field, centres, axis_pts, bones, width):
+        for c, bn in zip(centres, bones):
+            P, N = ring(field, c, 56, far=0.35)
+            tilt = np.sin(np.linspace(0, 2 * np.pi, 56, endpoint=False) + rng.uniform(0, 6.3))[:, None] * np.array([0, 0, 1.0]) * width * 0.8
+            jit = (rng.normal(0, 0.0015, (56, 1)) * N) * loose * 4
+            V, Fs = K.ribbon(P + N * 0.002 + tilt + jit, N, width * rng.uniform(0.85, 1.15), 0.003, closed=True)
+            p.add((V, Fs), mat, bone=bn)
+    trunk = Offset(B.S.only(lambda b: part(b) in ("hips", "spine", "chest")), off)
+    zs = np.arange(T - 0.02, B.neck_z() - 0.06, 0.035 / rows)
+    wind(trunk, [np.array([0, 0.012, z]) for z in zs], None, ["hips" if z < T + 0.12 else "spine" if z < T + 0.32 else "chest" for z in zs], 0.04)
+    head = Offset(B.S.only(lambda b: b == "head"), off * 0.6)
+    zs = np.arange(B.neck_z(), B.top - 0.02, 0.026 / rows)
+    eyes_z = B.hp(0, 0, B.EYE[2])[2]
+    zs = zs[np.abs(zs - eyes_z) > 0.012]                        # a gap for the eyes
+    wind(head, [np.array([B.HC[0], B.HC[1], z]) for z in zs], None, ["head"] * len(zs), 0.03)
+    neck = Offset(B.S.only(lambda b: b in ("neck",)), off)
+    zs = np.arange(B.neck_z() - 0.03, B.N1[2], 0.03 / rows)
+    wind(neck, [np.array([0, B.N0[1], z]) for z in zs], None, ["neck"] * len(zs), 0.035)
+    for sg, S in ((1, "L"), (-1, "R")):
+        m = MIR if sg < 0 else np.ones(3)
+        leg = Offset(B.S.only(lambda b, S=S: part(b) in ("thigh", "shin") and b.endswith(S)), off)
+        zs = np.arange(B.ANK[2] + 0.05, B.T - 0.02, 0.04 / rows)
+        cs = []
+        for z in zs:
+            if z > B.KNEE[2]:
+                x = B.KNEE[0] + (B.HIP[0] - B.KNEE[0]) * (z - B.KNEE[2]) / (B.T - B.KNEE[2])
+            else:
+                x = B.ANK[0] + (B.KNEE[0] - B.ANK[0]) * (z - B.ANK[2]) / (B.KNEE[2] - B.ANK[2])
+            cs.append(np.array([x, 0.0, z]) * m)
+        wind(leg, cs, None, [f"thigh.{S}" if z > B.KNEE[2] else f"shin.{S}" for z in zs], 0.045)
+        # arms: rings perpendicular to the arm axis
+        armf = Offset(B.S.only(lambda b, S=S: part(b) in ("upper_arm", "forearm") and b.endswith(S)), off)
+        ax = unit(B.arm_pt((1, 0, 0), sg) - B.arm_pt((0, 0, 0), sg))
+        for x in np.arange(0.08, B.W - 0.01, 0.04 / rows):
+            c = B.arm_pt((x, 0, 0), sg)
+            a = np.linspace(0, 2 * np.pi, 40, endpoint=False)
+            e1 = unit(np.cross(ax, (0, 1.0, 0))); e2 = np.cross(ax, e1)
+            D = np.cos(a)[:, None] * e1 + np.sin(a)[:, None] * e2
+            P = K.trace(armf, np.tile(c, (40, 1)), D, far=0.2); N = K.grad(armf, P)
+            V, Fs = K.ribbon(P + N * 0.002, N, 0.035, 0.003, closed=True)
+            p.add((V, Fs), mat, bone=f"upper_arm.{S}" if x < B.UP else f"forearm.{S}")
     return p.object(arm, sharp=50)
