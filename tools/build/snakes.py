@@ -34,6 +34,29 @@ SNAKES = {
                         col=((0.12, 0.03, 0.15), (0.03, 0.008, 0.04), (0.35, 0.22, 0.35)), pattern="segments", eye=None),
 }
 
+SNAKES.update({
+    "couatl": dict(look="a couatl: a 4 m feathered serpent with golden-green scales, a crest of rainbow plumes on its head and a "
+                        "pair of great rainbow-feathered wings, gentle golden eyes",
+                   s=dict(length=4.0, girth=0.085, head="constrictor", segments=16, rise=0.22, neck_up=55.0, eye_size=0.9),
+                   col=((0.1, 0.3, 0.08), (0.02, 0.07, 0.02), (0.7, 0.6, 0.15)), pattern="bands", eye=(0.9, 0.7, 0.1), wings=True, wing_size=2.2,
+                   wing_col=((0.05, 0.3, 0.3), (0.02, 0.05, 0.08), (0.85, 0.3, 0.1))),
+    "grick": dict(look="a grick: a 2.5 m grey-green worm-like body with a horned beak surrounded by four barbed tentacles",
+                  s=dict(length=2.5, girth=0.09, head="worm", segments=14, rise=0.3, neck_up=50.0, tail_taper=0.4),
+                  col=((0.12, 0.14, 0.1), (0.03, 0.035, 0.025), (0.35, 0.36, 0.3)), pattern="segments", eye=None, tentacles=4, plates=False),
+    "behir": dict(look="a behir: a 12 m snake-like reptile with twelve clawed legs along its body, deep blue scales fading to pale "
+                       "blue on the belly, two great backswept horns, a jaw that crackles with lightning",
+                  s=dict(length=12.0, girth=0.42, head="viper", segments=18, rise=0.15, neck_up=35.0, head_size=1.2, sway=0.1),
+                  col=((0.04, 0.08, 0.22), (0.01, 0.02, 0.06), (0.4, 0.5, 0.65)), pattern="bands", eye=(0.9, 0.85, 0.3), legs=6, horns=2.2),
+    "guardian-naga": dict(look="a guardian naga: a 6 m serpent with shimmering gold and green scales, a raised coiled neck and a noble "
+                               "human-like head with a fanned golden crest, wise golden eyes",
+                          s=dict(length=6.0, girth=0.16, head="constrictor", segments=18, rise=0.3, neck_up=70.0, head_size=1.4, eye_size=1.1),
+                          col=((0.35, 0.28, 0.06), (0.06, 0.08, 0.02), (0.75, 0.68, 0.3)), pattern="saddles", eye=(0.9, 0.7, 0.1), crest=1.0),
+    "spirit-naga": dict(look="a spirit naga: a 6 m black serpent with purple-black scales and a raised neck, a gaunt human-like head "
+                             "with a ragged dark crest and burning red eyes", s=dict(length=6.0, girth=0.15, head="constrictor", segments=18, rise=0.3,
+                                                                                         neck_up=70.0, head_size=1.4, eye_size=1.1),
+                        col=((0.04, 0.02, 0.05), (0.01, 0.005, 0.015), (0.25, 0.15, 0.25)), pattern="spots", eye=(1.0, 0.1, 0.05), crest=0.8),
+})
+
 
 def make(mid):
     E = SNAKES[mid]
@@ -76,7 +99,7 @@ def make(mid):
         tongue = K.flat(f"{pre}_Tongue", (0.08, 0.01, 0.015), 0.35)
         arm = K.armature(f"{pre}_Rig", S.bones())
         S.build(arm, skin, eye, teeth, tone=tone, tongue=tongue)
-        if pat == "segments":                                     # armour plates along the back, a stinger at the tail
+        if pat == "segments" and E.get("plates", True):            # armour plates along the back, a stinger at the tail
             from dragon import horn_mat
             hm = horn_mat(f"{pre}_Plate", (0.06, 0.02, 0.07), (0.25, 0.15, 0.25), rough=0.4)
             p = K.Part(f"{pre}_Plates")
@@ -93,8 +116,9 @@ def make(mid):
             p.add(K.tube(K.smooth_path([tip - d * S.girth * 0.2, tip + d * S.girth * 1.2 + np.array([0, 0, S.girth * 0.4]), tip + d * S.girth * 2.2 + np.array([0, 0, S.girth * 1.2])], 12),
                          np.linspace(0.22, 0.01, 12) * S.girth, 12), hm, bone="spine_00")
             p.object(arm, sharp=40)
-        if E.get("wings"):                                         # a pair of small feathered wings behind the head
-            fm = K.fur_mat(f"{pre}_Feather", base=(0.05, 0.25, 0.1), dark=(0.02, 0.06, 0.03), pale=(0.7, 0.6, 0.2))
+        if E.get("wings"):                                         # a pair of feathered wings behind the head
+            wc = E.get("wing_col", ((0.05, 0.25, 0.1), (0.02, 0.06, 0.03), (0.7, 0.6, 0.2)))
+            fm = K.fur_mat(f"{pre}_Feather", base=wc[0], dark=wc[1], pale=wc[2])
             p = K.Part(f"{pre}_Wings")
             i = int(0.85 * (len(S.P) - 1)); c = S.P[i]; tang = K.unit(S.P[i + 3] - S.P[i - 3])
             side = K.unit(np.cross(tang, (0, 0, 1.0)))
@@ -102,10 +126,55 @@ def make(mid):
                 for k in range(7):
                     a = np.radians(-10 + 14 * k)
                     d = K.unit(side * sg * np.cos(a) - tang * np.sin(a) * 0.6 + np.array([0, 0, 0.35]))
-                    L = S.girth * (7.0 - 0.5 * k)
-                    G = np.array([[c + d * L * u + K.unit(np.cross(d, (0, 0, 1.0))) * v * S.girth * 0.6 * (1 - u) ** 0.5 for v in (-1, 0, 1)] for u in np.linspace(0, 1, 8)])
+                    L = S.girth * (7.0 - 0.5 * k) * E.get("wing_size", 1.0)
+                    G = np.array([[c + d * L * u + K.unit(np.cross(d, (0, 0, 1.0))) * v * S.girth * 0.6 * E.get("wing_size", 1.0) * (1 - u) ** 0.5 for v in (-1, 0, 1)] for u in np.linspace(0, 1, 8)])
                     p.add(K.sheet(G, S.girth * 0.03), fm, bone=S.bone_at(0.85),
                           attrs={"tone": np.full(48, 0.4 + 0.05 * k), "groove": np.zeros(48), "bare": np.zeros(48), "accent": np.zeros(48)})
+            p.object(arm)
+        if E.get("tentacles"):                                     # a grick's barbed tentacles around the beak
+            p = K.Part(f"{pre}_Tentacles")
+            for k in range(E["tentacles"]):
+                a = 2 * np.pi * (k + 0.5) / E["tentacles"]
+                off = np.array([0, np.cos(a), np.sin(a)]) * 0.45
+                b0 = S.hp(1.2, off[1], off[2])
+                pts = [b0, S.hp(2.0, off[1] * 1.6, off[2] * 1.6), S.hp(2.8, off[1] * 1.3, off[2] * 1.3 - 0.3), S.hp(3.4, off[1] * 0.6, off[2] * 0.6 - 0.8)]
+                p.add(K.tube(K.smooth_path(pts, 20), np.linspace(0.2, 0.03, 20) * S.girth, 10), skin, bone="head")
+            p.add(K.tube(K.smooth_path([S.hp(1.3, 0, 0), S.hp(1.9, 0, -0.1), S.hp(2.1, 0, -0.45)], 10), np.linspace(0.35, 0.02, 10) * S.girth, 12),
+                  K.flat(f"{pre}_Beak", (0.08, 0.07, 0.06), 0.3, coat=0.5), bone="head")
+            p.object(arm)
+        if E.get("legs"):                                          # a behir's clawed legs in pairs down the body
+            p = K.Part(f"{pre}_Legs")
+            cl = K.flat(f"{pre}_Claw", (0.04, 0.035, 0.03), 0.3, coat=0.5)
+            for k in range(E["legs"]):
+                t_ = 0.22 + 0.5 * k / max(1, E["legs"] - 1)
+                i = int(t_ * (len(S.P) - 1)); c = S.P[i]; r = S.R[i]
+                tang = K.unit(S.P[min(i + 1, len(S.P) - 1)] - S.P[max(i - 1, 0)])
+                side = K.unit(np.cross(tang, (0, 0, 1.0)))
+                for sg in (1, -1):
+                    hip = c + side * sg * r * 0.7
+                    knee = hip + side * sg * r * 1.4 + np.array([0, 0, r * 0.6])
+                    foot = hip + side * sg * r * 2.0 + np.array([0, 0, -hip[2] + 0.02 * S.length * 0.01])
+                    foot[2] = 0.02 * r
+                    p.add(K.tube(K.smooth_path([hip, knee, foot], 14), np.linspace(0.42, 0.22, 14) * r, 12), skin, bone=S.bone_at(t_))
+                    for j in (-1, 0, 1):
+                        d = K.unit(side * sg * 0.5 - tang * 0.8 + side * 0.0 + np.cross((0, 0, 1.0), side) * 0.3 * j)
+                        p.add(K.tube(np.array([foot, foot + d * r * 0.35, foot + d * r * 0.6 - np.array([0, 0, r * 0.1])]), np.array([0.1, 0.07, 0.01]) * r, 8), cl, bone=S.bone_at(t_))
+            p.object(arm)
+        if E.get("horns") or E.get("crest"):
+            from dragon import horn_mat
+            p = K.Part(f"{pre}_Horns")
+            hm = horn_mat(f"{pre}_Horn", (0.08, 0.07, 0.06), (0.55, 0.5, 0.4)) if E.get("horns") else K.fur_mat(f"{pre}_Crest", base=E["col"][0], dark=E["col"][1], pale=E["col"][2])
+            for sg in (1, -1):
+                if E.get("horns"):
+                    hl = E["horns"]
+                    p.add(K.tube(K.smooth_path([S.hp(0.4, sg * 0.4, 0.4), S.hp(-0.4 * hl, sg * 0.6, 0.9), S.hp(-1.2 * hl, sg * 0.7, 1.0)], 18),
+                                 np.linspace(0.18, 0.02, 18) * S.girth * 1.3, 10), hm, bone="head", attrs={"along": np.concatenate([np.repeat(np.linspace(0, 1, 18), 10), [0, 1]])})
+            if E.get("crest"):
+                for k in range(7):
+                    a = np.radians(-60 + 20 * k)
+                    d = np.array([np.sin(a), 0, np.cos(a)])
+                    G = np.array([[S.hp(0.2 - 0.6 * u * E["crest"], 0, 0.5) + d * S.girth * 3.0 * E["crest"] * u + np.array([0, v * 0.2, 0]) * S.girth for v in (-1, 0, 1)] for u in np.linspace(0, 1, 8)])
+                    p.add(K.sheet(G, S.girth * 0.04), hm, bone="head", attrs={"tone": np.full(48, 0.4), "groove": np.zeros(48), "bare": np.zeros(48), "accent": np.zeros(48)})
             p.object(arm)
         return arm
     return build, look
