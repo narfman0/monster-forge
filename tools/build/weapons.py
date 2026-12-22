@@ -529,7 +529,7 @@ ITEMS = {
     "handaxe": (handaxe, 52, 6, 0), "battleaxe": (battleaxe, 56, 6, 0), "greataxe": (greataxe, 66, 6, 0),
     "mace": (mace, 52, 6, 0), "morningstar": (morningstar, 54, 6, 0), "warhammer": (warhammer, 54, 6, 0),
     "club": (club, 52, 6, 0), "greatclub": (greatclub, 62, 6, 0),
-    "staff": (staff, 130, -15, 0), "longbow": (longbow, 118, -15, 0), "shortbow": (shortbow, 118, -15, 0),
+    "staff": (staff, 130, -15, 0), "longbow": (longbow, 118, -15, 180), "shortbow": (shortbow, 118, -15, 180),
     "light-crossbow": (crossbow, 90, 0, 180),
     "round-shield": (round_shield, None, 0, 0), "kite-shield": (kite_shield, None, 0, 0), "heater-shield": (heater_shield, None, 0, 0),
 }
