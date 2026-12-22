@@ -122,13 +122,15 @@ class Shape:
 
     def trace(self, origin, direction, far=0.5):
         """Outermost surface point along a ray from `origin` (march inward from `far` out)."""
-        d = A(unit(direction)); p = A(origin) + d * far
+        d = A(unit(direction)); t = float(far)
         for _ in range(96):
-            v = float(self(p[None, :])[0])
+            v = float(self((A(origin) + d * t)[None, :])[0])
             if v < 2e-4:
                 break
-            p = p - d * v * 0.9
-        return p
+            t = max(t - v * 0.9, 0.0)                              # never march back past the origin (a miss ends there)
+            if t == 0.0:
+                break
+        return A(origin) + d * t
 
     def weights(self, P, sharp=0.12):
         """{bone: weight per point}: each bone's nearest tagged primitive, softmax over distance."""

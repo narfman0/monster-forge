@@ -156,6 +156,53 @@ BEASTS = {
                          coat=((0.32, 0.3, 0.27), (0.015, 0.014, 0.014), (0.8, 0.78, 0.74), None), pattern="badger", eye=(0.03, 0.01, 0.01)),
 }
 
+PACHY = dict(head_style="canine", waist=1.05, hips=1.05, belly=0.5, depth=0.95, legs="plantigrade", ear_shape=None, toes=0)
+BEASTS.update({
+    "elephant": dict(look="an African elephant: wrinkled grey hide, huge ear flaps, a long trunk, curved ivory tusks, pillar legs",
+                     q=dict(PACHY, height=3.2, length=1.9, bulk=2.0, chest=1.2, neck=0.25, neck_up=15.0, head=1.6, muzzle=0.55, muzzle_w=1.3, cranium=1.3,
+                            head_down=25.0, leg_r=2.2, paws=2.0, tail=0.9, tail_droop=85.0, tail_r=0.6, fur=0.0),
+                     coat=((0.17, 0.16, 0.15), (0.07, 0.065, 0.06), (0.3, 0.28, 0.26), None), pattern="plain", eye=(0.08, 0.05, 0.03),
+                     extras=[("trunk", dict(size=1.0)), ("elephant_tusks", dict(size=1.0)), ("ear_flaps", dict(size=1.0))]),
+    "mammoth": dict(look="a woolly mammoth: a domed head, a sloping back, shaggy red-brown fur, small ears, a long trunk and huge "
+                          "curving tusks",
+                    q=dict(PACHY, height=3.6, length=1.8, bulk=2.1, chest=1.3, hips=0.95, neck=0.25, neck_up=15.0, head=1.7, muzzle=0.55, muzzle_w=1.3,
+                           cranium=1.5, head_down=25.0, leg_r=2.3, paws=2.0, tail=0.6, tail_droop=85.0, tail_r=0.6, fur=0.12, fur_cell=0.12, ruff=1.3, leg_fur=1.0),
+                    coat=((0.2, 0.09, 0.04), (0.06, 0.03, 0.015), (0.35, 0.22, 0.12), None), pattern="plain", eye=(0.06, 0.04, 0.02), hump=True,
+                    extras=[("trunk", dict(size=1.0)), ("elephant_tusks", dict(size=1.6))]),
+    "rhinoceros": dict(look="a rhinoceros: thick grey folded armour-like hide, a big front horn and a smaller one behind it, small "
+                             "ears, a heavy low head",
+                       q=dict(PACHY, height=1.7, length=1.5, bulk=2.0, neck=0.2, neck_up=5.0, head=2.2, muzzle=1.2, muzzle_w=1.1, head_down=35.0,
+                              leg_r=1.9, paws=1.6, tail=0.5, tail_r=0.5, ear_shape="point", ears=0.4, fur=0.0),
+                       coat=((0.2, 0.19, 0.18), (0.08, 0.075, 0.07), (0.32, 0.3, 0.28), None), pattern="plain", eye=(0.05, 0.03, 0.02),
+                       extras=[("nose_horns", dict(size=1.0, n=2))]),
+    "hippopotamus": dict(look="a hippopotamus: a barrel body of smooth grey-pink hide, a vast square muzzle, small ears and eyes on "
+                               "top of the head, short legs",
+                         q=dict(PACHY, height=1.5, length=1.5, bulk=2.3, belly=0.9, depth=1.1, neck=0.12, neck_up=5.0, head=2.4, muzzle=0.85, muzzle_w=1.7,
+                                head_down=20.0, leg_r=2.0, paws=1.7, tail=0.3, tail_r=0.5, ear_shape="round", ears=0.3, fur=0.0),
+                         coat=((0.24, 0.17, 0.16), (0.1, 0.07, 0.065), (0.42, 0.26, 0.22), None), pattern="plain", eye=(0.08, 0.04, 0.02)),
+    "camel": dict(look="a dromedary camel: sandy tan coat, one tall hump, a long curved neck, a drooping lip, knobbly long legs",
+                  q=dict(EQUID, head_style="canine", height=2.0, length=1.35, bulk=1.15, depth=0.7, neck=1.0, neck_up=35.0, head=1.3, muzzle=1.1,
+                         head_down=5.0, leg_r=0.95, tail=0.45, fur=0.012, fur_cell=0.03, ruff=1.5),
+                  coat=((0.48, 0.36, 0.2), (0.25, 0.17, 0.08), (0.62, 0.52, 0.36), None), pattern="plain", eye=(0.06, 0.04, 0.02),
+                  extras=[("humps", dict(n=1, size=1.4))]),
+    "triceratops": dict(look="a triceratops: a massive grey-green body, a great bony neck frill with a spiked rim, two long brow "
+                              "horns and a short nose horn above a parrot beak",
+                        q=dict(PACHY, height=3.0, length=2.4, bulk=2.0, neck=0.2, neck_up=0.0, head=2.6, muzzle=1.0, muzzle_w=0.9, head_down=25.0,
+                               leg_r=2.0, paws=1.6, tail=2.6, tail_droop=20.0, tail_lift=0.0, tail_bones=7, tail_r=2.0, fur=0.0),
+                        coat=((0.15, 0.16, 0.1), (0.05, 0.055, 0.035), (0.3, 0.28, 0.2), None), pattern="saddle", eye=(0.5, 0.3, 0.05),
+                        extras=[("frill", dict(size=1.0)), ("brow_horns", dict(size=1.0)), ("nose_horns", dict(size=0.5, n=1))]),
+    "ankylosaurus": dict(look="an ankylosaurus: a low broad tank of a dinosaur covered in bony plates and side spikes, a small "
+                               "armoured head and a heavy bone club at the end of its stiff tail",
+                         q=dict(PACHY, height=1.7, length=2.2, bulk=2.6, depth=0.8, neck=0.15, neck_up=0.0, head=1.8, muzzle=0.6, muzzle_w=1.3, head_down=20.0,
+                                leg_r=1.8, paws=1.6, tail=2.6, tail_droop=5.0, tail_lift=0.0, tail_bones=7, tail_r=1.6, fur=0.0, stance=1.3),
+                         coat=((0.2, 0.16, 0.1), (0.06, 0.05, 0.035), (0.35, 0.3, 0.2), None), pattern="saddle", eye=(0.5, 0.3, 0.05),
+                         extras=[("armor", dict(size=1.0))]),
+    "baboon": dict(look="a baboon: shaggy olive-brown fur, a long dog-like muzzle, close-set eyes, a bare pink rump, long arms",
+                   q=dict(CANID, legs="plantigrade", ear_shape="round", height=0.6, length=0.45, bulk=1.1, hips=0.85, neck=0.12, neck_up=20.0, head=1.6,
+                          muzzle=1.2, muzzle_w=0.9, ears=0.35, tail=0.45, tail_droop=60.0, fur=0.02, fur_cell=0.025, ruff=1.8),
+                   coat=((0.18, 0.15, 0.08), (0.05, 0.04, 0.025), (0.35, 0.3, 0.2), None), pattern="plain", eye=(0.25, 0.12, 0.04), muzzle_pale=False),
+})
+
 
 def _coat(Q, E):
     """tone (0 pale .. 0.5 base .. 1 dark) and accent (0..1) per vertex for the entry's pattern."""
@@ -278,6 +325,73 @@ def _extras(Q, arm, E, horn):
             elif kind == "sabres":
                 b = hp(1.6, sg * 0.18, -0.3)
                 _tube_part(p, horn, [b, b - Q.HU * 0.6 * H * size + Q.HF * 0.05 * H, b - Q.HU * 1.1 * H * size - Q.HF * 0.12 * H], 0.07 * H, "head", 14, 10, 0.08)
+            elif kind == "trunk" and sg > 0:                     # a trunk hanging from the muzzle tip, curling at the end
+                tip = Q.NOSE
+                L = Q.height * 0.85 * size
+                pts = [tip - Q.HF * 0.2 * H, tip + Q.HF * 0.15 * H - Q.HU * 0.3 * L, tip + Q.HF * 0.1 * H - Q.HU * 0.65 * L,
+                       tip + Q.HF * 0.25 * H - Q.HU * 0.9 * L, tip + Q.HF * 0.45 * H - Q.HU * 0.95 * L]
+                n = 30
+                path = K.smooth_path(pts, n)
+                rr = np.linspace(0.42, 0.14, n) * H * size
+                V, Fs = K.tube(path, rr, 16)
+                ring_t = np.concatenate([np.repeat(np.linspace(0, 1, n), 16), [0.0, 1.0]])
+                p.add((V, Fs), Q.skin_mat, bone="head", attrs={"tone": np.full(len(V), 0.5), "groove": 0.5 + 0.5 * np.sin(ring_t * 140),
+                                                             "bare": np.zeros(len(V)), "accent": np.zeros(len(V))})
+            elif kind == "elephant_tusks":
+                b = hp(1.3 + 1.0 * Q.muzzle, sg * 0.35 * Q.muzzle_w, -0.45)
+                L = Q.height * 0.45 * size
+                pts = [b, b - Q.HU * 0.35 * L + Q.HF * 0.35 * L + np.array([sg * 0.05 * L, 0, 0]), b - Q.HU * 0.45 * L + Q.HF * 0.85 * L + np.array([sg * 0.12 * L, 0, 0]),
+                       b + Q.HU * 0.0 * L + Q.HF * 1.15 * L + np.array([sg * 0.05 * L, 0, 0])][: 3 if size < 1.2 else 4]
+                _tube_part(p, horn, pts, 0.2 * H * size, "head", 24, 14, 0.25)
+            elif kind == "ear_flaps":
+                root = hp(0.55, sg * 0.75, 0.2)
+                d1 = np.array([sg * 0.3, 0.35, -0.85]); d2 = np.array([sg * 0.5, 0.6, 0.2])
+                Ld = Q.HS * 2.2 * size
+                G = np.array([[root + unit(d1) * Ld * v * math.sin(math.pi * (0.08 + 0.84 * u_)) ** 0.7 + unit(d2) * Ld * u_ * 0.75
+                               + np.array([sg * 0.12, 0.0, 0.0]) * Ld * math.sin(math.pi * v) * math.sin(math.pi * u_) for v in np.linspace(0, 1, 10)] for u_ in np.linspace(0, 1, 12)])
+                V, Fs = K.sheet(G, 0.04 * H)
+                p.add((V, Fs), Q.skin_mat, bone="head", attrs={"tone": np.full(len(V), 0.5), "groove": np.zeros(len(V)), "bare": np.zeros(len(V)), "accent": np.zeros(len(V))})
+            elif kind == "nose_horns" and sg > 0:
+                for k, (f, L) in enumerate(((1.3 + 1.1 * Q.muzzle, 1.5), (0.9 + 0.9 * Q.muzzle, 0.75))[:kw.get("n", 2)]):
+                    base = Q.S.trace(hp(f, 0, 0.0), Q.HU, Q.u) - Q.HU * 0.08 * H
+                    _tube_part(p, horn, [base, base + (Q.HU * 0.75 + Q.HF * 0.15) * L * H * size, base + (Q.HU * 1.25 - Q.HF * 0.15) * L * H * size], 0.42 * H * size * (1 - 0.3 * k), "head", 18, 14, 0.04)
+            elif kind == "brow_horns":
+                base = Q.S.trace(hp(0.85, sg * 0.32, 0.3), unit(Q.HU + np.array([sg * 0.3, 0, 0])), Q.u) - Q.HU * 0.05 * H
+                L = 2.4 * H * size
+                _tube_part(p, horn, [base, base + (Q.HU * 0.6 + Q.HF * 0.6 + np.array([sg * 0.15, 0, 0])) * L * 0.5, base + (Q.HU * 0.55 + Q.HF * 1.0 + np.array([sg * 0.2, 0, 0])) * L],
+                           0.2 * H * size, "head", 22, 14, 0.05)
+            elif kind == "frill" and sg > 0:                       # a bony neck shield fanned up behind the skull
+                c = hp(0.15, 0, 0.0)
+                nu, nv = 24, 10
+                G = np.zeros((nu, nv, 3))
+                for i, a in enumerate(np.linspace(-1.2, 1.2, nu)):
+                    for j, r_ in enumerate(np.linspace(0.45, 1.0, nv)):
+                        dirn = np.array([math.sin(a), 0, 0]) * 1.1 + Q.HU * math.cos(a) * 0.8 - Q.HF * 0.9
+                        G[i, j] = c + unit(dirn) * r_ * 1.25 * H * size
+                V, Fs = K.sheet(G, 0.12 * H)
+                p.add((V, Fs), horn, bone="head", attrs={"along": np.full(len(V), 0.3)})
+                rim = G[:, -1]
+                for q_ in rim[::3]:
+                    _tube_part(p, horn, [q_, q_ + unit(q_ - c) * 0.17 * H * size, q_ + unit(q_ - c) * 0.35 * H * size], 0.1 * H * size, "head", 6, 8, 0.05)
+            elif kind == "armor" and sg > 0:                       # rows of bony plates and spikes on the back, a tail club
+                rng_ = np.random.default_rng(6)
+                for k in range(60):
+                    y = Q.Ys - 0.1 * Q.u + (Q.Yh - Q.Ys + 0.25 * Q.u) * rng_.uniform(0, 1)
+                    x = rng_.uniform(-1, 1) * 0.15 * Q.u * math.sqrt(Q.bulk)
+                    top = Q.S.trace(np.array([x * 0.3, y, Q.height * 0.62]), unit(np.array([x * 2.5 / Q.u, 0, 1.0])), Q.u)
+                    nrm = unit(np.array([x * 3 / Q.u, 0, 1.0]))
+                    big = abs(x) > 0.11 * Q.u * math.sqrt(Q.bulk)
+                    L_ = (0.09 if big else 0.04) * Q.u * size
+                    _tube_part(p, horn, [top - nrm * 0.02 * Q.u, top + nrm * L_ * 0.5, top + nrm * L_], (0.05 if big else 0.06) * Q.u * size,
+                               "spine_02" if y < (Q.Ys + Q.Yh) / 2 else "spine_01", 6, 8, 0.05 if big else 0.6)
+                T = Q.TAIL
+                club = T[-1]
+                V, Fs = K.ball(club, 0.11 * Q.u * size, 18, squash=(1.3, 1.0, 0.7))
+                p.add((V, Fs), horn, bone=f"tail_{len(T) - 1:02d}", attrs={"along": np.full(len(V), 0.4)})
+            elif kind == "humps" and sg > 0:
+                for k in range(kw.get("n", 1)):
+                    y = (Q.Ys + Q.Yh) / 2 + (0 if kw.get("n", 1) == 1 else (-0.15 + 0.3 * k) * Q.u)
+                    pass                                            # humps are added to the body shape before build (see make)
             elif kind == "unicorn_horn" and sg > 0:
                 base = Q.S.trace(hp(1.05, 0, 0.3), unit(Q.HU + Q.HF * 0.6), Q.u) - unit(Q.HU + Q.HF * 0.6) * 0.04 * H
                 d = unit(Q.HU * 0.9 + Q.HF * 0.75)
@@ -390,6 +504,73 @@ def _extras(Q, arm, E, horn):
             elif kind == "sabres":
                 b = hp(1.6, sg * 0.18, -0.3)
                 _tube_part(p, horn, [b, b - Q.HU * 0.6 * H * size + Q.HF * 0.05 * H, b - Q.HU * 1.1 * H * size - Q.HF * 0.12 * H], 0.07 * H, "head", 14, 10, 0.08)
+            elif kind == "trunk" and sg > 0:                     # a trunk hanging from the muzzle tip, curling at the end
+                tip = Q.NOSE
+                L = Q.height * 0.85 * size
+                pts = [tip - Q.HF * 0.2 * H, tip + Q.HF * 0.15 * H - Q.HU * 0.3 * L, tip + Q.HF * 0.1 * H - Q.HU * 0.65 * L,
+                       tip + Q.HF * 0.25 * H - Q.HU * 0.9 * L, tip + Q.HF * 0.45 * H - Q.HU * 0.95 * L]
+                n = 30
+                path = K.smooth_path(pts, n)
+                rr = np.linspace(0.42, 0.14, n) * H * size
+                V, Fs = K.tube(path, rr, 16)
+                ring_t = np.concatenate([np.repeat(np.linspace(0, 1, n), 16), [0.0, 1.0]])
+                p.add((V, Fs), Q.skin_mat, bone="head", attrs={"tone": np.full(len(V), 0.5), "groove": 0.5 + 0.5 * np.sin(ring_t * 140),
+                                                             "bare": np.zeros(len(V)), "accent": np.zeros(len(V))})
+            elif kind == "elephant_tusks":
+                b = hp(1.3 + 1.0 * Q.muzzle, sg * 0.35 * Q.muzzle_w, -0.45)
+                L = Q.height * 0.45 * size
+                pts = [b, b - Q.HU * 0.35 * L + Q.HF * 0.35 * L + np.array([sg * 0.05 * L, 0, 0]), b - Q.HU * 0.45 * L + Q.HF * 0.85 * L + np.array([sg * 0.12 * L, 0, 0]),
+                       b + Q.HU * 0.0 * L + Q.HF * 1.15 * L + np.array([sg * 0.05 * L, 0, 0])][: 3 if size < 1.2 else 4]
+                _tube_part(p, horn, pts, 0.2 * H * size, "head", 24, 14, 0.25)
+            elif kind == "ear_flaps":
+                root = hp(0.55, sg * 0.75, 0.2)
+                d1 = np.array([sg * 0.3, 0.35, -0.85]); d2 = np.array([sg * 0.5, 0.6, 0.2])
+                Ld = Q.HS * 2.2 * size
+                G = np.array([[root + unit(d1) * Ld * v * math.sin(math.pi * (0.08 + 0.84 * u_)) ** 0.7 + unit(d2) * Ld * u_ * 0.75
+                               + np.array([sg * 0.12, 0.0, 0.0]) * Ld * math.sin(math.pi * v) * math.sin(math.pi * u_) for v in np.linspace(0, 1, 10)] for u_ in np.linspace(0, 1, 12)])
+                V, Fs = K.sheet(G, 0.04 * H)
+                p.add((V, Fs), Q.skin_mat, bone="head", attrs={"tone": np.full(len(V), 0.5), "groove": np.zeros(len(V)), "bare": np.zeros(len(V)), "accent": np.zeros(len(V))})
+            elif kind == "nose_horns" and sg > 0:
+                for k, (f, L) in enumerate(((1.3 + 1.1 * Q.muzzle, 1.5), (0.9 + 0.9 * Q.muzzle, 0.75))[:kw.get("n", 2)]):
+                    base = Q.S.trace(hp(f, 0, 0.0), Q.HU, Q.u) - Q.HU * 0.08 * H
+                    _tube_part(p, horn, [base, base + (Q.HU * 0.75 + Q.HF * 0.15) * L * H * size, base + (Q.HU * 1.25 - Q.HF * 0.15) * L * H * size], 0.42 * H * size * (1 - 0.3 * k), "head", 18, 14, 0.04)
+            elif kind == "brow_horns":
+                base = Q.S.trace(hp(0.85, sg * 0.32, 0.3), unit(Q.HU + np.array([sg * 0.3, 0, 0])), Q.u) - Q.HU * 0.05 * H
+                L = 2.4 * H * size
+                _tube_part(p, horn, [base, base + (Q.HU * 0.6 + Q.HF * 0.6 + np.array([sg * 0.15, 0, 0])) * L * 0.5, base + (Q.HU * 0.55 + Q.HF * 1.0 + np.array([sg * 0.2, 0, 0])) * L],
+                           0.2 * H * size, "head", 22, 14, 0.05)
+            elif kind == "frill" and sg > 0:                       # a bony neck shield fanned up behind the skull
+                c = hp(0.15, 0, 0.0)
+                nu, nv = 24, 10
+                G = np.zeros((nu, nv, 3))
+                for i, a in enumerate(np.linspace(-1.2, 1.2, nu)):
+                    for j, r_ in enumerate(np.linspace(0.45, 1.0, nv)):
+                        dirn = np.array([math.sin(a), 0, 0]) * 1.1 + Q.HU * math.cos(a) * 0.8 - Q.HF * 0.9
+                        G[i, j] = c + unit(dirn) * r_ * 1.25 * H * size
+                V, Fs = K.sheet(G, 0.12 * H)
+                p.add((V, Fs), horn, bone="head", attrs={"along": np.full(len(V), 0.3)})
+                rim = G[:, -1]
+                for q_ in rim[::3]:
+                    _tube_part(p, horn, [q_, q_ + unit(q_ - c) * 0.17 * H * size, q_ + unit(q_ - c) * 0.35 * H * size], 0.1 * H * size, "head", 6, 8, 0.05)
+            elif kind == "armor" and sg > 0:                       # rows of bony plates and spikes on the back, a tail club
+                rng_ = np.random.default_rng(6)
+                for k in range(60):
+                    y = Q.Ys - 0.1 * Q.u + (Q.Yh - Q.Ys + 0.25 * Q.u) * rng_.uniform(0, 1)
+                    x = rng_.uniform(-1, 1) * 0.15 * Q.u * math.sqrt(Q.bulk)
+                    top = Q.S.trace(np.array([x * 0.3, y, Q.height * 0.62]), unit(np.array([x * 2.5 / Q.u, 0, 1.0])), Q.u)
+                    nrm = unit(np.array([x * 3 / Q.u, 0, 1.0]))
+                    big = abs(x) > 0.11 * Q.u * math.sqrt(Q.bulk)
+                    L_ = (0.09 if big else 0.04) * Q.u * size
+                    _tube_part(p, horn, [top - nrm * 0.02 * Q.u, top + nrm * L_ * 0.5, top + nrm * L_], (0.05 if big else 0.06) * Q.u * size,
+                               "spine_02" if y < (Q.Ys + Q.Yh) / 2 else "spine_01", 6, 8, 0.05 if big else 0.6)
+                T = Q.TAIL
+                club = T[-1]
+                V, Fs = K.ball(club, 0.11 * Q.u * size, 18, squash=(1.3, 1.0, 0.7))
+                p.add((V, Fs), horn, bone=f"tail_{len(T) - 1:02d}", attrs={"along": np.full(len(V), 0.4)})
+            elif kind == "humps" and sg > 0:
+                for k in range(kw.get("n", 1)):
+                    y = (Q.Ys + Q.Yh) / 2 + (0 if kw.get("n", 1) == 1 else (-0.15 + 0.3 * k) * Q.u)
+                    pass                                            # humps are added to the body shape before build (see make)
             elif kind == "unicorn_horn" and sg > 0:
                 base = Q.S.trace(hp(1.05, 0, 0.3), unit(Q.HU + Q.HF * 0.6), Q.u) - unit(Q.HU + Q.HF * 0.6) * 0.04 * H
                 d = unit(Q.HU * 0.9 + Q.HF * 0.75)
@@ -465,6 +646,11 @@ def make(mid):
         if E.get("mane") is True:                                                    # a lion's mane: volume for the fur
             Q.S.add(ellipsoid(Q.N1 + np.array([0, 0.06, 0.03]) * Q.u, (0.17 * Q.u, 0.15 * Q.u, 0.19 * Q.u)), 0.08 * Q.u, "neck_02", 0.15 * Q.u)
             Q.S.add(ellipsoid(Q.N0 + np.array([0, -0.06, -0.1]) * Q.u, (0.17 * Q.u, 0.16 * Q.u, 0.2 * Q.u)), 0.08 * Q.u, "neck_01", 0.15 * Q.u)
+        for kind, kw in E.get("extras", []):
+            if kind == "humps":
+                for k in range(kw.get("n", 1)):
+                    y = (Q.Ys + Q.Yh) / 2 + (0 if kw.get("n", 1) == 1 else (-0.17 + 0.34 * k) * Q.u)
+                    Q.S.add(ellipsoid((0, y, Q.height + 0.02 * Q.u), (0.1 * Q.u, 0.14 * Q.u, 0.16 * Q.u * kw.get("size", 1.0))), 0.1 * Q.u, "spine_02", 0.15 * Q.u)
         if E.get("hump"):
             Q.S.add(ellipsoid((0, Q.Ys + 0.05 * Q.u, Q.height - 0.02 * Q.u), (0.12 * Q.u, 0.16 * Q.u, 0.1 * Q.u)), 0.08 * Q.u, "chest", 0.15 * Q.u)
         if E.get("hunch"):
@@ -477,6 +663,7 @@ def make(mid):
         bones = Q.bones()
         Q.bone_names = [b[0] for b in bones]
         arm = K.armature(f"{pre}_Rig", bones)
+        Q.skin_mat = skin
         Q.build(arm, skin, eye, claw, tone=tone, accent=accent)
         if E.get("extras"):
             horn = _horn_mat(f"{pre}_Horn", mid)
@@ -493,7 +680,7 @@ def make(mid):
 def _horn_mat(name, mid):
     if mid == "unicorn":
         return K.metal(name, (0.85, 0.65, 0.25), 0.25, scratches=0.1)
-    if mid in ("boar", "giant-boar", "saber-toothed-tiger"):
+    if mid in ("boar", "giant-boar", "saber-toothed-tiger", "elephant", "mammoth"):
         return _ramp(name, (0.75, 0.68, 0.52), (0.9, 0.86, 0.75))
     return _ramp(name, (0.18, 0.12, 0.07), (0.62, 0.55, 0.42))
 

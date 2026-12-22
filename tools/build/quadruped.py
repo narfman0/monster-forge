@@ -186,7 +186,7 @@ class Quad:
                 s.add(cone(P["hip"], P["knee"], 0.08 * u * lr, 0.05 * u * lr), 0.05, f"{leg}_upper", 0.1 * u)
                 ung = self.legs == "unguligrade"                                 # a horse's thigh sits inside the body wall
                 th = (P["hip"] + P["knee"]) / 2 + np.array([0, 0.045, 0.06 if ung else 0.01]) * u
-                s.add(ellipsoid(th, (0.07 * u * lr, 0.12 * u * lr, 0.16 * u * (0.8 if ung else 1.0))), 0.09 if ung else 0.05, f"{leg}_upper", 0.1 * u)   # thigh / ham
+                s.add(ellipsoid(th, (0.07 * u * lr, 0.12 * u * min(lr, 1.4), 0.16 * u * (0.8 if ung else 1.0))), 0.09 if ung else 0.05, f"{leg}_upper", 0.1 * u)   # thigh / ham
                 s.add(cone(P["knee"], P["hock"], 0.05 * u * lr, 0.028 * u * lr), 0.04, f"{leg}_lower", 0.06 * u)
                 s.add(ellipsoid(P["knee"] + (P["hock"] - P["knee"]) * 0.3 + np.array([0, 0.012, 0]) * u, (0.042 * u * lr, 0.05 * u * lr * (0.75 if ung else 1.0), 0.1 * u)), 0.04, f"{leg}_lower", 0.06 * u)   # gaskin
                 s.add(sphere(P["hock"] + np.array([0, 0.012, 0]) * u, 0.03 * u * lr), 0.02, f"{leg}_ankle", 0.04 * u)
@@ -370,8 +370,9 @@ class Quad:
         return {bn: v / tot for bn, v in w.items()}
 
     def box(self, pad=None):
-        pad = pad if pad is not None else 0.06 * self.u + self.fur * 3
-        P = np.concatenate([self.TAIL, [self.NOSE, self.hp(0.5, 0, 2.2)], [v for v in self.F.values()], [v for v in self.H.values()]])
+        lr = self.leg_r * math.sqrt(self.bulk)
+        pad = pad if pad is not None else 0.06 * self.u + self.fur * 3 + 0.1 * self.u * max(0.0, lr - 1.0) + 0.06 * self.u * max(0.0, self.bulk - 1.0)
+        P = np.concatenate([self.TAIL, [self.NOSE, self.hp(0.5, 0, 2.2), np.array([0, 0, self.height + 0.2 * self.u])], [v for v in self.F.values()], [v for v in self.H.values()]])
         lo = P.min(0) - pad; hi = P.max(0) + pad
         lo[0] = -max(abs(lo[0]), hi[0]) - 0.1 * self.u; hi[0] = -lo[0]; lo[2] = -0.01
         return lo, hi
