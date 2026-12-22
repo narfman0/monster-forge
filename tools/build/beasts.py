@@ -657,7 +657,12 @@ def make(mid):
             Q.S.add(ellipsoid((0, Q.Ys + 0.08 * Q.u, Q.height - 0.04 * Q.u), (0.1 * Q.u, 0.18 * Q.u, 0.09 * Q.u)), 0.08 * Q.u, "chest", 0.15 * Q.u)
         base, dark, pale, acc = E["coat"]
         tone, accent = _coat(Q, E)
-        skin = K.fur_mat(f"{pre}_Fur", base=base, dark=dark, pale=pale, accent=acc, bare=(0.02, 0.016, 0.015), scale=Q.u)
+        if "scales" in E:                                          # reptiles (domed scales) and amphibians (slick, warty)
+            from dragon import scale_mat
+            skin = scale_mat(f"{pre}_Scales", base, dark, pale, accent=acc, size=1.0 if E["scales"] else 0.45, metal=0.0,
+                             rough=0.5 if E["scales"] else 0.22, scale=Q.u)
+        else:
+            skin = K.fur_mat(f"{pre}_Fur", base=base, dark=dark, pale=pale, accent=acc, bare=(0.02, 0.016, 0.015), scale=Q.u)
         eye = K.eye(f"{pre}_Eye", E["eye"], white=tuple(c * 0.5 for c in E["eye"]), size=1.8)
         claw = K.flat(f"{pre}_Claw", (0.035, 0.03, 0.027), 0.35, coat=0.4)
         bones = Q.bones()
