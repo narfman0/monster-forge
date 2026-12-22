@@ -4,9 +4,12 @@
 
 1. every mesh of hero.blend (rigid bone-parented props become skinned to that bone) is copied and joined: "hi";
 2. a copy of each part is decimated (Collapse, X symmetry) to its share of the budget (by surface area, faces and
-   hands weighted up) and joined: "low"; skin weights ride along, then are limited to 4 and normalised;
-3. low is unwrapped (smart project, the head's islands scaled up for texel density, packed);
-4. Cycles bakes hi onto low: base colour, roughness, metallic, emission (through an Emission swap of each input),
+   hands weighted up; every closed piece such as an eye or tooth keeps ISL_MIN tris) and joined: "low"; skin weights
+   ride along, then are limited to 4 and normalised;
+3. low is unwrapped (smart project on a smoothed copy, except small pieces the smoothing would collapse to a point;
+   faces left with no UV area are re-unwrapped; the head's islands scaled up for texel density, packed);
+4. Cycles bakes hi onto low through a cage (each piece reaches out at most a quarter of its own size, so eyes and
+   teeth don't bake the lid or gum): base colour, roughness, metallic, emission (through an Emission swap of each input),
    tangent-space normal (with the materials' bump), ambient occlusion; packed ORM (R occlusion, G rough, B metal);
 5. the low mesh gets one glTF-ready material, the rig is turned to face +Y, game.glb + game.json are written.
 Budget: TRI_BUDGET_BY_SIZE x 2.5 (cinematic) from the registry size unless given; texture 2048 (tiny, small) or 4096.
@@ -99,6 +102,34 @@ for o in parts:
     k = 3.0 if "head" in n else 1.6 if ("hand" in n or "claw" in n) else 1.0
     w[o.name] = k * area(o) ** 0.8
 tot = sum(w.values())
+
+
+def vert_islands(me):
+    """Connected-component label of every vertex (min-label propagation over the edges)."""
+    nv = len(me.vertices)
+    ev = np.empty(len(me.edges) * 2, np.int64); me.edges.foreach_get("vertices", ev); ev = ev.reshape(-1, 2)
+    lab = np.arange(nv)
+    while len(ev):
+        m = np.minimum(lab[ev[:, 0]], lab[ev[:, 1]])
+        new = lab.copy(); np.minimum.at(new, ev[:, 0], m); np.minimum.at(new, ev[:, 1], m)
+        new = new[new]
+        if np.array_equal(new, lab):
+            break
+        lab = new
+    return lab
+
+
+# small closed pieces (eyes, teeth, claws) got the 60-tri part minimum shared between all of a part's pieces: a row of
+# teeth collapsed to 4-tri slivers. Every piece keeps ISL_MIN tris (or all it has), within ISL_CAP of the budget.
+ISL_MIN, ISL_CAP = 48, 0.15
+base, floor = {}, {}
+for o in parts:
+    base[o.name] = max(60, TRIS * w[o.name] / tot)
+    nt = tris(o)
+    isl = len(np.unique(vert_islands(o.data))) if nt < 60000 else 1
+    floor[o.name] = min(nt, ISL_MIN * isl)
+extra = sum(max(0.0, floor[k] - base[k]) for k in base)
+fk = min(1.0, ISL_CAP * TRIS / extra) if extra > 0 else 1.0
 lows = []
 for o in parts:
     srcname = o.name.rsplit(".", 1)[0]
@@ -106,7 +137,7 @@ for o in parts:
         lo = proxy_parts.pop(srcname)
     else:
         lo = o.copy(); lo.data = o.data.copy(); sc.collection.objects.link(lo)
-    target = max(60, TRIS * w[o.name] / tot)
+    target = base[o.name] + fk * max(0.0, floor[o.name] - base[o.name])
     ratio = min(1.0, target / max(1, tris(lo)))
     select([lo])
     if ratio < 0.999:                                            # Collapse never touches a non-manifold edge (surface nets
@@ -144,16 +175,7 @@ bpy.ops.object.mode_set(mode="OBJECT")
 def orient_islands(me):
     """Flip every connected piece whose signed volume is negative (normals_make_consistent can turn a big decimated
     body inside-out, which renders black in the game and bakes black AO). Returns how many pieces were flipped."""
-    nv = len(me.vertices)
-    ev = np.empty(len(me.edges) * 2, np.int64); me.edges.foreach_get("vertices", ev); ev = ev.reshape(-1, 2)
-    lab = np.arange(nv)
-    while True:                                                  # connected components by min-label propagation
-        m = np.minimum(lab[ev[:, 0]], lab[ev[:, 1]])
-        new = lab.copy(); np.minimum.at(new, ev[:, 0], m); np.minimum.at(new, ev[:, 1], m)
-        new = new[new]
-        if np.array_equal(new, lab):
-            break
-        lab = new
+    lab = vert_islands(me)
     n = len(me.polygons)
     ls = np.empty(n, np.int64); me.polygons.foreach_get("loop_start", ls)
     lv = np.empty(len(me.loops), np.int64); me.loops.foreach_get("vertex_index", lv)
@@ -187,10 +209,70 @@ md = low.modifiers.new("uvsmooth", "LAPLACIANSMOOTH"); md.iterations = 40; md.la
 md.use_normalized = True
 md2 = low.modifiers.new("uvsmooth2", "SMOOTH"); md2.iterations = 20; md2.factor = 0.8
 bpy.ops.object.modifier_apply(modifier=md.name); bpy.ops.object.modifier_apply(modifier=md2.name)
+# smoothing shrinks a small closed piece (eye, tooth, claw, horn) to a point and smart project then gives it a zero-area
+# UV island: the whole eye samples one texel (a black pupil) and teeth go black. Such pieces unwrap unsmoothed.
+_lab = vert_islands(low.data)
+_keys, _vi = np.unique(_lab, return_inverse=True)
+_ls = np.empty(len(low.data.polygons), np.int64); low.data.polygons.foreach_get("loop_start", _ls)
+_lv = np.empty(len(low.data.loops), np.int64); low.data.loops.foreach_get("vertex_index", _lv)
+_fi = _vi[_lv[_ls]]
+
+
+def piece_area(coords):
+    low.data.vertices.foreach_set("co", coords); low.data.update()
+    ar = np.empty(len(low.data.polygons)); low.data.polygons.foreach_get("area", ar)
+    return np.bincount(_fi, weights=ar, minlength=len(_keys))
+
+
+sm = np.empty_like(co); low.data.vertices.foreach_get("co", sm)
+_a0 = piece_area(co); _a1 = piece_area(sm)
+_raw = _a1 < 0.6 * _a0
+_mix = np.where(np.repeat(_raw[_vi], 3), co, sm)
+low.data.vertices.foreach_set("co", _mix); low.data.update()
+log("uv: unsmoothed", int(_raw.sum()), "of", len(_keys), "pieces")
 bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.002, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
 bpy.ops.object.mode_set(mode="OBJECT")
 low.data.vertices.foreach_set("co", co); low.data.update()
+
+
+def uv_density():
+    me = low.data; n = len(me.polygons)
+    uv = np.empty(len(me.loops) * 2); me.uv_layers.active.uv.foreach_get("vector", uv); uv = uv.reshape(-1, 2)
+    lt = np.empty(n, np.int64); me.polygons.foreach_get("loop_total", lt)
+    a3 = np.empty(n); me.polygons.foreach_get("area", a3)
+    au = np.zeros(n)
+    for k in range(1, lt.max() - 1):                             # fan triangles of every polygon
+        ok = lt > k + 1
+        p0 = uv[_ls[ok]]; p1 = uv[_ls[ok] + k]; p2 = uv[_ls[ok] + k + 1]
+        au[ok] += 0.5 * np.abs((p1[:, 0] - p0[:, 0]) * (p2[:, 1] - p0[:, 1]) - (p1[:, 1] - p0[:, 1]) * (p2[:, 0] - p0[:, 0]))
+    return au, a3
+
+
+# faces still collapsed by the smoothing (a thin fin of a big piece) re-unwrap on the real surface at the median density
+_au, _a3 = uv_density()
+_ok = _a3 > 1e-12
+_med = np.median(_au[_ok] / _a3[_ok])
+_bad = _ok & (_au < 0.05 * _med * _a3)
+if _bad.any():
+    bm = bmesh.new(); bm.from_mesh(low.data); bm.faces.ensure_lookup_table()
+    for f in bm.faces:
+        f.select_set(False)
+    for i in np.nonzero(_bad)[0]:
+        bm.faces[i].select_set(True)
+    bm.to_mesh(low.data); bm.free()
+    bpy.context.tool_settings.mesh_select_mode = (False, False, True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.002, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    _au2, _ = uv_density()
+    k = math.sqrt(_med * _a3[_bad].sum() / max(_au2[_bad].sum(), 1e-12))
+    me_ = low.data; lt_ = np.empty(len(me_.polygons), np.int64); me_.polygons.foreach_get("loop_total", lt_)
+    li = np.concatenate([np.arange(a, a + b) for a, b in zip(_ls[_bad], lt_[_bad])])
+    uv = np.empty(len(me_.loops) * 2); me_.uv_layers.active.uv.foreach_get("vector", uv); uv = uv.reshape(-1, 2)
+    cen = uv[li].mean(0); uv[li] = cen + (uv[li] - cen) * k
+    me_.uv_layers.active.uv.foreach_set("vector", uv.ravel()); me_.update()
+log("uv: re-unwrapped", int(_bad.sum()), "collapsed faces of", len(_bad))
 hg = low.vertex_groups.get("head")
 if hg is not None:                                               # faces: twice the texel density
     bm = bmesh.new(); bm.from_mesh(low.data)
@@ -215,6 +297,19 @@ H = max(_ext[2], 0.5 * max(_ext[0], _ext[1]))                    # flat sprawler
 # the reduced surface cuts through fur and folds: reach out past it and back in far enough to find the hero surface
 dev = float(os.environ.get("BAKE_REACH") or 0.022)
 sc.render.bake.cage_extrusion = dev * H; sc.render.bake.max_ray_distance = 2.5 * dev * H
+# ...but a small piece (eye, tooth) reaches only a quarter of its own size: from dev * H out its rays started inside the
+# eyelid or gum and baked that instead. A cage (low pushed out along its normals by each piece's reach) does both.
+_lab = vert_islands(low.data); _keys, _vi = np.unique(_lab, return_inverse=True)
+_lo = np.full((len(_keys), 3), np.inf); _hi = np.full((len(_keys), 3), -np.inf)
+np.minimum.at(_lo, _vi, _co); np.maximum.at(_hi, _vi, _co)
+_reach = np.clip(0.25 * (_hi - _lo).max(1), 1e-4, dev * H)
+_vn = np.empty(len(low.data.vertices) * 3); low.data.vertex_normals.foreach_get("vector", _vn); _vn = _vn.reshape(-1, 3)
+_vn[np.linalg.norm(_vn, axis=1) < 0.5] = (0.0, 0.0, 1.0)
+cage = low.copy(); cage.data = low.data.copy(); cage.name = "BakeCage"; sc.collection.objects.link(cage)
+cage.data.vertices.foreach_set("co", (_co + _vn * _reach[_vi][:, None]).ravel()); cage.data.update()
+cage.hide_render = True
+sc.render.bake.use_cage = True; sc.render.bake.cage_object = cage
+log("cage: reach", round(dev * H, 4), "short for", int((_reach < dev * H).sum()), "of", len(_keys), "pieces")
 sc.render.bake.margin = 16; sc.render.bake.margin_type = "EXTEND"
 bake_mat = bpy.data.materials.new("bake"); bake_mat.use_nodes = True
 bn = bake_mat.node_tree.nodes.new("ShaderNodeTexImage")
