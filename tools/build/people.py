@@ -458,8 +458,8 @@ FOLK.update({
                        ("belt", "gold", dict(width=0.04))]),
     "troll": dict(look="a 2.7 m troll: gangly and hunched, rubbery mottled moss-green skin, a long drooping nose, tiny black eyes, "
                        "a wild mane of dark green-black hair, long clawed arms reaching to the knees, a torn hide loincloth",
-                  body=dict(height=2.7, bulk=1.25, waist=1.0, shoulders=1.22, arms=1.3, hands=1.45, feet=1.3, legs=0.95, neck=1.25, jaw=1.3, belly=0.5,
-                            brow=1.5, nose=2.0, eyes=0.7, ears="point", ear=1.2, mouth=1.3, cheek=0.7),
+                  body=dict(height=2.7, bulk=1.05, waist=0.82, shoulders=1.15, arms=1.5, hands=1.6, feet=1.4, legs=1.12, neck=1.1, jaw=1.35, belly=0.15,
+                            brow=1.6, nose=1.8, eyes=0.65, ears="point", ear=1.5, mouth=1.2, cheek=0.6),
                   skin=(0.07, 0.12, 0.05), eye=(0.02, 0.02, 0.02), hair=("wild", (0.02, 0.035, 0.02)), beard=None, wrinkles=1.0, blotch=1.0,
                   mats={"hide": ("leather", (0.06, 0.05, 0.035))},
                   wear=[("skirt", "hide", dict(z1="midthigh", loose=0.82, hem_ragged=0.08))]),
