@@ -24,6 +24,8 @@ OOZES = {
     "lemure": dict(look="a lemure: a molten mass of reddish-grey devil flesh sloughing downward, with a vague human head and "
                         "torso rising from it, blank eyes",
                    size=1.0, height=1.5, kind="lemure", col=(0.22, 0.1, 0.08), rough=0.55, sss=0.3, lobes=4),
+    "will-o-wisp": dict(look="a will-o'-wisp: a floating ball of pale blue-white light the size of a head, a brighter core and a "
+                              "faint swirling halo", size=0.3, height=1.2, kind="wisp", col=(0.5, 0.75, 1.0), rough=0.3, sss=0.0),
     "mimic": dict(look="a mimic as a treasure chest: an iron-bound wooden chest whose lid gapes open on rows of jagged teeth "
                        "and a long purple tongue, a few pseudopod feet at the base",
                   size=1.0, height=0.75, kind="mimic", col=(0.18, 0.09, 0.04), rough=0.5, sss=0.0),
@@ -86,6 +88,8 @@ def make(mid):
                     s.add(cone((sg * 0.2 * W, 0, H * 0.7), (sg * 0.34 * W, -0.1 * W, H * 0.35), 0.06 * W, 0.08 * W), 0.06, "spine_02", 0.1)   # arms melting down
         elif kind == "cube":
             s.add(rbox((0, 0, H / 2), (W / 2, W / 2, H / 2), rnd=0.08 * W), 0.02, "spine_01", 0.5 * W)
+        elif kind == "wisp":                                       # a glowing orb hovering at head height
+            s.add(sphere((0, 0, H * 0.85), W * 0.4), 0.02, "spine_03", 0.2)
         elif kind == "mimic":
             # the chest body; the lid is a separate part on spine_03 (it opens in the bite)
             s.add(rbox((0, 0, 0.3 * H), (0.5 * W, 0.32 * W, 0.28 * H), rnd=0.03), 0.01, "spine_01", 0.2)
@@ -98,14 +102,15 @@ def make(mid):
         V, Q = s.mesh(lo, hi, h, band=8)
         if kind != "cube":                                         # wobbly surface
             V = V + K.vertex_normals(V, Q) * (0.012 * W * K.lumps(V / W, 6, 3, 5) + 0.004 * W * K.lumps(V / W, 22, 5, 7))[:, None]
-        V[:, 2] = np.maximum(V[:, 2], 0.0)
+        if kind != "wisp":
+            V[:, 2] = np.maximum(V[:, 2], 0.0)
         wts = {}
         for i in range(4):
             zc = (i + 0.5) / 4 * H
             wts[f"spine_{i:02d}"] = np.exp(-((V[:, 2] - zc) / (0.22 * H)) ** 2)
         tot = sum(wts.values()) + 1e-9
         wts = {k: v / tot for k, v in wts.items()}
-        mat = goo_mat(f"{pre}_Goo", E["col"], E["rough"], E["sss"], clear=(kind == "cube"))
+        mat = K.glow(f"{pre}_Light", E["col"], 12.0, base=E["col"]) if kind == "wisp" else goo_mat(f"{pre}_Goo", E["col"], E["rough"], E["sss"], clear=(kind == "cube"))
         arm = K.armature(f"{pre}_Rig", bones(H))
         Part(f"{pre}_Body").add((V, Q), mat, weights=wts).object(arm)
         if kind == "cube":                                         # what it has swallowed

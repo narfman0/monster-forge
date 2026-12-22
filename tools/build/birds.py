@@ -67,7 +67,7 @@ def make(mid):
             t = 0.5 + 0.2 * sstep(0.2, 0.8, N[:, 2]) - 0.25 * sstep(-0.1, -0.6, N[:, 2])
             dh = np.linalg.norm(V - A(Bd.HC), axis=1) / Bd.HR
             if E.get("white_head"):
-                t = np.where((dh < 2.2) | (V[:, 2] > Bd.N1[2]), 0.0, t)
+                t = np.where((dh < 1.6) | ((V[:, 2] > Bd.N2[2]) & (V[:, 1] < Bd.N1[1] + 0.1 * u)), 0.0, t)
             if E.get("pale_breast"):
                 br = sstep(-0.3, -0.8, N[:, 1]) * sstep(Bd.C[2] - 0.1 * u, Bd.CHEST[2], V[:, 2])
                 t = t - 0.45 * br

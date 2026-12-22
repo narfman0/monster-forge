@@ -28,6 +28,8 @@ DEFAULTS = dict(
     belly=0.0, bust=0.0,
     jaw=1.0, chin=1.0, brow=1.0, nose=1.0, lips=1.0, mouth=1.0, cheek=1.0, ears="round", ear=1.0, eyes=1.0, snub=0.0,   # ears: round | point; snub 0..1 shortens and turns up the nose
     lid=12.0, lid_low=21.0,                                       # eyelids: degrees above / below the line of sight
+    snout="", snout_len=1.0,     # an animal muzzle on the face: canine | bull | boar | cat | toad | beak | ape | reptile
+    skeleton=0,                  # 1: bare bones (ribcage, pelvis, limb bones, a skull) instead of flesh
 )
 
 
@@ -65,7 +67,9 @@ class Body:
         self.FRAD = {k: np.array(v) * hs for k, v in {"index": (0.0092, 0.0086, 0.0080, 0.0066), "middle": (0.0094, 0.0088, 0.0082, 0.0068),
                      "ring": (0.0090, 0.0084, 0.0078, 0.0064), "pinky": (0.0082, 0.0076, 0.0070, 0.0058), "thumb": (0.0115, 0.0105, 0.0095, 0.0076)}.items()}
         self.S = Shape(); self.lipf = None
-        self._torso(); self._legs(); self._arms(); self._head()
+        self._torso(); self._legs(); self._arms(); self._head(); self._snout()
+        if self.skeleton:
+            self._bones_only()
 
     # ------------------------------------------------------------ places
     def arm_pt(self, p, side=1):
@@ -178,6 +182,117 @@ class Body:
                     ac(pts[i], pts[i + 1], rr[i], rr[i + 1], 0.005 if i == 0 else 0.0025, f"{fg}.0{i + 1}", rr[i])
                     if i < 2:
                         s.add(sphere(self.arm_pt(pts[i + 1] + (0, 0, 0.0015), sg), rr[i + 1] * 1.06), 0.003, f"{fg}.0{i + 1}.{S}", rr[i])
+
+    def _snout(self):
+        """An animal muzzle grown forward out of the lower face (in head units; the face is -y)."""
+        if not self.snout:
+            return
+        s, H, hp, L = self.S, self.head, self.hp, self.snout_len
+        k = self.snout
+
+        def e(c, r, kk=0.025):
+            s.add(ellipsoid(hp(*c), np.array(r) * H), kk, "head", 0.1)
+
+        def cn(a, b, ra, rb, kk=0.025):
+            s.add(cone(hp(*a), hp(*b), ra * H, rb * H), kk, "head", 0.1)
+        if k in ("canine", "reptile"):
+            flat = 0.75 if k == "reptile" else 1.0
+            e((0, -0.065, -0.035), (0.066, 0.055, 0.048 * flat), 0.03)                                             # cheeks into the muzzle
+            cn((0, -0.05, -0.03), (0, -0.07 - 0.12 * L, -0.045 - 0.01 * L), 0.06 * flat, 0.03 * flat, 0.03)         # upper muzzle
+            cn((0, -0.04, -0.075), (0, -0.06 - 0.1 * L, -0.068), 0.038 * flat, 0.02 * flat, 0.025)                  # lower jaw
+            e((0, -0.075 - 0.12 * L, -0.04 - 0.01 * L), (0.022, 0.018, 0.017), 0.01)                               # nose pad
+            if k == "canine":
+                for sg in (1, -1):
+                    s.cut(sphere(hp(sg * 0.012, -0.093 - 0.12 * L, -0.038 - 0.01 * L), 0.006 * H), 0.004)            # nostrils
+        elif k == "bull":
+            e((0, -0.1 - 0.02 * L, -0.055), (0.058, 0.07 * L, 0.055), 0.035)
+            e((0, -0.15 - 0.04 * L, -0.06), (0.052, 0.03, 0.045), 0.02)
+            for sg in (1, -1):
+                s.cut(sphere(hp(sg * 0.022, -0.18 - 0.04 * L, -0.055), 0.011 * H), 0.006)
+        elif k == "boar":
+            cn((0, -0.05, -0.04), (0, -0.07 - 0.1 * L, -0.05), 0.055, 0.038, 0.03)
+            s.add(cone(hp(0, -0.07 - 0.1 * L, -0.05), hp(0, -0.085 - 0.1 * L, -0.05), 0.04 * H, 0.04 * H), 0.006, "head", 0.1)   # snout disc
+            for sg in (1, -1):
+                s.cut(sphere(hp(sg * 0.014, -0.09 - 0.1 * L, -0.05), 0.008 * H), 0.004)
+        elif k == "cat":
+            e((0, -0.085, -0.05), (0.052, 0.04 * L, 0.035), 0.03)
+            for sg in (1, -1):
+                e((sg * 0.02, -0.105 - 0.02 * L, -0.055), (0.022, 0.018, 0.018), 0.015)                           # whisker pads
+            e((0, -0.108 - 0.02 * L, -0.035), (0.016, 0.012, 0.011), 0.01)
+        elif k == "toad":
+            e((0, -0.06, -0.06), (0.1, 0.075 * L, 0.045), 0.04)
+        elif k == "ape":
+            e((0, -0.085, -0.065), (0.058, 0.045 * L, 0.045), 0.03)
+            s.add(cone(hp(-0.05, -0.088, 0.02), hp(0.05, -0.088, 0.02), 0.016 * H, 0.016 * H), 0.02, "head", 0.1)  # heavy brow ridge
+        elif k == "beak":
+            cn((0, -0.07, -0.02), (0, -0.12 - 0.08 * L, -0.06), 0.04, 0.012, 0.02)
+            cn((0, -0.12 - 0.08 * L, -0.06), (0, -0.115 - 0.08 * L, -0.1), 0.012, 0.003, 0.01)                     # the hook
+
+    def _bones_only(self):
+        """Strip the flesh: keep the head (hollowed into a skull) and the hands, and build the rest from bones."""
+        s, T, H = self.S, self.T, self.head
+        fingers = set(self.FINGERS)
+        keep, seen = [], False
+        for o in s.ops:                                            # a cut only counts after something it can cut
+            if o[0] == "u" and (o[3] == "head" or (o[3] or "").startswith("hand") or (o[3] or "").split(".")[0] in fingers):
+                keep.append(o); seen = True
+            elif o[0] == "c" and seen:
+                keep.append(o)
+        s.ops = keep
+        for sg in (1, -1):                                         # the skull: deep sockets, hollow cheeks
+            s.cut(sphere(self.hp(sg * self.EYE[0], self.EYE[1] + 0.004, self.EYE[2]), self.EYE_R * 1.9 * H), 0.006)
+            s.cut(ellipsoid(self.hp(sg * 0.042, -0.06, -0.05), np.array((0.018, 0.02, 0.018)) * H), 0.01)
+        s.cut(ellipsoid(self.hp(0, -0.098, -0.03), np.array((0.012, 0.02, 0.016)) * H), 0.004)       # the nose hole
+        b = lambda f, bone, k=0.006: s.add(f, k, bone, 0.03)
+        spine = [np.array([0, 0.06, T + 0.04]), np.array([0, 0.075, T + 0.2]), np.array([0, 0.07, T + 0.38]), np.array([0, 0.06, T + 0.52]), self.N0 + np.array([0, 0.02, 0]), self.N1]
+        path = K.smooth_path(spine, 24)
+        for i, q in enumerate(path):                               # vertebrae
+            z = q[2]
+            bone = "hips" if z < T + 0.15 else "spine" if z < T + 0.29 else "chest" if z < self.N0[2] else "neck"
+            b(ellipsoid(q, (0.022, 0.018, 0.01)), bone, 0.004)
+            b(cone(q, q + np.array([0, 0.025, -0.008]), 0.008, 0.004), bone, 0.004)
+        b(chain(path, np.full(len(path), 0.011)), "spine", 0.004)
+        for i in range(10):                                        # ribs: from the spine round to the breastbone
+            t = i / 9.0
+            z = T + 0.5 - 0.2 * t
+            w = (0.105 + 0.035 * math.sin(math.pi * min(1.0, t * 1.4))) * self.shoulders ** 0.5
+            d = (0.085 + 0.02 * t)
+            for sg in (1, -1):
+                pts = [np.array([0, 0.065, z + 0.01]), np.array([sg * w * 0.7, 0.07, z]), np.array([sg * w, 0.0, z - 0.03]),
+                       np.array([sg * w * 0.75, -d, z - 0.06]), np.array([sg * 0.02, -d - 0.012, z - 0.07 + 0.02 * t])]
+                pp = K.smooth_path(pts, 12)
+                b(chain(pp, np.full(len(pp), 0.0085)), "chest" if t < 0.75 else "spine", 0.003)
+        b(cone(np.array([0, -0.1, T + 0.5]), np.array([0, -0.095, T + 0.33]), 0.014, 0.01), "chest")                  # breastbone
+        for sg in (1, -1):
+            b(cone(np.array([sg * 0.02, -0.07, T + 0.535]), self.J * np.array([sg, 1, 1]) + np.array([0, -0.02, 0]), 0.009, 0.009), f"shoulder.{'L' if sg > 0 else 'R'}")
+            S_ = "L" if sg > 0 else "R"; m = np.array([sg, 1.0, 1.0])
+            # pelvis: iliac blades, the pubic arch
+            b(ellipsoid(np.array([sg * 0.085, 0.02, T + 0.09]), (0.04, 0.03, 0.065), K.frame(np.zeros(3), (sg * 0.5, 0, 1.0), (0, 1.0, 0))[:3, :3]), "hips")
+            b(cone(np.array([sg * 0.09, 0.0, T + 0.04]), np.array([sg * 0.02, -0.05, T - 0.02]), 0.014, 0.012), "hips")
+            b(sphere(self.HIP * m, 0.026), "hips")
+            # legs
+            b(cone(self.HIP * m, self.KNEE * m, 0.02, 0.017), f"thigh.{S_}")
+            b(sphere(self.KNEE * m + np.array([0, 0, 0.012]), 0.026), f"thigh.{S_}")
+            b(sphere(self.KNEE * m + np.array([0, -0.022, -0.005]), 0.014), f"shin.{S_}")                              # kneecap
+            b(cone(self.KNEE * m, self.ANK * m, 0.018, 0.014), f"shin.{S_}")
+            b(cone(self.KNEE * m + np.array([sg * 0.022, 0.01, -0.02]), self.ANK * m + np.array([sg * 0.02, 0.008, 0.01]), 0.008, 0.008), f"shin.{S_}")   # fibula
+            b(ellipsoid(self.ANK * m + np.array([0, 0.01, -0.04]), (0.024, 0.04, 0.022)), f"foot.{S_}")
+            for j in range(5):
+                a_ = self.ANK * m + np.array([sg * (0.01 * (j - 2)), -0.03, -0.05])
+                tip = self.TOE * m + np.array([sg * 0.012 * (j - 2), 0.01 * abs(j - 2), 0])
+                b(cone(a_, self.BALL * m + np.array([sg * 0.011 * (j - 2), 0, 0]), 0.006, 0.005), f"foot.{S_}", 0.002)
+                b(cone(self.BALL * m + np.array([sg * 0.011 * (j - 2), 0, 0]), tip, 0.005, 0.003), f"toe.{S_}", 0.002)
+            # arms
+            p0, p1, p2 = self.arm_pt((0, 0, 0), sg), self.arm_pt((self.UP, 0, 0), sg), self.arm_pt((self.W, 0, 0), sg)
+            b(sphere(p0, 0.024), f"upper_arm.{S_}")
+            b(cone(p0, p1, 0.016, 0.014), f"upper_arm.{S_}")
+            b(sphere(p1, 0.02), f"upper_arm.{S_}")
+            for off in (-0.011, 0.011):
+                o_ = self.arm_R(sg) @ np.array([0, off, 0])
+                b(cone(p1 + o_, p2 + o_ * 1.2, 0.009, 0.008), f"forearm.{S_}", 0.003)
+
+    def snout_reach(self):
+        return 0.0 if not self.snout else (0.14 * self.snout_len + 0.04)
 
     def _head(self):
         s, H, hp = self.S, self.head, self.hp
@@ -293,7 +408,7 @@ class Body:
     def box(self, pad=0.06):
         tip = self.arm_pt((self.W + 0.2 * self.hands, 0, 0))
         x = max(tip[0], 0.3) + pad
-        return np.array([-x, -0.24 - 0.1 * self.belly, -0.02]), np.array([x, 0.24, self.top + pad])
+        return np.array([-x, -0.24 - 0.1 * self.belly - self.snout_reach() * self.head, -0.02]), np.array([x, 0.24, self.top + pad])
 
     def wear(self, off, keep, clips=(), lo=None, hi=None, h=None):
         """A garment: the body grown by `off` over the bones passing `keep(bone)`, where the clip functions are negative.
@@ -327,7 +442,7 @@ class Body:
         print("  hands", round(time.time() - t0, 1), "s", flush=True)
         head = Offset(S_, 0.0, [lambda P: (zc - 0.004) - P[:, 2]])
         H = self.head
-        lo = self.HC + np.array([-0.13, -0.16, 0]) * H; lo[2] = zc - 0.012
+        lo = self.HC + np.array([-0.13, -0.16 - self.snout_reach(), 0]) * H; lo[2] = zc - 0.012
         hi = self.HC + np.array([0.13, 0.14, 0.13]) * H
         V, Q = head.mesh(lo, hi, 0.004 if fast else 0.002, band=8)
         lip = sstep(0.0022, 0.0, self.lipf(V.astype(K.F))) if lipcol else np.zeros(len(V))

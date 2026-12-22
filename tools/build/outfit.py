@@ -443,15 +443,21 @@ def horns(B, arm, mat, name, kind="ram", size=1.0):
     return p.object(arm, sharp=50)
 
 
-def tail(B, arm, mat, name, length=1.0, r=0.022, tip=None, attrs=None):
-    """A tail from the base of the spine curving down to the floor and back (static: weighted to the hips)."""
+def tail(B, arm, mat, name, length=1.0, r=0.022, tip=None, attrs=None, bushy=False):
+    """A tail from the base of the spine curving down to the floor and back (static: weighted to the hips).
+    bushy: a furred brush hanging clear of the floor, fat in the middle."""
     T = B.T
     L = 0.9 * length
-    pts = [np.array([0, 0.09, T + 0.04]), np.array([0, 0.2, T - 0.08]), np.array([0, 0.34, T - 0.35 * length]),
-           np.array([0.06, 0.48, max(0.04, T - 0.75 * length)]), np.array([0.14, 0.62 * length, 0.03])]
+    if bushy:
+        pts = [np.array([0, 0.09, T + 0.04]), np.array([0, 0.2, T - 0.06]), np.array([0, 0.3, T - 0.35 * length]),
+               np.array([0.02, 0.36, T - 0.7 * length]), np.array([0.03, 0.38, T - 0.95 * length])]
+    else:
+        pts = [np.array([0, 0.09, T + 0.04]), np.array([0, 0.2, T - 0.08]), np.array([0, 0.34, T - 0.35 * length]),
+               np.array([0.06, 0.48, max(0.04, T - 0.75 * length)]), np.array([0.14, 0.62 * length, 0.03])]
     n = 28
     path = K.smooth_path(pts, n)
-    rr = r * np.linspace(1.0, 0.25, n)
+    tt = np.linspace(0, 1, n)
+    rr = r * (0.55 + 0.75 * np.sin(np.pi * np.clip(tt * 1.1, 0, 1)) ** 0.7 - 0.3 * tt) if bushy else r * np.linspace(1.0, 0.25, n)
     V, Fs = K.tube(path, rr, 12)
     t = np.concatenate([np.repeat(np.linspace(0, 1, n), 12), [0.0, 1.0]])
     wl = sstep(0.4, 1.0, t) * 0.5
@@ -464,20 +470,31 @@ def tail(B, arm, mat, name, length=1.0, r=0.022, tip=None, attrs=None):
     return p.object(arm, sharp=40)
 
 
-def ears_long(B, arm, mat, name, length=1.0):
-    """Long pointed ears (elves, fey, fiends) on top of the Body's own ears."""
+def ears_long(B, arm, mat, name, length=1.0, upright=False):
+    """Long pointed ears on top of the Body's own ears: swept out and back (elves, fey, fiends), or upright on the crown
+    (wolves, jackals; furred: they carry fur attrs at a mid tone)."""
     H = B.head
     p = Part(name)
     for sg in (1, -1):
-        root = B.hp(sg * 0.07, 0.012, 0.01)
-        e1 = unit((sg * 0.7, 0.45, 0.55)); e2 = unit(np.cross((0, -1.0, 0), e1)) * sg
+        if upright:
+            root = B.hp(sg * 0.05, 0.02, 0.075)
+            e1 = unit((sg * 0.35, 0.15, 1.0)); e2 = unit(np.cross((0, -1.0, 0), e1)) * sg
+            Wm = 0.05 * H
+        else:
+            root = B.hp(sg * 0.07, 0.012, 0.01)
+            e1 = unit((sg * 0.7, 0.45, 0.55)); e2 = unit(np.cross((0, -1.0, 0), e1)) * sg
+            Wm = 0.035 * H
         e2 = unit(e2 - e1 * (e2 @ e1))
-        L = 0.12 * H * length; Wm = 0.035 * H
+        L = 0.12 * H * length
         u = np.linspace(0, 1, 20)[:, None]; v = np.linspace(-1, 1, 10)[None, :]
         hw = Wm * (1 - u) ** 1.1
         G = root + e1 * (u * L)[..., None] + e2 * (v * hw)[..., None]
         G = np.broadcast_to(G, (20, 10, 3)).copy()
-        p.add(K.sheet(G, 0.006), mat, bone="head")
+        if upright:                                                 # cupped forward
+            G = G + np.array([0, -1.0, 0]) * (0.012 * H * (1 - v ** 2))[..., None] * np.ones((20, 1, 1))
+        EV, EF = K.sheet(G, 0.008 if upright else 0.006)
+        at = {"tone": np.full(len(EV), 0.6), "groove": np.full(len(EV), 0.4), "bare": np.zeros(len(EV)), "accent": np.zeros(len(EV))} if upright else None
+        p.add((EV, EF), mat, bone="head", attrs=at)
     return p.object(arm, sharp=50)
 
 
@@ -583,4 +600,57 @@ def wings(B, arm, mat, name, kind="bat", span=1.0, membrane=None, droop=0.0):
                 if sg < 0:
                     Fs = [f[:, ::-1] for f in Fs]
                 p.add((V, Fs), membrane or mat, bone="chest", attrs={"along": al, "across": ac})
+    return p.object(arm, sharp=50)
+
+
+def pelt(B, arm, mat, name, depth=0.03, cell=0.045, up=0.035, belly=0.5, hands=False, top=None, head=False):
+    """A fur coat grown over the body below the jaw (werebeasts, apes, gnolls); the head keeps its skin and wears
+    hair/beard. Clumped locks flowing down (kit.Fur) on the full mesh, a smooth envelope as the game proxy.
+    `mat`: a kit.fur_mat (attrs tone, groove, bare, accent). belly: how much paler the front of the trunk is."""
+    zc = B.neck_z() + up if top is None else top
+    gl, gr = B.hand_region(1), B.hand_region(-1)
+    if head:                                                       # also the back and top of the head; the face stays bare
+        fy = B.HC[1] - 0.02 * B.head
+        body_or_head = lambda P: np.minimum(P[:, 2] - zc, fy - P[:, 1])
+    else:
+        body_or_head = lambda P: P[:, 2] - zc
+    clips = [body_or_head] + ([] if hands else [lambda P: -gl(P), lambda P: -gr(P)])
+    flows = [((0, 0.25, -1.0), None)]
+    fur = K.Fur(B.S, depth, cell, 2.4, flows, None, soft=2.0)
+    lo, hi = B.box(pad=0.06 + depth * 2)
+    h = 0.007 if B.fast else 0.0032
+    V, Q = Offset(fur, 0.0, clips).mesh(lo, hi, h, band=8)
+    Vf = V.astype(K.F)
+    Nn = K.vertex_normals(V, Q)
+    front = sstep(-0.2, -0.8, Nn[:, 1]) * sstep(B.HIP[2] - 0.1, B.HIP[2] + 0.1, V[:, 2]) * sstep(zc, zc - 0.15, V[:, 2])
+    attrs = {"tone": np.clip(0.5 - belly * 0.45 * front + 0.1 * sstep(0.3, 0.9, Nn[:, 2]), 0, 1), "groove": 1 - fur.clump(Vf),
+             "bare": np.zeros(len(V)), "accent": np.zeros(len(V))}
+    ob = Part(name).add((V, Q), mat, weights=B.weights(V), attrs=attrs).object(arm)
+    env = K.Fur(B.S, depth, cell, 2.4, flows, None, soft=2.0, envelope=True)
+    EV, EQ = Offset(env, 0.0, clips).mesh(lo, hi, h * 1.6, band=8)
+    K.game_proxy(ob, Part(name + "_GameProxy").add((EV, EQ), mat, weights=B.weights(EV)).object(arm))
+    return ob
+
+
+def snake_hair(B, arm, mat, name, n=26, length=1.0, eye=None, seed=8):
+    """Writhing snakes for hair: each a tapering S-curved tube from the scalp ending in a small head."""
+    rng = np.random.default_rng(seed)
+    H = B.head
+    p = Part(name)
+    for i in range(n):
+        a = rng.uniform(-2.6, 2.6); el = rng.uniform(0.15, 1.3)
+        d = unit(np.array([math.sin(a) * math.cos(el), math.cos(a) * math.cos(el) * 0.9 + 0.1, math.sin(el)]))
+        if d[1] < -0.3 and d[2] < 0.6:
+            d = unit(d + np.array([0, 0.6, 0.3]))
+        root = B.S.trace(B.hp(0, 0.01, 0.03), d, 0.3) - d * 0.004
+        L = 0.17 * H * length * rng.uniform(0.75, 1.15)
+        out = unit(d + np.array([0, 0.25, -0.35]))
+        side = unit(np.cross(out, (0, 0, 1.0)) + 1e-6)
+        pts = [root, root + d * 0.25 * L, root + out * 0.55 * L + side * 0.15 * L, root + out * 0.8 * L - side * 0.15 * L + np.array([0, 0, 0.06]) * L,
+               root + out * 1.0 * L + np.array([0, -0.05, 0.12]) * L]
+        nn = 24
+        path = K.smooth_path(pts, nn)
+        rr = 0.011 * H * np.concatenate([np.linspace(1.0, 0.75, nn - 4), [0.95, 1.15, 1.0, 0.45]])
+        V, Fs = K.tube(path, rr, 10)
+        p.add((V, Fs), mat, bone="head")
     return p.object(arm, sharp=50)
