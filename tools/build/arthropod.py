@@ -24,6 +24,7 @@ DEFAULTS = dict(
     eyes=8, eye_size=1.0, fangs=1.0, palps=1.0,
     hair=0.006, hair_cell=0.012, bristles=1.0,
     line=0.0,                      # >0: legs in pairs along a body this long (size units) behind the prosoma (centipedes, basilisk)
+    abd_clear=1.0,                 # 0..1: keep the hind legs clear of the spider abdomen (a fused leg tears the skin in motion)
 )
 
 
@@ -40,7 +41,10 @@ class Arthropod:
         self.PRO_R = np.array([0.24, 0.3, 0.15]) * u * self.prosoma
         self.WAIST = self.PRO + np.array([0, self.PRO_R[1] * 0.95, 0.02 * u])
         L = self.abdomen_len
-        self.ABD = self.WAIST + np.array([0.0, 0.42 * u * L * self.abdomen, 0.1 * u * self.abdomen])
+        # bugs.py (any subclass with a `kind`) drops this abdomen and builds its own: the clearance is for spiders only
+        self.clear_k = self.abd_clear if not hasattr(self, "kind") and not self.line else 0.0
+        back = np.array([0.0, 0.1, 0.05]) * u * self.abdomen * self.clear_k        # a longer waist: the abdomen sits behind the hind hips
+        self.ABD = self.WAIST + np.array([0.0, 0.42 * u * L * self.abdomen, 0.1 * u * self.abdomen]) + back
         self.ABD_R = np.array([0.34, 0.45 * L, 0.32]) * u * self.abdomen
         self._legs_points(); self._shape()
 
@@ -75,7 +79,45 @@ class Arthropod:
                 ground = np.array([p3[0], p3[1], 0.0]) + d * 0.32 * Ll
                 p4 = p3 + (ground - p3) * 0.72 + np.array([0, 0, 0.02 * u])                  # metatarsus down
                 p5 = ground + d * 0.07 * Ll + np.array([0, 0, 0.012 * u])                     # tarsus, the tip on the floor
-                self.LEGS.append((f"leg_{side}{i + 1}", sg, [hip, p1, p2, p3, p4, p5]))
+                P = [hip, p1, p2, p3, p4, p5]
+                if self.clear_k > 0:
+                    P = self._clear_abdomen(P, sg, azs[i])
+                self.LEGS.append((f"leg_{side}{i + 1}", sg, P))
+
+    def _leg_radii(self):
+        r0 = 0.07 * self.u * self.leg_r
+        return [r0 * 1.1, r0, r0 * 0.9, r0 * 0.72, r0 * 0.55, r0 * 0.38]
+
+    def _clear_abdomen(self, P, sg, az):
+        """Swing a leg's femur out sideways about the hip by the least yaw that keeps femur..tarsus (with their swollen
+        segments, hair and a margin) clear of the abdomen ellipsoid; the legs below the knee keep their direction, so
+        hind legs still trail back. A leg lying against the abdomen meshes as one surface with it, and that skin tears
+        when the leg moves (giant-spider death clip ~8x; no weight rule fixes it)."""
+        u = self.u; rs = self._leg_radii(); hip = P[0]
+        abd = ellipsoid(self.ABD, self.ABD_R)
+        T = np.linspace(0.0, 1.0, 9)
+        need = 0.03 * u + 2 * self.hair                                   # past the leg's smooth blend (0.012 u) and both coats of hair
+        sgn = -sg if az > 0 else sg                                       # toward straight out sideways
+
+        def swing(deg):
+            c, s_ = math.cos(math.radians(deg * sgn)), math.sin(math.radians(deg * sgn))
+            Rz = np.array([[c, -s_, 0.0], [s_, c, 0.0], [0.0, 0.0, 1.0]])
+            q1 = hip + Rz @ (P[1] - hip); q2 = hip + Rz @ (P[2] - hip)
+            return [hip, q1, q2] + [p + (q2 - P[2]) for p in P[3:]]
+
+        def gap(Q):
+            g = 9.0
+            for k in range(1, 5):
+                pts = Q[k][None, :] + T[:, None] * (Q[k + 1] - Q[k])[None, :]
+                r = (rs[k] + (rs[k + 1] - rs[k]) * T) * 1.15
+                g = min(g, float(np.min(abd(pts.astype(K.F)) - r)))
+            return g
+        deg = 0.0
+        while deg < 45.0 and gap(swing(deg)) < need:
+            deg += 1.0
+        deg *= self.clear_k
+        self.leg_yaw = getattr(self, "leg_yaw", []) + [deg]
+        return swing(deg) if deg > 0 else P
 
     def bones(self):
         u = self.u
@@ -104,8 +146,7 @@ class Arthropod:
         for sg in (1, -1):                                                                # spinnerets
             s.add(cone(tip, tip + np.array([sg * 0.03, 0.07, -0.03]) * u, 0.035 * u, 0.012 * u), 0.02 * u, "abdomen", 0.05 * u)
         for nm, sg, P in self.LEGS:
-            r0 = 0.07 * u * self.leg_r
-            rs = [r0 * 1.1, r0, r0 * 0.9, r0 * 0.72, r0 * 0.55, r0 * 0.38]
+            rs = self._leg_radii()
             for k in range(5):
                 a, b = P[k], P[k + 1]
                 s.add(cone(a, b, rs[k], rs[k + 1]), 0.012 * u, f"{nm}_{k + 1}", rs[k])
