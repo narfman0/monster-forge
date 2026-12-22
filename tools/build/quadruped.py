@@ -27,6 +27,8 @@ DEFAULTS = dict(
     head=1.0, muzzle=1.0, muzzle_w=1.0, cranium=1.0, head_down=14.0, # head size, muzzle length / width, skull, head tilt
     ears=1.0, ear_shape="point", eyes=1.0, nose=1.0, jowl=0.0, head_style="canine",   # "none": the recipe makes the head
     legs="digitigrade", leg_len=1.0, leg_r=1.0, paws=1.0, toes=4, stance=1.0,
+    leg_gap=0.0,                 # 1: spread lower legs fused to their pair (opt-in: by default it hollowed the rat and weasel
+                                 # into rings and bloated elephant/hippo/rhino/mammoth rumps)
     forearm_clear=0.0,           # 0..1: push the forelegs out of a deep ribcage (fused skin tears in motion); dragons use 1
     junction=2.5, midline=0.05,  # skin weights where a leg meets the trunk (see weights): blend widening, midline fade (x u)
     equine=0.0,                  # 1: a horse's build (deep straight-bellied barrel, round quarters, deep flat neck, long wedge head)
@@ -48,7 +50,7 @@ class Quad:
         n_ops, n_bare = len(self.S.ops), len(self.bare_regions)
         self.leg_spread = {}
         self._legs()
-        for _ in range(3):                                   # legs fused to their pair under the body: spread them, rebuild
+        for _ in range(3 if self.leg_gap else 0):            # legs fused to their pair under the body: spread them, rebuild
             if not self._leg_gap(n_ops):
                 break
             del self.S.ops[n_ops:]; del self.bare_regions[n_bare:]
@@ -603,6 +605,26 @@ class Quad:
         P = np.concatenate([self.TAIL, [self.NOSE, self.hp(0.5, 0, 2.2), np.array([0, 0, self.height + 0.2 * self.u])], [v for v in self.F.values()], [v for v in self.H.values()]])
         lo = P.min(0) - pad; hi = P.max(0) + pad
         lo[0] = -max(abs(lo[0]), hi[0]) - 0.1 * self.u; hi[0] = -lo[0]; lo[2] = -0.01
+        # the joints under-predict the flesh on small, chubby builds (the rat was clipped flat at +-4 cm and meshed as
+        # open rings): widen any face the body still crosses (the floor stays: it is the ground cut)
+        margin = 2 * self.fur + 0.03 * self.u
+        for _ in range(8):
+            grew = False
+            for ax in range(3):
+                for side in ((0, 1) if ax < 2 else (1,)):
+                    a, b = [i for i in range(3) if i != ax]
+                    g = np.stack(np.meshgrid(np.linspace(lo[a], hi[a], 48), np.linspace(lo[b], hi[b], 48), indexing="ij"), -1).reshape(-1, 2)
+                    F = np.zeros((len(g), 3)); F[:, a] = g[:, 0]; F[:, b] = g[:, 1]; F[:, ax] = hi[ax] if side else lo[ax]
+                    if (self.S(F.astype(K.F)) < margin).any():
+                        step = 0.15 * (hi[ax] - lo[ax])
+                        if side:
+                            hi[ax] += step
+                        else:
+                            lo[ax] -= step
+                        grew = True
+            if not grew:
+                break
+        lo[0] = min(lo[0], -hi[0]); hi[0] = -lo[0]                       # grow only: keep the old side margin
         return lo, hi
 
     # ------------------------------------------------------------ making it

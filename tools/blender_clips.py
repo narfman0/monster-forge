@@ -3950,6 +3950,14 @@ def mocap(name: str, spec: dict, scale: float = 1.0, phase: float | None = None)
     while b != root and b is not None:
         path.append((b, _PARENT[b]))
         b = _PARENT[b]
+    pel_up = []                                 # the pelvis may sit ABOVE the root (rat, weasel: root spine_02 under it)
+    if b is None:
+        path, b = [], root
+        while b != pel and b is not None:
+            pel_up.append((b, _PARENT[b]))
+            b = _PARENT[b]
+        if b is None:                           # unrelated branches: place the root by the pelvis path directly
+            pel_up = []
     rq = full[root]
     h_root = Vector(by_name[root]["head"])
     h_pel = Vector(by_name[pel]["head"])
@@ -3966,6 +3974,8 @@ def mocap(name: str, spec: dict, scale: float = 1.0, phase: float | None = None)
         want = h_pel + vec(pel_path, t) * (k * scale * w(t)) + sink
         for x, par in path:  # pelvis head = root head + the rest offsets along the path, each turned by its bone
             want -= dq(full[par], t) @ (Vector(by_name[x]["head"]) - Vector(by_name[par]["head"]))
+        for x, par in pel_up:    # root below the pelvis: root head = pelvis head + the offsets down to it
+            want += dq(full[par], t) @ (Vector(by_name[x]["head"]) - Vector(by_name[par]["head"]))
         return want - h_root
     c.lift = lift
     feet_src = m["feet"]
