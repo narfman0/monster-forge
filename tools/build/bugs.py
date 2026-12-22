@@ -24,6 +24,8 @@ class Bug(Arthropod):
         kw.setdefault("hair", 0.0); kw.setdefault("bristles", 0.0)
         if self.kind == "insect":
             kw.setdefault("legs", 3); kw.setdefault("eyes", 0); kw.setdefault("fangs", 0.35)
+        if self.kind == "centipede":
+            kw.setdefault("eyes", 0); kw.setdefault("fangs", 0.35)
         if self.kind == "crab":
             kw.setdefault("eyes", 0); kw.setdefault("fangs", 0.25)
         if self.kind == "scorpion":
@@ -38,6 +40,9 @@ class Bug(Arthropod):
             self._scorpion()
         elif self.kind == "crab":
             self._crab()
+        elif self.kind == "centipede":
+            self.wings = "none"
+            self._insect(centipede=True)
         else:
             self._insect()
 
@@ -128,7 +133,7 @@ class Bug(Arthropod):
             self.STALKS.append(b)
         self._pincers(1.25 * self.claws, 0.75)
 
-    def _insect(self):
+    def _insect(self, centipede=False):
         s, u = self.S, self.u
         # thorax is the spider's prosoma (smaller); a head in front, a long abdomen behind
         th = self.PRO
@@ -145,10 +150,14 @@ class Bug(Arthropod):
             segs = self._segments(start, unit(np.array([0, 1.0, -0.35])), 6, L, 0.17 * u * self.abdomen, 0.06 * u, 0.95, "abdomen")
         elif self.wings == "elytra":                                # a beetle: a big domed abdomen under the wing cases
             segs = self._segments(start, np.array([0, 1.0, 0.0]), 5, L, 0.26 * u * self.abdomen, 0.2 * u * self.abdomen, 0.6, "abdomen")
+        elif centipede:                                            # a long chain of plates down the line of legs
+            L = (self.line + 0.2) * u
+            segs = self._segments(self.PRO + np.array([0, 0.0, -0.02]) * u, np.array([0, 1.0, -0.02]), max(6, self.legs + 1), L,
+                                  0.2 * u * self.abdomen, 0.12 * u * self.abdomen, 0.55, "abdomen")
         else:                                                      # an ankheg's long segmented abdomen
             segs = self._segments(start, np.array([0, 1.0, -0.08]), 8, L, 0.22 * u * self.abdomen, 0.15 * u * self.abdomen, 0.65, "abdomen")
         self.ABD = np.mean(segs, axis=0); self.ABD_R = np.array([0.24 * u, L / 2, 0.15 * u])
-        self.ABD_END = start + unit(np.array([0, 1.0, -0.35 if self.wings == "wasp" else 0.0])) * L
+        self.ABD_END = (self.PRO + np.array([0, L, -0.02 * u])) if centipede else start + unit(np.array([0, 1.0, -0.35 if self.wings == "wasp" else 0.0])) * L
         # mandibles
         self.MAND = {}
         for sg, side in ((1, "l"), (-1, "r")):
@@ -165,7 +174,7 @@ class Bug(Arthropod):
     def box(self):
         lo, hi = super().box()
         extra = [np.array(b[2]) for b in self.extra_bones] + [np.array(b[3]) for b in self.extra_bones]
-        if self.kind == "insect":
+        if self.kind in ("insect", "centipede"):
             extra += [self.HEADC + self.HEADR, self.HEADC - self.HEADR, self.ABD_END]
         if extra:
             E = np.array(extra); pad = 0.15 * self.u
@@ -186,7 +195,7 @@ class Bug(Arthropod):
         if self.kind == "crab":
             for b in self.STALKS:
                 p.add(K.ball(b, 0.03 * u, 14), eye, bone="body")
-        if self.kind == "insect":
+        if self.kind in ("insect", "centipede"):
             for sg, side in ((1, "l"), (-1, "r")):                      # compound eyes and antennae
                 ec = self.HEADC + np.array([sg * self.HEADR * 0.72, -self.HEADR * 0.45, self.HEADR * 0.3])
                 p.add(K.ball(ec, self.HEADR * 0.42, 20, squash=(0.7, 1.0, 1.1)), eye, bone="head")
@@ -264,6 +273,25 @@ BUGS = {
                    col=((0.16, 0.1, 0.05), (0.04, 0.025, 0.015), (0.45, 0.35, 0.2))),
 }
 
+BUGS.update({
+    "giant-centipede": dict(look="a 1.5 m centipede: a long chain of glossy red-brown armoured segments, a pair of legs on each, "
+                                 "venomous forcipules, long antennae", a=dict(kind="centipede", size=0.35, body_h=0.15, legs=10, line=3.6, leg_len=0.45,
+                                                                               knee_up=0.35, mandibles=0.9, antennae=1.2, abdomen=0.7),
+                            col=((0.25, 0.07, 0.03), (0.05, 0.015, 0.008), (0.6, 0.35, 0.12))),
+    "remorhaz": dict(look="a remorhaz: a 12 m insectoid worm of pale blue-white armour plates with dozens of short legs, a wide head with "
+                          "huge mandibles, and a ridge of glowing red-hot spines down its back",
+                     a=dict(kind="centipede", size=2.4, body_h=0.25, legs=10, line=3.6, leg_len=0.4, knee_up=0.3, mandibles=1.4, antennae=0.3,
+                            abdomen=1.1), col=((0.4, 0.45, 0.55), (0.1, 0.12, 0.16), (0.8, 0.82, 0.85)), spines=(1.0, 0.25, 0.03)),
+    "basilisk": dict(look="a basilisk: a 3 m eight-legged reptile with dull brown-green scaly armour plates, a lizard head with glowing "
+                          "green eyes, a short tail", a=dict(kind="centipede", size=0.9, body_h=0.3, legs=4, line=1.4, leg_len=0.55, knee_up=0.4,
+                                                              mandibles=0.3, antennae=0.0, abdomen=1.3),
+                     col=((0.12, 0.13, 0.06), (0.03, 0.035, 0.015), (0.35, 0.33, 0.2)), glands=(0.3, 1.0, 0.3)),
+    "chuul": dict(look="a chuul: a 2.4 m lobster-like aberration with a heavy yellow-green shell, two massive pincers, and a cluster of "
+                       "writhing tentacles around its mouth", a=dict(kind="crab", size=1.4, body_h=0.32, legs=4, leg_len=0.45, knee_up=0.35, spread=0.7,
+                                                                       claws=1.7, carapace=1.25),
+                  col=((0.2, 0.2, 0.06), (0.04, 0.045, 0.015), (0.55, 0.5, 0.25))),
+})
+
 
 def make(mid):
     E = BUGS[mid]
@@ -294,6 +322,17 @@ def make(mid):
         plate = chitin_mat(f"{pre}_Elytra", base, dark, pale, rough=0.22, coat=0.9) if E["a"].get("wings") == "elytra" else None
         arm = K.armature(f"{pre}_Rig", Bg.bones())
         Bg.build(arm, skin, eye, fang, tone=tone, membrane=membrane, plate=plate)
+        if E.get("spines"):                                       # a remorhaz's glowing dorsal spines
+            p = K.Part(f"{pre}_Spines")
+            g = K.glow(f"{pre}_Heat", E["spines"], 6.0, base=(0.3, 0.05, 0.0))
+            for k in range(14):
+                y = Bg.PRO[1] + (k / 13) * (Bg.ABD_END[1] - Bg.PRO[1])
+                top = Bg.S.trace(np.array([0, y, Bg.PRO[2] + 0.5 * u]), (0, 0, -1.0), u)
+                for sg in (1, -1):
+                    b0 = top + np.array([sg * 0.08 * u, 0, -0.02 * u])
+                    p.add(K.tube(np.array([b0, b0 + np.array([sg * 0.05, 0.05, 0.2]) * u, b0 + np.array([sg * 0.08, 0.1, 0.32]) * u]),
+                                 np.array([0.04, 0.025, 0.003]) * u, 8), g, bone="abdomen")
+            p.object(arm)
         if E.get("glands"):
             p = K.Part(f"{pre}_Glands")
             g = K.glow(f"{pre}_Glow", E["glands"], 8.0, base=(0.3, 0.1, 0.0))

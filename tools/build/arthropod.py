@@ -23,6 +23,7 @@ DEFAULTS = dict(
     abdomen=1.0, abdomen_len=1.0, prosoma=1.0,
     eyes=8, eye_size=1.0, fangs=1.0, palps=1.0,
     hair=0.006, hair_cell=0.012, bristles=1.0,
+    line=0.0,                      # >0: legs in pairs along a body this long (size units) behind the prosoma (centipedes, basilisk)
 )
 
 
@@ -50,6 +51,20 @@ class Arthropod:
         lens = np.interp(np.linspace(0, 1, n), [0, 0.35, 0.7, 1.0], [1.12, 1.0, 0.92, 1.08]) if n >= 3 else np.ones(n)
         for sg, side in ((1, "l"), (-1, "r")):
             for i in range(n):
+                if self.line:                                    # in pairs down a long body, angled a little back
+                    t = i / max(1, n - 1)
+                    a = math.radians(-8 + 14 * t)
+                    d = np.array([sg * math.cos(a), math.sin(a), 0.0])
+                    Ll = 1.25 * u * self.leg_len
+                    hip = self.PRO + np.array([sg * self.PRO_R[0] * 0.8, (-0.3 + self.line * t) * u, -0.05 * u])
+                    p1 = hip + d * 0.1 * Ll + np.array([0, 0, 0.02 * u])
+                    p2 = p1 + d * 0.32 * Ll + np.array([0, 0, self.knee_up * Ll * 0.62])
+                    p3 = p2 + d * 0.25 * Ll + np.array([0, 0, 0.02 * Ll])
+                    ground = np.array([p3[0], p3[1], 0.0]) + d * 0.32 * Ll
+                    p4 = p3 + (ground - p3) * 0.72 + np.array([0, 0, 0.02 * u])
+                    p5 = ground + d * 0.07 * Ll + np.array([0, 0, 0.012 * u])
+                    self.LEGS.append((f"leg_{side}{i + 1}", sg, [hip, p1, p2, p3, p4, p5]))
+                    continue
                 a = math.radians(azs[i] * self.spread)
                 d = np.array([sg * math.cos(a), math.sin(a), 0.0])
                 Ll = 1.25 * u * self.leg_len * lens[i]
