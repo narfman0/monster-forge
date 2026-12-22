@@ -173,7 +173,9 @@ log("uv")
 # ---------------------------------------------------------------- 4. bake
 sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"
 sc.render.bake.use_selected_to_active = True
-H = max(v.co.z for v in low.data.vertices) - min(v.co.z for v in low.data.vertices)
+_co = np.array([v.co[:] for v in low.data.vertices])
+_ext = _co.max(0) - _co.min(0)
+H = max(_ext[2], 0.5 * max(_ext[0], _ext[1]))                    # flat sprawlers (octopus, rug, swarm): reach by their span too
 # the reduced surface cuts through fur and folds: reach out past it and back in far enough to find the hero surface
 dev = float(os.environ.get("BAKE_REACH") or 0.022)
 sc.render.bake.cage_extrusion = dev * H; sc.render.bake.max_ray_distance = 2.5 * dev * H
@@ -199,7 +201,9 @@ def bake(kind, name, color, samples=4, **kw):
     select([hi, low], low)
     bpy.ops.object.bake(type=kind, **kw)
     imgs[name] = im
-    log("baked", name)
+    _px = np.array(im.pixels[:], dtype=np.float32).reshape(-1, 4)[::7, :3]
+    _nz = _px[_px.max(1) > 0.002]
+    log("baked", name, "cover", round(len(_nz) / len(_px), 3), "median", np.median(_nz, 0).round(3).tolist() if len(_nz) else None)
     return im
 
 

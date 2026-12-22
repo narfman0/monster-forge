@@ -612,7 +612,14 @@ class Part:
         me.update(calc_edges=True); me.validate()
         for m in self.mats:
             me.materials.append(m if not isinstance(m, str) else bpy.data.materials[m])
-        bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(me); bm.free()
+        # recalc fixes hand-built parts, but its heuristic can turn a big surface-nets mesh (already outward from the SDF)
+        # inside-out: keep the recalculated winding only if it does not lower the signed volume
+        v0 = _signed_volume(me)
+        bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        me2 = bpy.data.meshes.new(self.name + "_rc"); bm.to_mesh(me2)
+        if _signed_volume(me2) >= v0 - 1e-9:
+            bm.to_mesh(me)
+        bpy.data.meshes.remove(me2); bm.free()
         me.shade_smooth()
         if sharp:
             me.set_sharp_from_angle(angle=math.radians(sharp))
@@ -639,6 +646,17 @@ class Part:
             ob.parent = arm
             md = ob.modifiers.new("Armature", "ARMATURE"); md.object = arm
         return ob
+
+
+def _signed_volume(me):
+    """Signed volume (divergence theorem): positive when the faces wind outward."""
+    n = len(me.polygons)
+    if not n:
+        return 0.0
+    c = np.empty(n * 3, np.float64); me.polygons.foreach_get("center", c)
+    nr = np.empty(n * 3, np.float64); me.polygons.foreach_get("normal", nr)
+    a = np.empty(n, np.float64); me.polygons.foreach_get("area", a)
+    return float((np.einsum("ij,ij->i", c.reshape(-1, 3), nr.reshape(-1, 3)) * a).sum() / 3.0)
 
 
 def armature(name, bones):
