@@ -48,5 +48,11 @@ Plan and kits: `docs/blender-build-plan.md`. Equipment rule: `docs/equipment.md`
    Heavy-beast rump fixed (84a6fad, thigh=/croup_drop=); doppelganger, lich, centaur head, bugbear face polished (acc6c29).
 4. Known weak spots: bugbear face (dark mask), camel (crude), gaskin heavy and hooves small on
    horses, bronze/copper horn rings subtle, hair at fast quality on grafted torsos.
-5. Memory: 8 jobs leave about 5 GB free. If export/bake OOM kills reappear (oni, sea-hag and vampire
+5. Evening (19:00-23:20): leg_gap slot between the legs (6e2431f) fixed UAL rejections on bulky humanoids;
+   export floors inside the triangle budget (0776ff0); tarrasque rigs as a theropod (a6ccad2) and is promoted.
+   `mf-batch-rebuild` now runs `--jobs 6 --min-free 9` (OOM kills on ancient dragons, kraken, chimera, ettin)
+   with `_queue_fix.txt` (34 redesigned or leg-gap creatures) + `--retry-failed` + `--stale-before f19ffef`.
+   Weak spots: the tarrasque reads as a chubby dino (carapace small, legs thin); scout run (cloak hem), glabrezu,
+   skeleton neck and lich run still over the stretch gate.
+6. Memory: 8 jobs leave about 5 GB free. If export/bake OOM kills reappear (oni, sea-hag and vampire
    did once), lower to `--jobs 6`.
