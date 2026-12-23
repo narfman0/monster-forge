@@ -65,8 +65,10 @@ def main():
     ap.add_argument("--stages", default="make,look,export,lookgame")
     ap.add_argument("--no-promote", action="store_true")
     ap.add_argument("--stale-before", metavar="REV", help="add every built creature whose model_rigged.glb predates commit REV")
+    ap.add_argument("--min-free", type=float, default=MIN_FREE_GB, help="GB of MemAvailable needed to start a job")
     ap.add_argument("--retry-failed", action="store_true", help="add every creature whose latest _batch.log line is FAILED")
     a = ap.parse_args()
+    globals()["MIN_FREE_GB"] = a.min_free
     ids = list(a.ids)
     out = ROOT / "out" / "srd-built"
     if a.stale_before:
