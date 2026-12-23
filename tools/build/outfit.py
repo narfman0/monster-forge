@@ -35,8 +35,27 @@ def _h(B):
     return 0.006 if B.fast else 0.0032
 
 
-def _folds(V, Q, amt=0.004, freq=60):
-    return V + K.vertex_normals(V, Q) * (amt * K.lumps(V * np.array([1, 1, 0.35]), freq, 2, 6))[:, None]
+def _folds(V, Q, amt=0.004, freq=60, B=None):
+    """Cloth folds pushed along the normals. Give B on a shell over the legs: the slot between them stays open."""
+    V1 = V + K.vertex_normals(V, Q) * (amt * K.lumps(V * np.array([1, 1, 0.35]), freq, 2, 6))[:, None]
+    return _reslot(B, V1, V) if B is not None else V1
+
+
+def _reslot(B, V, V0):
+    """Reopen the slot between the legs (Body.leg_clip) after smoothing or folds moved a shell: every point below the
+    slot top is held at least the slot's half-width out on the side it started on (V0). The 60-pass smoothing in
+    _loosen, its push back out along the normals (the slot walls face the midline) and the folds closed the slot of
+    loose trousers: the walls crossed x=0 and the export bridged them with verts split between thigh.L and thigh.R, so
+    the crotch tore 15-20x in a run or a sword swing (efreeti pantaloons, fire giant mail trousers)."""
+    if B.leg_clip() is None:
+        return V
+    g, zc = B.leg_gap, B.T - 0.1
+    side = np.sign(V0[:, 0])
+    m = (V[:, 2] < zc) & (side != 0) & (side * V[:, 0] < g)
+    if not m.any():
+        return V
+    V = V.copy(); V[m, 0] = side[m] * g
+    return V
 
 
 def _sleeve_clips(B, upto):
@@ -63,7 +82,7 @@ def _loosen(B, V, Q, its=None):
         Vn = K.relax(V, Q, 0.6); Vn[pin] = V[pin]; V = Vn
     Nn = K.vertex_normals(V, Q)
     sink = np.einsum("ij,ij->i", V0 - V, Nn)
-    return V + Nn * (min(0.02, float(np.percentile(np.maximum(sink, 0.0), 95))) + 0.002)
+    return _reslot(B, V + Nn * (min(0.02, float(np.percentile(np.maximum(sink, 0.0), 95))) + 0.002), V0)
 
 
 # ------------------------------------------------------------------ shells
@@ -82,7 +101,7 @@ def shirt(B, arm, mat, name, sleeves="long", hem=None, off=0.012, folds=0.0035, 
     if loose:
         V = _loosen(B, V, Q)
     if folds:
-        V = _folds(V, Q, folds)
+        V = _folds(V, Q, folds, B=B)
     return Part(name).add((V, Q), mat, weights=w).object(arm, sharp=40)
 
 
@@ -94,7 +113,7 @@ def trousers(B, arm, mat, name, bottom=None, off=0.014, folds=0.004, loose=True)
     if loose:
         V = _loosen(B, V, Q, its=20 if B.fast else 60)
     if folds:
-        V = _folds(V, Q, folds)
+        V = _folds(V, Q, folds, B=B)
     return Part(name).add((V, Q), mat, weights=w).object(arm, sharp=40)
 
 
