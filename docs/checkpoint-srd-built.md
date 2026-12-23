@@ -57,5 +57,10 @@ Plan and kits: `docs/blender-build-plan.md`. Equipment rule: `docs/equipment.md`
    with `_queue_fix.txt` (34 redesigned or leg-gap creatures) + `--retry-failed` + `--stale-before f19ffef`.
    Weak spots: the tarrasque reads as a chubby dino (carapace small, legs thin); scout run (cloak hem), glabrezu,
    skeleton neck and lich run still over the stretch gate.
-6. Memory: 8 jobs leave about 5 GB free. If export/bake OOM kills reappear (oni, sea-hag and vampire
+6. Dec 23 morning: second visual review (221 creatures, ~/.hermes/cache/scratch/qa2/) -> 58 creatures redesigned
+   (901ff60 beast heads/elementals, 111c6f7 quad heads, 2d2f3c7..41631b6 basilisk/stirge/bats/sharks/crabs,
+   44a190d..bdb664e dragon-turtle/tentacles/oozes, b7ff5da head camera). `mf-batch-looks` rebuilds them after
+   `mf-batch-rebuild` (list in out/srd-built/_queue_looks.txt, skipping any already rebuilt after 901ff60).
+   Still weak: bugbears/minotaur/hezrou/nalfeshnee old hood heads, water elemental humanoid torso, lion face.
+7. Memory: 8 jobs leave about 5 GB free. If export/bake OOM kills reappear (oni, sea-hag and vampire
    did once), lower to `--jobs 6`.
