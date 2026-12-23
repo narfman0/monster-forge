@@ -135,16 +135,45 @@ DINOS = {
                               col=((0.09, 0.08, 0.04), (0.02, 0.018, 0.01), (0.4, 0.36, 0.25))),
     "tarrasque": dict(look="the tarrasque: a 15 m reptilian titan on two pillar legs, a domed reflective carapace over its back studded with "
                             "spikes, two great forward-sweeping horns, a mouth of sword-length teeth, strong clawed arms, a long spiked tail",
-                      b=dict(height=15.0, span=0.6, wing_fold=0.75, tilt=22.0, bulk=1.6, neck=0.8, head=2.1, legs=1.35, feet=1.5,
-                             scaly=True, jaw=1.1, tail_len=1.6, tail_bones=7, teeth=13, trousers=2.2, eyes=0.6, stout=2.1),
+                      b=dict(height=15.0, span=0.6, wing_fold=0.75, tilt=40.0, bulk=1.6, neck=0.8, head=2.4, legs=1.3, feet=1.0,
+                             scaly=True, jaw=1.2, tail_len=1.3, tail_bones=7, teeth=13, eyes=0.4, stout=1.0, titan=1.0),
                       col=((0.035, 0.035, 0.02), (0.008, 0.008, 0.005), (0.2, 0.18, 0.12)),
-                      shell=((0.05, 0.06, 0.04), 0.5), horns=1.0),
+                      shell=((0.05, 0.045, 0.022), (0.006, 0.006, 0.004)), horns=1.0, tail_spikes=1.0),
     "allosaurus": dict(look="an allosaurus: a lean 3 m-tall predatory dinosaur with a long narrow toothy skull, small horn crests "
                             "over the eyes, three-fingered clawed arms, a long tail, tan scales with dark brown bands",
                        b=dict(height=2.6, span=0.55, wing_fold=0.75, tilt=10.0, bulk=1.0, neck=1.0, head=1.9, legs=1.2, feet=1.2,
                               scaly=True, jaw=1.4, tail_len=1.6, tail_bones=7, teeth=13, trousers=1.4, eyes=0.8),
                        col=((0.22, 0.15, 0.07), (0.05, 0.035, 0.018), (0.5, 0.42, 0.3))),
 }
+
+
+def carapace(Bd, arm, mat):
+    """The tarrasque's domed, reflective carapace: a high shell over the back and shoulders (its own mesh, riding the trunk
+    bones), studded with spikes, the biggest down the ridge."""
+    u = Bd.u
+    n_ = K.unit(np.cross(np.array([1.0, 0, 0]), -Bd.AX))          # the back's normal: up and toward the tail
+    Rb = np.stack([np.array([1.0, 0, 0]), -Bd.AX, n_], 1)
+    c = Bd.C + n_ * 0.13 * u + Bd.AX * 0.04 * u
+    r = Bd.BODY_R * np.array([1.42, 1.3, 1.25])
+    p0 = Bd.C - n_ * 0.01 * u
+    S = K.Shape()
+    S.add(K.ellipsoid(c, r, Rb), 0.02 * u, "spine", 0.3 * u)
+    for row, ph in enumerate((0.0, 0.42, -0.42, 0.8, -0.8)):
+        for a in np.linspace(-0.75, 0.75, 7 if row == 0 else 6):
+            loc = K.unit(np.array([np.sin(ph), -a, np.cos(ph) * np.cos(a * 0.8)]))
+            q = c + Rb @ (r * loc)
+            if (q - p0) @ n_ < 0.05 * u:
+                continue
+            nrm = K.unit(Rb @ (loc / r))
+            L = (0.17 if row == 0 else 0.12 if row < 3 else 0.09) * u * (1 - 0.3 * abs(a))
+            tipd = K.unit(nrm + n_ * 0.2 + (-Bd.AX) * 0.25)
+            S.add(K.cone(q - nrm * 0.02 * u, q + tipd * L, 0.35 * L, 0.004 * u), 0.012 * u, "spine", 0.05 * u)
+    S.cut(lambda P: (P - p0) @ n_, 0.01 * u)
+    ext = np.abs(Rb) @ r + 0.2 * u
+    V, Q = S.mesh(c - ext, c + ext, u * (0.008 if Bd.fast else 0.0032), band=8)
+    trunk = Bd.S.only(lambda b: b in ("pelvis", "spine", "chest"), cuts=False)
+    K.Part(f"{Bd.prefix}_Carapace").add((V, Q), mat, weights=trunk.weights(V.astype(K.F), 0.3)).object(arm)
+    print("  carapace", len(V), "verts", flush=True)
 
 
 def make_dino(mid):
@@ -167,25 +196,29 @@ def make_dino(mid):
              "talon": K.flat(f"{pre}_Talon", (0.03, 0.025, 0.02), 0.3, coat=0.5),
              "eye": K.eye(f"{pre}_Eye", (0.8, 0.55, 0.05), white=(0.5, 0.35, 0.05), size=1.8),
              "teeth": K.flat(f"{pre}_Teeth", (0.75, 0.7, 0.55), 0.3, coat=0.3)}
-        if E.get("shell"):                                         # a domed carapace over the back, studded with spikes
-            c = Bd.C + np.array([0, 0.05 * u, Bd.BODY_R[2] * 0.55])
-            r = Bd.BODY_R * np.array([1.25, 1.25, 0.8])
-            Bd.S.add(K.ellipsoid(c, r), 0.05 * u, "spine", 0.2 * u)
-            for k in range(16):
-                a = 2 * np.pi * k / 16
-                for ring in (0.45, 0.8):
-                    q = c + np.array([np.cos(a) * r[0] * ring * 0.9, np.sin(a) * r[1] * ring * 0.9, r[2] * (1 - ring ** 2) ** 0.5 * 0.95])
-                    nrm = K.unit((q - c) / r ** 2)
-                    Bd.S.add(K.cone(q, q + nrm * 0.12 * u, 0.04 * u, 0.004 * u), 0.02 * u, "spine", 0.05 * u)
-            box0 = Bd.box
-            top = c[2] + r[2] + 0.2 * u
-            Bd.box = lambda box0=box0, top=top: (lambda lh: (lh[0], np.maximum(lh[1], np.array([lh[1][0], lh[1][1], top]))))(box0())
-        if E.get("horns"):
+        if E.get("horns"):                                         # two long horns: up and back off the crown, then sweeping forward
+            hn, H = E["horns"], Bd.HR
             for sg in (1, -1):
-                b0 = Bd.HC + np.array([sg * 0.55, 0.15, 0.55]) * Bd.HR
-                pts = [b0, b0 + np.array([sg * 0.5, -0.4, 0.9]) * Bd.HR * E["horns"], b0 + np.array([sg * 0.6, -1.6, 1.2]) * Bd.HR * E["horns"]]
-                Bd.S.add(K.chain(K.smooth_path(pts, 10), np.linspace(0.32, 0.03, 10) * Bd.HR), 0.05 * Bd.HR, "head", Bd.HR)
+                b0 = Bd.HC + np.array([sg * 0.55, 0.1, 0.65]) * H
+                pts = [b0, b0 + np.array([sg * 0.5, 0.15, 0.5]) * H * hn, b0 + np.array([sg * 0.95, -0.45, 0.85]) * H * hn,
+                       b0 + np.array([sg * 1.05, -1.45, 0.85]) * H * hn, b0 + np.array([sg * 0.8, -2.2, 0.5]) * H * hn]
+                Bd.S.add(K.chain(K.smooth_path(pts, 16), (np.linspace(1, 0, 16) ** 0.8 * 0.44 + 0.04) * H), 0.08 * H, "head", H)
+            for sg in (1, -1):                                     # heavy brows over the eyes
+                Bd.S.add(K.ellipsoid(Bd.HC + np.array([sg * 0.42, -0.35, 0.55]) * H, np.array([0.32, 0.5, 0.16]) * H), 0.12 * H, "head", H)
+        if E.get("tail_spikes") and Bd.tail_len:                   # a row of spikes down the tail
+            r0 = Bd.BODY_R[0] * 0.75
+            n = 3 * Bd.tail_bones
+            for k in range(1, n - 1):
+                t = k / n
+                i = min(int(t * Bd.tail_bones), Bd.tail_bones - 1)
+                f = t * Bd.tail_bones - i
+                q = Bd.TAILS[i] + (Bd.TAILS[i + 1] - Bd.TAILS[i]) * f
+                rr = r0 * (1 - 0.85 * t) + 0.01 * u
+                L = (0.15 - 0.09 * t) * u * E["tail_spikes"]
+                Bd.S.add(K.cone(q + np.array([0, 0, rr * 0.7]), q + np.array([0, 0.35 * L, rr * 0.7 + L]), 0.3 * L, 0.006 * u), 0.012 * u, f"tail_{i + 1:02d}", 0.04 * u)
         arm = K.armature(f"{pre}_Rig", Bd.bones())
         Bd.build(arm, M, tone=tone)
+        if E.get("shell"):
+            carapace(Bd, arm, K.scales(f"{pre}_Carapace", E["shell"][0], E["shell"][1], size=0.9 / max(u / 15.0, 0.05), metal=0.45, rough=0.22))
         return arm
     return build, look

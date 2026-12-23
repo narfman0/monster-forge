@@ -26,6 +26,8 @@ DEFAULTS = dict(
     bare_head=0.0, ear_tufts=0.0, crest=0.0, trousers=1.0,
     scaly=False, jaw=0.0, tail_len=0.0, tail_bones=1, teeth=0,   # theropods: bare scaly skin, a long toothy head (jaw x head), a long tail
     membrane=False, furry=False, bat_ears=0.0,                    # bats, pteranodons, stirges: membrane wings; fur instead of feather locks
+    titan=0.0,                   # scaly kaiju (the tarrasque): forward-reaching neck, pillar legs on broad clawed feet, short clawed
+                                 # arms hanging forward (on the wing bones), a heavy tail sagging to the ground. Off for the rest.
 )
 
 
@@ -79,6 +81,79 @@ class Bird:
         wr = el + np.array([0.16 * sp * (1 - 0.55 * f), -0.03 * sp + 0.12 * sp * f, -0.015 * sp])
         tip = wr + np.array([0.16 * sp * (1 - 0.6 * f), 0.03 * sp + 0.14 * sp * f, -0.03 * sp])
         self.WING = (sh, el, wr, tip)
+        if self.titan:
+            self._titan_points()
+
+    def _titan_points(self):
+        """A kaiju on the theropod skeleton: the neck reaches forward, not up; pillar legs set wide under the body; short arms
+        (the wing chain) hang down and forward from the shoulders; the tail sags to the ground."""
+        u, b = self.u, self.bulk
+        hip_z = 0.38 * u * self.legs
+        nk = self.neck
+        self.N1 = self.N0 + np.array([0, -0.07, 0.05]) * u * nk
+        self.N2 = self.N1 + np.array([0, -0.06, 0.02]) * u * nk
+        self.HF = unit(np.array([0, -1.0, -0.18]))
+        self.HC = self.N2 + np.array([0, -0.03 * u, self.HR * 0.35])
+        if self.tail_len:
+            tp = [self.TAIL0]
+            drop = self.TAIL0[2] - 0.1 * u
+            for i in range(self.tail_bones):
+                t = (i + 1) / self.tail_bones
+                tp.append(self.TAIL0 + np.array([0, self.tail_len * u * t, -drop * (0.55 * t + 0.45 * t * t)]))
+            self.TAILS = np.array(tp); self.TAIL1 = self.TAILS[-1]
+        self.LEG = {}
+        for sg in (1, -1):
+            x = sg * 0.11 * u * b
+            hip = np.array([x * 0.8, self.PELVIS[1], hip_z + 0.02 * u])
+            knee = np.array([x, self.C[1] - 0.06 * u, hip_z * 0.55])
+            ankle = np.array([x, self.C[1] + 0.03 * u, 0.08 * u])
+            foot = np.array([x, self.C[1] - 0.05 * u, 0.03 * u])
+            self.LEG[sg] = (hip, knee, ankle, foot)
+        sh = self.C + self.AX * 0.26 * u + np.array([0.09 * u * b, 0, -0.04 * u])
+        el = sh + np.array([0.06, -0.05, -0.17]) * u
+        wr = el + np.array([-0.015, -0.15, -0.01]) * u
+        tip = wr + np.array([-0.01, -0.07, -0.04]) * u
+        self.WING = (sh, el, wr, tip)
+
+    def _titan_limbs(self, sg, side):
+        """Pillar legs (a massive thigh, a thick column shin, a broad sole and three fat toes) and a short heavy arm."""
+        s, u, st = self.S, self.u, self.stout
+        hip, knee, ankle, foot = self.LEG[sg]
+        s.add(ellipsoid((hip + knee) / 2 + np.array([sg * 0.02 * u, 0, 0]), np.array([0.12, 0.15, 0.19]) * u * st), 0.06 * u, f"thigh_{side}", 0.14 * u)
+        s.add(cone(knee, ankle, 0.1 * u * st, 0.082 * u * st), 0.05 * u, f"shin_{side}", 0.1 * u)
+        s.add(ellipsoid(foot + np.array([0, -0.01 * u, 0.012 * u]), np.array([0.1, 0.13, 0.045]) * u * st), 0.04 * u, f"foot_{side}", 0.08 * u)
+        for ang in (-30, 0, 30):
+            d = np.array([math.sin(math.radians(ang)) * sg, -math.cos(math.radians(ang)), 0.0])
+            t0 = foot + d * 0.05 * u + np.array([0, 0, 0.008 * u])
+            t1 = foot + d * 0.15 * u * self.feet + np.array([0, 0, 0.0])
+            s.add(cone(t0, t1, 0.042 * u * st, 0.03 * u * st), 0.03 * u, f"toe_{side}", 0.04 * u)
+        m = MIR if sg < 0 else np.ones(3)
+        sh, el, wr, tip = [w * m for w in self.WING]
+        s.add(cone(sh, el, 0.09 * u, 0.068 * u), 0.04 * u, f"wing_{side}_01", 0.08 * u)
+        s.add(cone(el, wr, 0.068 * u, 0.052 * u), 0.03 * u, f"wing_{side}_02", 0.06 * u)
+        s.add(cone(wr, tip, 0.052 * u, 0.04 * u), 0.02 * u, f"wing_{side}_03", 0.045 * u)
+
+    def _titan_claws(self, arm, talon):
+        """Hooked claws on each toe and three on each hand."""
+        u = self.u
+        p = Part(f"{self.prefix}_Claws")
+        for sg, side in ((1, "l"), (-1, "r")):
+            hip, knee, ankle, foot = self.LEG[sg]
+            for ang in (-30, 0, 30):
+                d = np.array([math.sin(math.radians(ang)) * sg, -math.cos(math.radians(ang)), 0.0])
+                a = foot + d * (0.15 * u * self.feet + 0.01 * u) + np.array([0, 0, 0.012 * u])
+                path = K.smooth_path([a, a + d * 0.045 * u + np.array([0, 0, 0.004 * u]), a + d * 0.075 * u - np.array([0, 0, 0.028 * u])], 10)
+                p.add(K.tube(path, np.linspace(0.026, 0.002, 10) * u, 10), talon, bone=f"toe_{side}")
+            m = MIR if sg < 0 else np.ones(3)
+            sh, el, wr, tip = [w * m for w in self.WING]
+            fw = unit(tip - wr)
+            sd = unit(np.cross(fw, np.array([0, 0, 1.0])))
+            for k in (-1, 0, 1):
+                d = unit(fw + sd * 0.35 * k)
+                a = tip + d * 0.02 * u
+                path = K.smooth_path([a, a + d * 0.04 * u, a + d * 0.07 * u - np.array([0, 0, 0.035 * u])], 10)
+                p.add(K.tube(path, np.linspace(0.018, 0.0015, 10) * u, 10), talon, bone=f"wing_{side}_03")
+        p.object(arm, sharp=50)
 
     def bones(self):
         u = self.u
@@ -141,6 +216,9 @@ class Bird:
             s.cut(ellipsoid(self.HC + f * Hd * 1.3 * self.jaw - up * Hd * 0.42, np.array((0.8, 1.5 * self.jaw, 0.05)) * Hd, Rj), 0.02 * Hd)
             self.JAW_TIP = self.HC + f * Hd * 2.45 * self.jaw
         for sg, side in ((1, "l"), (-1, "r")):
+            if self.titan:
+                self._titan_limbs(sg, side)
+                continue
             hip, knee, ankle, foot = self.LEG[sg]
             s.add(cone(knee, ankle, 0.05 * u * self.bulk * (1 + 0.4 * self.trousers), 0.025 * u), 0.03 * u, f"shin_{side}", 0.04 * u)    # drumstick
             if self.scaly:                                          # a theropod's drumstick thigh, a muscled shin, a stout tarsus
@@ -194,6 +272,10 @@ class Bird:
                       getattr(self, "JAW_TIP", self.HC) + self.HR * 2, getattr(self, "JAW_TIP", self.HC) - self.HR * 2])
         pad = 0.08 * self.u
         lo = P.min(0) - pad; hi = P.max(0) + pad; lo[2] = -0.02 * self.u
+        if self.titan:                                             # the pillar legs and feet reach wider than the body
+            reach = max(abs(self.LEG[1][3][0]), abs(self.WING[1][0])) + 0.22 * self.u
+            lo[0] = min(lo[0], -reach); hi[0] = max(hi[0], reach)
+            lo[1] = min(lo[1], self.LEG[1][3][1] - 0.35 * self.u)
         return lo, hi
 
     # ------------------------------------------------------------ making it
@@ -392,6 +474,8 @@ class Bird:
         p.object(arm, sharp=50)
 
     def _feet(self, arm, scale, talon):
+        if self.titan:
+            return self._titan_claws(arm, talon)
         u, ft = self.u, self.feet
         p = Part(f"{self.prefix}_Feet")
         for sg, side in ((1, "l"), (-1, "r")):
