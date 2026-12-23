@@ -67,14 +67,17 @@ def _loosen(B, V, Q, its=None):
 
 
 # ------------------------------------------------------------------ shells
-def shirt(B, arm, mat, name, sleeves="long", hem=None, off=0.012, folds=0.0035, neck=0.03, loose=True):
-    """A shirt, tunic, jerkin or gambeson: torso and arms to `sleeves` (none|short|elbow|long), down to `hem` (z)."""
+def shirt(B, arm, mat, name, sleeves="long", hem=None, off=0.012, folds=0.0035, neck=0.03, loose=True, back_v=None):
+    """A shirt, tunic, jerkin or gambeson: torso and arms to `sleeves` (none|short|elbow|long), down to `hem` (z).
+    back_v: a V-shaped opening down the back from the collar to that height (a mane shows through: gnolls)."""
     T = B.T
     hem = T + 0.02 if hem is None else hem
     upto = {"none": 0.07, "short": B.UP * 0.45, "elbow": B.UP + 0.03, "long": B.W - 0.015}[sleeves]
     bones = {"spine", "chest", "shoulder", "upper_arm", "forearm", "neck"} | ({"hips", "thigh"} if hem < T + 0.1 else set())
     keep = lambda b: part(b) in bones
     clips = zclip(hem, B.neck_z() - 0.025 + neck) + _sleeve_clips(B, upto)
+    if back_v is not None:
+        clips.append(lambda P, z0=back_v: np.minimum.reduce([0.012 + 0.3 * (P[:, 2] - z0) - np.abs(P[:, 0]), P[:, 1] - 0.03, P[:, 2] - z0]))
     V, Q, w = B.wear(off, keep, clips, h=_h(B), hang=(B.J[2] - 0.06) if loose else None)
     if loose:
         V = _loosen(B, V, Q)
@@ -472,7 +475,8 @@ def beard(B, arm, mat, name, length=1.0, width=1.0, moustache=True, style=None):
 
 
 def horns(B, arm, mat, name, kind="ram", size=1.0):
-    """kind: ram (curled), swept (back), straight (up), bull (out and forward), small (nubs)."""
+    """kind: ram (curled), swept (back), straight (up), bull (out and forward), bovine (a bull's: out to the sides, then
+    sweeping forward and up to forward-pointing tips, thick at the root), small (nubs)."""
     hp, H = B.hp, B.head
     p = Part(name)
     for sg in (1, -1):
@@ -487,11 +491,15 @@ def horns(B, arm, mat, name, kind="ram", size=1.0):
             pts = [base, base + np.array([sg * 0.15, 0.15, 0.8]) * L, base + np.array([sg * 0.22, 0.45, 1.4]) * L]
         elif kind == "bull":
             pts = [base, base + np.array([sg * 0.9, 0.1, 0.25]) * L, base + np.array([sg * 1.5, -0.2, 0.8]) * L, base + np.array([sg * 1.6, -0.6, 1.3]) * L]
+        elif kind == "bovine":
+            base = B.S.trace(hp(sg * 0.06, -0.005, 0.06), (sg * 1.0, 0.1, 0.45), 0.3)
+            pts = [base - np.array([sg * 0.12, 0, 0]) * L, base + np.array([sg * 0.75, 0.1, 0.05]) * L, base + np.array([sg * 1.3, -0.25, 0.28]) * L,
+                   base + np.array([sg * 1.4, -0.8, 0.58]) * L, base + np.array([sg * 1.12, -1.25, 0.8]) * L]
         else:
             pts = [base, base + np.array([sg * 0.05, 0.1, 0.25]) * L, base + np.array([sg * 0.1, 0.2, 0.45]) * L]
         n = 22
         path = K.smooth_path(pts, n)
-        rr = 0.03 * H * size * np.linspace(1.0, 0.06, n) ** 0.8
+        rr = (0.04 if kind == "bovine" else 0.03) * H * size * np.linspace(1.0, 0.06, n) ** 0.8
         V, Fs = K.tube(path, rr, 12)
         along = np.concatenate([np.repeat(np.linspace(0, 1, n), 12), [0.0, 1.0]])
         p.add((V, Fs), mat, bone="head", attrs={"along": along})
@@ -682,7 +690,8 @@ def wings(B, arm, mat, name, kind="bat", span=1.0, membrane=None, droop=0.0):
 
 
 def pelt(B, arm, mat, name, depth=0.03, cell=0.045, up=0.035, belly=0.5, hands=False, top=None, head=False,
-         face=None, face_len=0.4, muzzle=None, pattern=None, mane=0.0, feathers=0.0, seed=7):
+         face=None, face_len=0.4, muzzle=None, pattern=None, mane=0.0, feathers=0.0, seed=7, mane_w=None, mane_z=None,
+         mane_tone=0.95, shag=0.0):
     """A fur coat grown over the body below the jaw (werebeasts, apes, gnolls); the head keeps its skin and wears
     hair/beard. Clumped locks flowing down (kit.Fur) on the full mesh, a smooth envelope as the game proxy.
     `mat`: a kit.fur_mat (attrs tone, groove, bare, accent). belly: how much paler the front of the trunk is.
@@ -692,7 +701,10 @@ def pelt(B, arm, mat, name, depth=0.03, cell=0.045, up=0.035, belly=0.5, hands=F
     snouts); "bare" leaves a gorilla's face bare inside an oval, the fur thinning toward its edge.
     muzzle: fur tone (0 pale .. 1 dark) on the muzzle, cheeks and throat. pattern: "stripes" (tiger) | "spots" (hyena)
     paint the `accent` attr (fur_mat accent colour). mane: a crest of longer, dark fur from the brow down the nape
-    (that many times the depth). feathers 0..1: the locks become broad, round-tipped feathers."""
+    (that many times the depth); mane_w: its half-width (default 4.5 cm), mane_z: the height it runs down to (default
+    just above the shoulders; lower carries it down the spine), mane_tone its fur tone. shag: that many times the depth
+    of extra, shaggy fur over the crown, the neck and the shoulders (not the face: minotaurs).
+    feathers 0..1: the locks become broad, round-tipped feathers."""
     zc = B.neck_z() + up if top is None else top
     gl, gr = B.hand_region(1), B.hand_region(-1)
     H, HC = B.head, B.HC
@@ -723,9 +735,17 @@ def pelt(B, arm, mat, name, depth=0.03, cell=0.045, up=0.035, belly=0.5, hands=F
     if B.leg_clip() is not None:                                   # fur on bulky legs met between the knees and tore
         clips.append(B.leg_clip())
 
-    def ridge(P):                                                  # the line of a mane: brow, crown, nape, upper back
+    mx0, mx1 = (0.045, 0.012) if mane_w is None else (mane_w, 0.3 * mane_w)
+    mz0, mz1 = (B.J[2] - 0.14, B.J[2] - 0.02) if mane_z is None else (mane_z, mane_z + 0.12)
+
+    def ridge(P, wide=1.0):                                        # the line of a mane: brow, crown, nape, upper back
         behind = np.where(P[:, 2] > B.N1[2], P[:, 1] - (HC[1] - 0.05 * H), P[:, 1] - (B.N0[1] + 0.01))
-        return sstep(0.045, 0.012, np.abs(P[:, 0])) * sstep(-0.01, 0.02, behind) * sstep(B.J[2] - 0.14, B.J[2] - 0.02, P[:, 2])
+        return sstep(mx0 * wide, mx1 * wide, np.abs(P[:, 0])) * sstep(-0.01, 0.02, behind) * sstep(mz0, mz1, P[:, 2])
+
+    def shagf(P):                                                  # crown, nape and the tops of the shoulders: not the face or throat
+        notface = 1 - sstep(HC[1] - 0.02 * H, HC[1] - 0.07 * H, P[:, 1]) * sstep(B.N1[2] - 0.01, B.N1[2] + 0.05, P[:, 2])
+        back = sstep(B.N0[1] - 0.07, B.N0[1] - 0.01, P[:, 1])
+        return sstep(B.J[2] - 0.12, B.J[2] + 0.02, P[:, 2]) * notface * back
 
     def flen(P):                                                   # fur length: short on the face, none at its openings
         L = np.ones(len(P), K.F)
@@ -737,14 +757,16 @@ def pelt(B, arm, mat, name, depth=0.03, cell=0.045, up=0.035, belly=0.5, hands=F
             L = L * (0.2 + 0.8 * sstep(0.0, 0.025 * H, hole(P)))
         if mane:
             L = L + mane * ridge(P)
+        if shag:
+            L = L + shag * shagf(P)
         return L.astype(K.F)
     flows = [((0, 0.25, -1.0), None)]
     if head and face:                                              # on the head the fur lies back from the nose
         flows.append(((0, 1.0, 0.2), lambda P: sstep(B.N1[2], B.N1[2] + 0.06, P[:, 2])))
-    length = flen if (face or mane) else None
+    length = flen if (face or mane or shag) else None
     fw = (lambda P: np.full(len(P), feathers, K.F)) if feathers else None
     fur = K.Fur(B.S, depth, cell, 2.4, flows, length, soft=2.0, feathers=fw)
-    lo, hi = B.box(pad=0.06 + depth * 2 * (1 + mane))
+    lo, hi = B.box(pad=0.06 + depth * 2 * (1 + max(mane, shag)))
     h = 0.007 if B.fast else 0.0032
     V, Q = Offset(fur, 0.0, clips).mesh(lo, hi, h, band=8)
     Vf = V.astype(K.F)
@@ -759,8 +781,8 @@ def pelt(B, arm, mat, name, depth=0.03, cell=0.045, up=0.035, belly=0.5, hands=F
     if muzzle is not None:
         tone = tone * (1 - pale) + muzzle * pale
     if mane:
-        rg = ridge(V)
-        tone = tone * (1 - rg) + 0.95 * rg
+        rg = ridge(V) if mane_w is None else ridge(V, 1.5)         # the locks spread wider than the ridge they grow from
+        tone = tone * (1 - rg) + mane_tone * rg
     if pattern == "stripes":                                       # dark bands round the body, tighter on the head, broken
         ph = V[:, 2] * (2 * np.pi / 0.075) * (1 + 1.4 * hd) + 2.4 * K.lumps(V, 9.0, seed, 3) + 9.0 * np.abs(V[:, 0]) * (1 - hd)
         brk = sstep(-0.35, 0.05, K.lumps(V, 22.0, seed + 1, 3))

@@ -61,11 +61,17 @@ DEFAULTS = dict(
     eye_cluster=0,               # extra small eyes clustered over the brow (spider kin: ettercap)
     mandibles=0.0,               # size of a pair of hooked spider mandibles under the mouth (a part)
     beak_col=(0.42, 0.38, 0.24), # snout="vulture": the beak's horn colour
+    warts=0.0,                   # height (reference m) of round warts raised all over the skin (toads: hezrou)
+    nose_ring=0.0,               # size of a metal ring through the septum (snout="ox")
+    split=0.0,                   # metres: the seam between the body and head meshes raised that much (a thick bare neck
+                                 # sloping into a hump crosses the default height at a shallow angle: a dark crease)
     head_vary=0.0,               # with heads=: each extra head gets its own size and tilt (0..1), so they read as two faces
 )
 # Beast muzzles (head units): length, root / tip radius, how far the tip drops, lower jaw size, cat whisker pads.
-# Snout kinds wolf | hyena | rat | bear | tiger | pig | gorilla | vulture | spider are built by Body._beast_snout: they
-# keep clear of the eyes, end in a nose (Body.SNOUT["tip"]) and carry a mouth line (SNOUT["mouth"]) the pelt leaves bare.
+# Snout kinds wolf | hyena | rat | bear | tiger | pig | gorilla | vulture | spider | ox | frog are built by
+# Body._beast_snout: they keep clear of the eyes, end in a nose (Body.SNOUT["tip"]) and carry a mouth line
+# (SNOUT["mouth"]) the pelt leaves bare. ox (a bull's long face and broad bare muzzle) and frog (a toad's wide flat head)
+# also move the eyes out to the sides of the head (Body._reeye).
 BEAST = {
     "wolf": dict(L=0.15, r0=0.036, r1=0.019, drop=0.022, jaw=0.85, pads=0.0),
     "hyena": dict(L=0.125, r0=0.043, r1=0.026, drop=0.02, jaw=1.1, pads=0.0),
@@ -73,7 +79,7 @@ BEAST = {
     "bear": dict(L=0.085, r0=0.047, r1=0.03, drop=0.02, jaw=0.95, pads=0.0),
     "tiger": dict(L=0.028, r0=0.05, r1=0.036, drop=0.032, jaw=0.75, pads=1.0),
 }
-BEAST_KINDS = tuple(BEAST) + ("pig", "gorilla", "vulture", "spider")
+BEAST_KINDS = tuple(BEAST) + ("pig", "gorilla", "vulture", "spider", "ox", "frog")
 
 
 def finger_pts(base, direction, lengths, droop=8.0):
@@ -381,6 +387,38 @@ class Body:
                 P.append(s.trace(hp(0, -0.08, -0.074 - 0.01 * t * t), (np.sin(ph), -np.cos(ph), 0.0), 0.4))
             SN["mouth"] = np.array(P)
             SN["bare"] = "face"
+        elif k == "ox":                                    # a bull: a long straight face to a broad, deep, flat-fronted bare muzzle
+            yt = -0.165 - 0.04 * sl
+            self._reeye((0.05, -0.052, 0.006), 0.0112 * self.eyes)       # small eyes set out at the sides of the head
+            cn((0, -0.07, 0.03), (0, yt + 0.04, -0.018), 0.03, 0.046, 0.025)    # the long face from the poll down
+            e((0, -0.06, -0.055), (0.062, 0.06, 0.042), 0.025)                    # jowls under the eyes
+            e((0, yt + 0.04, -0.05), (0.058, 0.055, 0.052), 0.025)                # the muzzle, wide and deep
+            e((0, yt + 0.012, -0.048), (0.056, 0.02, 0.046), 0.012)               # its broad flat front
+            cn((0, -0.04, -0.092), (0, yt + 0.045, -0.094), 0.042, 0.034, 0.02)   # heavy lower jaw
+            for sg in (1, -1):                                                    # wide comma nostrils on the front
+                q = s.trace(hp(sg * 0.025, yt + 0.05, -0.04), (sg * 0.15, -1.0, 0.0), 0.4)
+                s.cut(ellipsoid(q, np.array((0.0085, 0.008, 0.013)) * H, K.roty(-sg * 25)[:3, :3]), 0.003)
+            SN["bare"] = (hp(0, yt - 0.005, -0.05), 0.052 * H)                    # the wet bare muzzle
+            SN["mouth"] = mouth_line(yt + 0.012, -0.086, y1=-0.075, z1=-0.088, n=12)
+            sep = s.trace(hp(0, yt + 0.04, -0.064), (0, -1.0, 0.0), 0.4)
+            SN["ring"] = (sep + np.array([0, 0.004, -0.012]) * H, 0.017 * H)       # a ring through the septum, hanging low
+        elif k == "frog":                                  # a toad: a wide flat head, a huge mouth round the front, bulging eyes
+            yf = -0.155 - 0.03 * sl
+            e((0, -0.045, -0.042), (0.118, 0.1 * sl, 0.052), 0.035)               # the broad flat head over the face
+            e((0, -0.025, -0.084), (0.108, 0.09, 0.042), 0.035)                   # the jowls, a slack throat pouch under it
+            z0 = hp(0, 0, 0.058)[2]
+            s.cut(lambda P, z0=z0: (P.dtype.type(z0) - P[:, 2]), 0.03)           # the crown flattened
+            self._reeye((0.06, -0.066, 0.03), 0.0175 * self.eyes, turret=1.35)    # eyes bulging up out of the top
+            P = []
+            for t in np.linspace(-1, 1, 23):                                      # the mouth: corner to corner round the snout
+                ph = np.radians(102 * t)
+                P.append(s.trace(hp(0, -0.04, -0.068 - 0.012 * t * t), (np.sin(ph), -np.cos(ph), 0.0), 0.4))
+            P = np.array(P)
+            s.cut(chain(P, list(0.0085 * H * (1 - 0.5 * np.abs(np.linspace(-1, 1, len(P)))))), 0.004)   # gaping: a deep wide lip line
+            SN["mouth"] = P
+            for sg in (1, -1):
+                q = s.trace(hp(sg * 0.02, yf + 0.06, -0.02), (0, -1.0, 0.25), 0.4)
+                s.cut(sphere(q, 0.0055 * H), 0.003)                               # small nostrils on the snout
         elif k == "vulture":                                                      # a small bald head; the beak is a part
             e((0, 0.025, 0.035), (0.066, 0.075, 0.062), 0.03)
         elif k == "spider":                                                       # a bulbous dome over a small low face
@@ -393,6 +431,21 @@ class Body:
             SN["mouth"] = np.array(P)
         if SN["mouth"] is not None and k != "spider":
             s.cut(chain(SN["mouth"], list(0.0042 * H * (1 - 0.45 * np.abs(np.linspace(-1, 1, len(SN["mouth"])))))), 0.003)
+
+    def _reeye(self, c, r, turret=0.0):
+        """Beast snouts: the eyes moved to `c` (head units, left eye) at radius `r`: the old sockets filled, new ones cut
+        with a rim of lids (turret: a dome that many eye radii round each eye, bulging out of the head first)."""
+        s, H, hp = self.S, self.head, self.hp
+        old = self.EYE
+        for sg in (1, -1):
+            s.add(sphere(hp(sg * old[0], old[1] + 0.003, old[2]), 0.0145 * H * self.eyes), 0.01, "head", 0.1)
+        self.EYE = np.array(c, float); self.EYE_R = r
+        for sg in (1, -1):
+            q = hp(sg * c[0], c[1], c[2])
+            if turret:
+                s.add(sphere(q + np.array([sg * 0.12, 0.25, -0.3]) * r * H, turret * r * H), 0.012, "head", 0.1)
+            s.cut(sphere(q + np.array([0, -0.15, 0]) * r * H, 1.12 * r * H), 0.005)
+            s.add(torus(q + np.array([0, -0.28, 0.0]) * r * H, (sg * 0.25, -1.0, 0.15), 1.04 * r * H, 0.28 * r * H), 0.004, "head", 0.1)
 
     def _features(self):
         """Species features grown into or cut from the field: gaunt, hump, skull, rot (the ribs, claws, tusks, tongue and
@@ -775,6 +828,15 @@ class Body:
             a = self.lumpy * sstep(0.0, 0.06, V[:, 2])
             n = K.vertex_normals(V, Q)
             V = V + n * (a * (0.6 * K.lumps(V, 15.0, 21, 7) + 0.4 * K.lumps(V, 36.0, 22, 7)))[:, None]
+        if self.warts:                                                     # round warts all over, finer on the hands and face
+            f1, _, _ = K.worley((V / 0.034).astype(K.F), 31)
+            f2, _, _ = K.worley((V / 0.017).astype(K.F), 32)
+            w = self.warts * (sstep(0.42, 0.12, f1) + 0.45 * sstep(0.4, 0.1, f2)) * sstep(0.0, 0.05, V[:, 2])
+            for sg in (1, -1):                                             # none on the lids round the eyes
+                er = self.EYE_R * self.head
+                w = w * sstep(1.3 * er, 2.2 * er, np.linalg.norm(V - self.hp(sg * self.EYE[0], self.EYE[1], self.EYE[2]), axis=1))
+            w = w * sstep(0.01, 0.035, np.abs(V[:, 2] - self.neck_z() - self.split))   # smooth where the head and body meshes overlap
+            V = V + K.vertex_normals(V, Q) * w[:, None]
         if self.patches:
             pid = self._patch_id(V)
             e = np.concatenate([Q[:, [0, 1]], Q[:, [1, 2]], Q[:, [2, 3]], Q[:, [3, 0]]])
@@ -859,6 +921,21 @@ class Body:
                 q = self.S.trace(hp(0, -0.06, -0.045), (0, -1.0, 0.12), 0.4)
                 p.add(K.ball(q + np.array([0, -0.25 * r, 0.1 * r]), r, 16, squash=(1.35, 0.75, 0.8)), mat, bone="head")
             out.append(p.object(arm))
+        if SN and SN["kind"] == "frog" and SN.get("mouth") is not None:   # a dark line in the toad's deep lip groove
+            M = np.asarray(SN["mouth"], float)
+            o = self.hp(0, -0.04, -0.07)
+            M = M - (M - o) / np.linalg.norm(M - o, axis=1)[:, None] * 0.004 * H
+            path = K.smooth_path(M, 40)
+            rr = 0.0058 * H * (1 - 0.55 * np.abs(np.linspace(-1, 1, len(path))))
+            mat = K.flat(f"{pre}_Mouth", (0.025, 0.005, 0.005), 0.6)
+            out.append(Part(f"{pre}_MouthLine").add(K.tube(path, rr, 8), mat, bone="head").object(arm))
+        if self.nose_ring and SN and SN.get("ring") is not None:          # a metal ring through the septum (bulls)
+            c, r = SN["ring"]; r = r * self.nose_ring
+            a = np.linspace(0, 2 * np.pi, 33)
+            path = c + np.stack([np.zeros_like(a), r * np.sin(a), r * np.cos(a)], 1)
+            mat = K.flat(f"{pre}_NoseRing", (0.55, 0.38, 0.12), 0.3, metal=1.0)
+            p = Part(f"{pre}_NoseRing").add(K.tube(path, 0.0042 * H * self.nose_ring, 8, caps=False), mat, bone="head")
+            out.append(p.object(arm))
         if SN and SN["kind"] == "vulture":                                  # a long hooked beak, narrow from the side
             mat = K.flat(f"{pre}_Beak", self.beak_col, 0.35, coat=0.4)
             L = self.snout_len
@@ -921,7 +998,7 @@ class Body:
         import time
         S_, pre, fast = self.S, self.prefix, self.fast; t0 = time.time()
         self._seams = []
-        zc = self.neck_z()
+        zc = self.neck_z() + self.split
         gl, gr = self.hand_region(1), self.hand_region(-1)
         gap = self.leg_clip()
         body = Offset(S_, 0.0, [lambda P: P[:, 2] - (zc + 0.004), lambda P: -gl(P), lambda P: -gr(P)] + ([gap] if gap else []))

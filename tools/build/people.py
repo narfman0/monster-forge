@@ -334,27 +334,27 @@ FOLK = {
                                  "bear muzzle with a black nose, upright furry ears, small yellow eyes, clawed hands; patched hide "
                                  "armour and a hide kilt; morningstar and javelins are props",
                             body=dict(height=2.1, bulk=1.25, shoulders=1.15, arms=1.3, hands=1.3, feet=1.2, ears="round", ear=0.6, jaw=1.2,
-                                      brow=1.0, nose=0.8, lips=0.6, mouth=1.2, eyes=1.3, eye_fwd=0.02, lid=30, lid_low=38, neck=1.2, snout="ape", snout_len=1.4,
-                                      hump=0.9, claws=0.03, nosepad=0.026, muzzle_mouth=1),
-                            skin=(0.11, 0.068, 0.034), eye=(0.75, 0.42, 0.04), hair=None, beard=None,   # no fringe: "wild" tufts droop over the eyes; the pelt furs the head
+                                      brow=1.0, nose=0.8, lips=0.6, mouth=1.2, eyes=1.2, lid=26, lid_low=34, neck=1.2, snout="bear", snout_len=0.9,
+                                      hump=0.9, claws=0.03, nosepad=0.026),
+                            skin=(0.11, 0.068, 0.034), eye=(0.75, 0.42, 0.04), hair=None, beard=None, eye_glow=1.2,   # no fringe: "wild" tufts droop over the eyes; the pelt furs the head
                             wrinkles=0.8, blotch=0.5,
                             mats={"pelt": ("fur", (0.12, 0.075, 0.032), (0.035, 0.022, 0.012), (0.22, 0.16, 0.08)),
                                   "hide": ("leather", (0.1, 0.065, 0.035)), "dark": ("leather", (0.035, 0.022, 0.014)),
                                   "iron": ("metal", (0.24, 0.24, 0.25))},
-                            wear=[("pelt", "pelt", dict(head=True, depth=0.035, cell=0.05)), ("ears_long", "pelt", dict(length=0.9, upright=True)),
+                            wear=[("pelt", "pelt", dict(head=True, face="fur", muzzle=0.3, depth=0.035, cell=0.05)), ("ears_long", "pelt", dict(length=0.6, upright=True, shape="round", spread=0.3, width=1.1, tone=0.7)),
                                   ("skirt", "hide", dict(z1="midthigh", loose=0.88, off=0.05, hem_ragged=0.06)),
                                   ("belt", "dark", dict(buckle="iron", pouch="dark", width=0.06)), ("baldric", "dark", dict(width=0.06)),
                                   ("pauldrons", "hide", dict(lames=2, size=1.15, trim="dark"))]),
     "bugbear-stalker": dict(look="a lean, hunched bugbear ambusher: dark brown shaggy fur, a short bear muzzle, upright furry ears, "
                                  "long clawed arms, a dark hide kilt, a baldric and a short hide mantle over the hump",
                             body=dict(height=2.15, bulk=1.1, shoulders=1.1, arms=1.32, hands=1.3, feet=1.2, ears="round", ear=0.6, jaw=1.2,
-                                      brow=1.0, nose=0.8, lips=0.6, mouth=1.2, eyes=1.3, eye_fwd=0.02, lid=30, lid_low=38, neck=1.15, snout="ape", snout_len=1.4,
-                                      hump=1.0, claws=0.035, nosepad=0.026, muzzle_mouth=1),
-                            skin=(0.085, 0.055, 0.03), eye=(0.75, 0.42, 0.04), hair=None, beard=None, wrinkles=0.8, blotch=0.5,
+                                      brow=1.0, nose=0.8, lips=0.6, mouth=1.2, eyes=1.2, lid=26, lid_low=34, neck=1.15, snout="bear", snout_len=0.9,
+                                      hump=1.0, claws=0.035, nosepad=0.026),
+                            skin=(0.085, 0.055, 0.03), eye=(0.75, 0.42, 0.04), hair=None, beard=None, eye_glow=1.2, wrinkles=0.8, blotch=0.5,
                             mats={"pelt": ("fur", (0.075, 0.05, 0.025), (0.02, 0.014, 0.008), (0.16, 0.12, 0.07)),
                                   "hide": ("leather", (0.035, 0.026, 0.02)), "dark": ("leather", (0.018, 0.014, 0.012)),
                                   "iron": ("metal", (0.22, 0.22, 0.23))},
-                            wear=[("pelt", "pelt", dict(head=True, depth=0.035, cell=0.05)), ("ears_long", "pelt", dict(length=0.9, upright=True)),
+                            wear=[("pelt", "pelt", dict(head=True, face="fur", muzzle=0.3, depth=0.035, cell=0.05)), ("ears_long", "pelt", dict(length=0.6, upright=True, shape="round", spread=0.3, width=1.1, tone=0.7)),
                                   ("skirt", "hide", dict(z1="midthigh", loose=0.86, off=0.05, hem_ragged=0.04)),
                                   ("belt", "dark", dict(buckle="iron", pouch="dark", width=0.05)), ("baldric", "dark", dict(width=0.05)),
                                   ("cloak", "hide", dict(z1="hip", off=0.09))]),
@@ -731,10 +731,11 @@ FOLK.update({
                            "hyena", 1.0, ears=("round", 0.5), bulk=0.95, shoulders=1.05, arms=1.1, hump=0.5, claws=0.03, nosepad=0.022,
                            eye=(0.8, 0.55, 0.05), glow=1.5, accent=(0.007, 0.005, 0.003),
                            mats={"hide": ("leather", (0.14, 0.09, 0.05)), "dark": ("leather", (0.04, 0.03, 0.02)), "iron": ("metal", (0.2, 0.19, 0.18))},
-                           wear=[("trousers", "hide", dict(bottom="knee", off=0.04)), ("shirt", "hide", dict(sleeves="none", off=0.045, hem=None, folds=0.0)),
+                           wear=[("trousers", "hide", dict(bottom="knee", off=0.04)),
+                                 ("shirt", "hide", dict(sleeves="none", off=0.045, hem=None, folds=0.0, back_v=1.2)),
                                  ("bracers", "dark", {}), ("belt", "dark", dict(buckle="iron")),
                                  ("ears_long", "pelt", dict(length=0.6, upright=True, shape="round", spread=0.15, tone=0.85))],
-                           pelt=dict(face="fur", muzzle=1.0, pattern="spots", mane=1.6)),
+                           pelt=dict(face="fur", muzzle=1.0, pattern="spots", mane=3.0, mane_w=0.065, mane_z=1.2, mane_tone=1.0)),
     "ape": _were("an ape: a 1.5 m gorilla-like ape with coarse black fur, a heavy brow, a protruding grey muzzle, long arms, bare "
                  "dark grey hands and face", 1.5, ((0.03, 0.028, 0.026), (0.01, 0.01, 0.01), (0.1, 0.095, 0.09)), "gorilla", 1.0,
                  ears=("round", 0.7), skin=(0.045, 0.042, 0.04), bulk=1.5, shoulders=1.3, arms=1.35, legs=0.72, hands=1.3, neck=1.4, belly=0.7,
@@ -745,10 +746,14 @@ FOLK.update({
                        hands=1.3, neck=1.45, belly=0.7, eye=(0.3, 0.15, 0.05), eyes=0.9, brow=1.5, pelt=dict(face="bare")),
     "minotaur-of-baphomet": _were("a minotaur: a 2.7 m bull-headed giant with shaggy dark brown fur, long curving horns, a ring through "
                                   "its nose, a leather kilt and harness", 2.7, ((0.1, 0.06, 0.035), (0.03, 0.02, 0.012), (0.22, 0.15, 0.09)),
-                                  "bull", 1.0, hair=("wild", None), ears=("point", 1.2), bulk=1.55, shoulders=1.25, neck=1.4, hands=1.25,
+                                  "ox", 1.25, ears=("round", 0.5), bulk=1.55, shoulders=1.25, neck=1.4, hands=1.25, eyes=0.85, head=1.2,
+                                  lid=22.0, lid_low=30.0, nose_ring=1.0, hump=0.6, skin=(0.022, 0.017, 0.014), eye=(0.6, 0.12, 0.03), glow=2.0,
+                                  pelt=dict(depth=0.035, cell=0.05, face="fur", muzzle=0.6, shag=0.8),
                                   mats={"horn": ("horn", (0.1, 0.08, 0.06), (0.6, 0.55, 0.45)), "kilt": ("leather", (0.08, 0.05, 0.03)),
                                         "iron": ("metal", (0.25, 0.24, 0.22))},
-                                  wear=[("horns", "horn", dict(kind="bull", size=1.5)), ("skirt", "kilt", dict(z1="knee", loose=0.8)),
+                                  wear=[("horns", "horn", dict(kind="bovine", size=1.35)),
+                                        ("ears_long", "pelt", dict(length=0.6, upright=True, shape="round", spread=1.0, width=0.9, tone=0.6)),
+                                        ("skirt", "kilt", dict(z1="knee", loose=0.8)),
                                         ("belt", "kilt", dict(buckle="iron")), ("baldric", "kilt", {}), ("bracers", "iron", {})]),
     "rakshasa": _were("a rakshasa: a tiger-headed fiend with orange and black-striped fur, backward-bending fingers, amber eyes, "
                       "rich layered silk robes of crimson and gold", 1.9, ((0.42, 0.18, 0.03), (0.03, 0.02, 0.015), (0.8, 0.72, 0.6)), "tiger", 1.0,
@@ -771,12 +776,17 @@ FOLK.update({
                    pelt=dict(head=False, up=-0.07, depth=0.04, cell=0.055, feathers=1.0)),
     "hezrou": _fiend("a hezrou: a 2.4 m hulking toad-like demon with warty olive-green hide, a wide gaping mouth, a pale belly, "
                      "spines down the back, clawed hands", 2.4, (0.1, 0.13, 0.05), wings=None, horns=None, tail=0, eye=(0.8, 0.7, 0.1),
-                     snout="toad", bulk=1.7, belly=1.3, shoulders=1.2, neck=1.5, legs=0.8, hands=1.3, mouth=1.6),
+                     snout="frog", bulk=1.7, belly=1.3, shoulders=1.2, neck=1.5, legs=0.8, hands=1.3, mouth=1.6, warts=0.0055, head=1.35,
+                     hump=0.9, stoop=0.6, split=0.06),
     "nalfeshnee": _fiend("a nalfeshnee: a 3.6 m bloated demon with a boar's head, a huge pot belly of matted brown fur and hide, "
-                         "ridiculously tiny feathered wings, ape-like arms", 3.6, (0.15, 0.1, 0.07), wings=("feather", 0.45),
-                         horns=("small", 1.0), tail=0, eye=(1.0, 0.3, 0.05), snout="boar", snout_len=1.2,
-                         mats={"membrane": ("feather", (0.12, 0.08, 0.05), (0.3, 0.22, 0.14))},
-                         bulk=1.9, belly=1.8, shoulders=1.3, neck=1.5, arms=1.2, legs=0.75),
+                         "ridiculously tiny feathered wings, ape-like arms", 3.6, (0.09, 0.05, 0.04), wings=("feather", 0.45),
+                         horns=None, tail=0, eye=(1.0, 0.3, 0.05), snout="pig", snout_len=1.15, tusks=1.1, lid=28.0, lid_low=34.0,
+                         ears="round", ear=0.5, nosepad_col=(0.2, 0.08, 0.07),
+                         mats={"membrane": ("feather", (0.12, 0.08, 0.05), (0.3, 0.22, 0.14)),
+                               "pelt": ("fur", (0.06, 0.04, 0.024), (0.018, 0.012, 0.008), (0.13, 0.09, 0.055))},
+                         wear=[("pelt", "pelt", dict(head=True, face="fur", muzzle=0.5, depth=0.04, cell=0.055, mane=1.2, belly=0.2)),
+                               ("ears_long", "pelt", dict(length=0.8, upright=True, spread=0.6, width=1.15, tone=0.6))],
+                         bulk=1.9, belly=1.8, shoulders=1.3, neck=1.5, arms=1.38, hands=1.3, legs=0.75, hump=0.8, stoop=0.5),
     "bone-devil": _fiend("a bone devil: a 2.7 m gaunt fiend whose dried grey-white skin is stretched tight over its skeleton, a skull "
                          "face, bony bat wings, a long scorpion tail with a stinger", 2.7, (0.45, 0.42, 0.36), wings=("bat", 1.6), horns=None,
                          tail=1.6, eye=(1.0, 0.3, 0.05), mats={"membrane": ("cloth", (0.3, 0.28, 0.24))},
@@ -920,7 +930,7 @@ FOLK.update({
     "water-elemental": _spirit("a water elemental: a 3.6 m surging wave of blue-green water rising from a churning foamy pool, a "
                                "cresting wave curling over its back and head, streams swirling round its body, foam at the crest and arms",
                                3.6, (0.012, 0.07, 0.1), 0.0, None, (0.8, 0.95, 1.0), eye_glow=2.0, skin_kind="water",
-                               bulk=1.2, shoulders=1.15, nose=0.3, lips=0.2, blank=1, noseless=1, eye_r=0.6, wear_extra=[
+                               bulk=1.2, shoulders=1.15, nose=0.3, lips=0.2, blank=1, noseless=1, eye_r=0.6, lumpy=0.004, wear_extra=[
                                    ("tatters", "skin", dict(z0="waist", z1=0.06, strips=12, loose=0.55, flare=0.05, swirl=110.0, wave=0.03,
                                                             ripple=0.02, ragged=0.2, tip=0.5, split=0.25, off=0.035, thick=0.008, taper=0.45, seed=8)),
                                    ("wave_crest", "skin", dict(width=0.38)),
@@ -1090,7 +1100,47 @@ def _vortex(B):
     B.S.add(chain(pts, 0.2 * (1 - tt) ** 1.25 + 0.018), 0.06, "hips", 0.15)
 
 
-FOLK["air-elemental"]["body_fn"] = FOLK["water-elemental"]["body_fn"] = _vortex
+FOLK["air-elemental"]["body_fn"] = _vortex
+
+
+def _wave_body(B):
+    """Water elemental: no woman under the water. The trunk, neck and head are swapped for one surging column that rises
+    from the funnel, leans a little forward and swells into a vague head-shaped crest with no neck (no breasts, no face:
+    the eyes sink out of sight); two streams spiral up round it; the arms are tapering streams with mitts (no elbows or
+    fingers); _vortex's funnel below the waist stays."""
+    if B.legless != 1:
+        return
+    _vortex(B)
+    from kit import chain, cone, ellipsoid
+    T, H, b, sh = B.T, B.head, B.bulk, B.shoulders
+    gone = ("hips", "spine", "chest", "neck", "head", "upper_arm", "forearm", "index", "middle", "ring", "pinky", "thumb")
+    funnel = B.S.ops[-1]
+    ops = [o for o in B.S.ops[:-1] if o[0] == "u" and (o[3] or "").split(".")[0] not in gone]   # no cuts: sockets, ears, floor
+
+    def add(f, k, bone, r):
+        ops.append(("u", f, k, bone, r))
+    bb = float(np.sqrt(b))
+    add(cone((0, 0.04, T - 0.03), (0, 0.015, T + 0.17), 0.165 * bb, 0.14 * bb), 0.08, "hips", 0.12)
+    add(cone((0, 0.015, T + 0.17), (0, 0.0, T + 0.33), 0.14 * bb, 0.135 * bb), 0.08, "spine", 0.12)
+    add(ellipsoid((0, -0.01, T + 0.43), (0.145 * sh * bb, 0.11 * b, 0.16)), 0.09, "chest", 0.12)          # one smooth swell
+    add(ellipsoid((0, 0.0, T + 0.53), (0.12 * sh * bb, 0.085 * b, 0.07)), 0.07, "chest", 0.1)           # over to the shoulders
+    add(cone((0, 0.0, T + 0.5), B.N1 + np.array([0, -0.02, 0.0]), 0.1 * bb, 0.085), 0.08, "neck", 0.08)
+    add(ellipsoid(B.hp(0, -0.022, -0.008), np.array((0.08, 0.085, 0.1)) * H), 0.08, "head", 0.08)       # a vague head
+    rc = lambda z: np.interp(z, (T - 0.03, T + 0.17, T + 0.33, T + 0.45, T + 0.56), (0.16, 0.14, 0.135, 0.14, 0.1)) * bb
+    for ph0 in (0.0, np.pi):                                                                             # streams spiralling up
+        for bone, z0, z1 in (("hips", T - 0.02, T + 0.17), ("spine", T + 0.17, T + 0.33), ("chest", T + 0.33, T + 0.54)):
+            z = np.linspace(z0, z1, 8)
+            a = ph0 + (z - T) * 2 * np.pi / 0.5
+            r = rc(z) * 0.97
+            add(chain(np.stack([r * np.cos(a), 0.005 + 0.78 * r * np.sin(a), z], 1), np.full(8, 0.022 * bb)), 0.03, bone, 0.08)
+    for sg, S in ((1, "L"), (-1, "R")):                                                                  # arms: tapering streams
+        add(cone(B.arm_pt((-0.03, 0, 0), sg), B.arm_pt((B.UP, 0, 0), sg), 0.07 * b, 0.048 * b), 0.07, f"upper_arm.{S}", 0.07)
+        add(cone(B.arm_pt((B.UP, 0, 0), sg), B.arm_pt((B.W + 0.1 * B.hands, 0, -0.004), sg), 0.048 * b, 0.02), 0.05, f"forearm.{S}", 0.05)
+    B.S.ops = ops + [funnel]
+    B.EYE = np.array([0.03, 0.012, 0.0])                                                                 # inside the head: no face
+
+
+FOLK["water-elemental"]["body_fn"] = _wave_body
 FOLK["steam-mephit"]["skin_mat"] = ("steam", (0.11, 0.15, 0.2), 0.12)
 FOLK["magma-mephit"]["skin_mat"] = ("magma", (0.05, 0.03, 0.02), 10.0)
 FOLK["ettin"]["hair"] = None
