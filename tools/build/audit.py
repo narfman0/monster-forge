@@ -9,7 +9,7 @@ Checks per creature in out/srd-built/<id>/:
   texture   textures_gen/base.png covers the UVs and isn't flat; AO isn't black where base is (an inside-out part bakes
             black AO and a black game mesh)
   rig       model_rigged.glb exists
-  clips     anims/*.glb: at least idle and one of walk/run/swim/fly/hover, plus attack_melee, hit, death; humanoids must
+  clips     anims/*.glb: at least idle and one of walk/run/swim/fly/hover, plus an attack (attack_melee or attack_special), hit, death; humanoids must
             carry the retargeted UAL clips (the forge falls back to A-pose procedural ones when the skin stretches)
 """
 import glob
@@ -59,12 +59,15 @@ def check(mid):
     if not os.path.exists(os.path.join(d, "model_rigged.glb")):
         p.append("no rig")
     clips = {os.path.basename(f)[:-4] for f in glob.glob(os.path.join(d, "anims", "*.glb"))}
-    need = {"idle", "attack_melee", "hit", "death"}
+    need = {"idle", "hit", "death"}
     if not clips:
         p.append("no clips")
     else:
-        if need - clips:
-            p.append("missing " + ",".join(sorted(need - clips)))
+        miss = need - clips
+        if not any(c.startswith("attack") for c in clips):      # attack_melee, or attack_special for a creature with
+            miss.add("attack_melee")                             # no melee attack (shrieker, seahorse)
+        if miss:
+            p.append("missing " + ",".join(sorted(miss)))
         if not clips & MOVE:
             p.append("no locomotion clip")
     sj = os.path.join(d, "anims", "stretch.json")
