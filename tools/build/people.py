@@ -330,31 +330,35 @@ FOLK = {
                                     ("shirt", "scale", dict(sleeves="elbow", off=0.026, hem=None, folds=0.0)), ("skirt", "scale", dict(z1="midthigh", loose=0.74, flare=0.02, ripple=0.004)),
                                     ("breastplate", "steel", {}), ("pauldrons", "steel", dict(trim="gold", lames=3)), ("greaves", "steel", {}),
                                     ("belt", "leather", dict(buckle="gold")), ("cloak", "cloak", {}), ("ears_long", "skin2", dict(length=0.75))]),
-    "bugbear-warrior": dict(look="a 2.1 m bugbear: a hunched, long-armed goblinoid bear, shaggy yellow-brown fur all over, a short "
-                                 "bear muzzle with a black nose, upright furry ears, small yellow eyes, clawed hands; patched hide "
+    "bugbear-warrior": dict(look="a 2.1 m bugbear: a hulking, hunched, long-armed goblinoid covered in coarse shaggy yellow-brown "
+                                 "hair, a goblin's face: a heavy scowling brow over deep-set amber eyes, a short broad flat nose, a "
+                                 "wide mouth with lower fangs jutting up, big pointed tufted ears; clawed hands; patched hide "
                                  "armour and a hide kilt; morningstar and javelins are props",
-                            body=dict(height=2.1, bulk=1.25, shoulders=1.15, arms=1.3, hands=1.3, feet=1.2, ears="round", ear=0.6, jaw=1.2,
-                                      brow=1.0, nose=0.8, lips=0.6, mouth=1.2, eyes=1.2, lid=26, lid_low=34, neck=1.2, snout="bear", snout_len=0.9,
-                                      hump=0.9, claws=0.03, nosepad=0.026),
-                            skin=(0.11, 0.068, 0.034), eye=(0.75, 0.42, 0.04), hair=None, beard=None, eye_glow=1.2,   # no fringe: "wild" tufts droop over the eyes; the pelt furs the head
+                            body=dict(height=2.1, bulk=1.2, shoulders=1.15, arms=1.3, hands=1.3, feet=1.2, ears="point", ear=1.2, jaw=1.25,
+                                      brow=1.0, nose=1.0, snub=1.0, lips=0.6, mouth=1.3, eyes=1.0, lid=8, lid_low=22, neck=1.2, snout="goblinoid", snout_len=1.0,
+                                      hump=0.9, stoop=0.4, claws=0.03, tusks=1.0),
+                            skin=(0.025, 0.012, 0.006), eye=(0.85, 0.45, 0.03), hair=None, beard=None, eye_glow=1.6,   # no fringe: the pelt's shag is the hair
                             wrinkles=0.8, blotch=0.5,
                             mats={"pelt": ("fur", (0.12, 0.075, 0.032), (0.035, 0.022, 0.012), (0.22, 0.16, 0.08)),
                                   "hide": ("leather", (0.1, 0.065, 0.035)), "dark": ("leather", (0.035, 0.022, 0.014)),
                                   "iron": ("metal", (0.24, 0.24, 0.25))},
-                            wear=[("pelt", "pelt", dict(head=True, face="fur", muzzle=0.3, depth=0.035, cell=0.05)), ("ears_long", "pelt", dict(length=0.6, upright=True, shape="round", spread=0.3, width=1.1, tone=0.7)),
+                            wear=[("pelt", "pelt", dict(head=True, face="fur", face_len=0.3, muzzle=0.75, depth=0.04, cell=0.04, stretch=3.0, shag=0.6)),
+                                  ("ears_long", "pelt", dict(length=1.5, lift=0.5, width=1.4, tone=0.7, tuft=1.0)),
                                   ("skirt", "hide", dict(z1="midthigh", loose=0.88, off=0.05, hem_ragged=0.06)),
                                   ("belt", "dark", dict(buckle="iron", pouch="dark", width=0.06)), ("baldric", "dark", dict(width=0.06)),
                                   ("pauldrons", "hide", dict(lames=2, size=1.15, trim="dark"))]),
-    "bugbear-stalker": dict(look="a lean, hunched bugbear ambusher: dark brown shaggy fur, a short bear muzzle, upright furry ears, "
+    "bugbear-stalker": dict(look="a lean, hunched bugbear ambusher: coarse dark brown shaggy hair, a goblin's face with a heavy scowling "
+                                 "brow, deep-set amber eyes, a broad flat nose and jutting lower fangs, big pointed tufted ears, "
                                  "long clawed arms, a dark hide kilt, a baldric and a short hide mantle over the hump",
-                            body=dict(height=2.15, bulk=1.1, shoulders=1.1, arms=1.32, hands=1.3, feet=1.2, ears="round", ear=0.6, jaw=1.2,
-                                      brow=1.0, nose=0.8, lips=0.6, mouth=1.2, eyes=1.2, lid=26, lid_low=34, neck=1.15, snout="bear", snout_len=0.9,
-                                      hump=1.0, claws=0.035, nosepad=0.026),
-                            skin=(0.085, 0.055, 0.03), eye=(0.75, 0.42, 0.04), hair=None, beard=None, eye_glow=1.2, wrinkles=0.8, blotch=0.5,
-                            mats={"pelt": ("fur", (0.075, 0.05, 0.025), (0.02, 0.014, 0.008), (0.16, 0.12, 0.07)),
+                            body=dict(height=2.15, bulk=1.02, shoulders=1.08, arms=1.34, hands=1.3, feet=1.2, ears="point", ear=1.2, jaw=1.2,
+                                      brow=1.0, nose=1.0, snub=1.0, lips=0.6, mouth=1.3, eyes=1.0, lid=6, lid_low=22, neck=1.1, snout="goblinoid", snout_len=1.1,
+                                      hump=1.0, stoop=0.5, claws=0.035, tusks=1.1),
+                            skin=(0.018, 0.009, 0.005), eye=(0.85, 0.45, 0.03), hair=None, beard=None, eye_glow=1.8, wrinkles=0.8, blotch=0.5,
+                            mats={"pelt": ("fur", (0.06, 0.04, 0.02), (0.016, 0.011, 0.007), (0.13, 0.095, 0.055)),
                                   "hide": ("leather", (0.035, 0.026, 0.02)), "dark": ("leather", (0.018, 0.014, 0.012)),
                                   "iron": ("metal", (0.22, 0.22, 0.23))},
-                            wear=[("pelt", "pelt", dict(head=True, face="fur", muzzle=0.3, depth=0.035, cell=0.05)), ("ears_long", "pelt", dict(length=0.6, upright=True, shape="round", spread=0.3, width=1.1, tone=0.7)),
+                            wear=[("pelt", "pelt", dict(head=True, face="fur", face_len=0.3, muzzle=0.8, depth=0.04, cell=0.038, stretch=3.0, shag=0.6)),
+                                  ("ears_long", "pelt", dict(length=1.55, lift=0.45, width=1.35, tone=0.75, tuft=1.1)),
                                   ("skirt", "hide", dict(z1="midthigh", loose=0.86, off=0.05, hem_ragged=0.04)),
                                   ("belt", "dark", dict(buckle="iron", pouch="dark", width=0.05)), ("baldric", "dark", dict(width=0.05)),
                                   ("cloak", "hide", dict(z1="hip", off=0.09))]),

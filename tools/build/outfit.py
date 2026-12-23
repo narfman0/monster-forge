@@ -533,10 +533,12 @@ def tail(B, arm, mat, name, length=1.0, r=0.022, tip=None, attrs=None, bushy=Fal
     return p.object(arm, sharp=40)
 
 
-def ears_long(B, arm, mat, name, length=1.0, upright=False, shape="point", spread=0.0, width=1.0, tone=0.6):
+def ears_long(B, arm, mat, name, length=1.0, upright=False, shape="point", spread=0.0, width=1.0, tone=0.6, lift=0.0, tuft=0.0):
     """Long pointed ears on top of the Body's own ears: swept out and back (elves, fey, fiends), or upright on the crown
     (wolves, jackals; furred: they carry fur attrs at `tone`). shape="round": a rounded cup (bears, tigers, rats,
-    hyenas); spread 0..1 sets an upright ear lower and further out to the side; width scales it across."""
+    hyenas); spread 0..1 sets an upright ear lower and further out to the side; width scales it across.
+    lift 0..1: a swept ear raised toward upright; tuft: a fan of hair locks off the tip that long (head units x 0.06;
+    the ear then carries fur attrs too: bugbears)."""
     H = B.head
     p = Part(name)
     for sg in (1, -1):
@@ -546,8 +548,8 @@ def ears_long(B, arm, mat, name, length=1.0, upright=False, shape="point", sprea
             Wm = 0.05 * H * width
         else:
             root = B.hp(sg * 0.07, 0.012, 0.01)
-            e1 = unit((sg * 0.7, 0.45, 0.55)); e2 = unit(np.cross((0, -1.0, 0), e1)) * sg
-            Wm = 0.035 * H
+            e1 = unit((sg * 0.7, 0.45 - 0.3 * lift, 0.55 + 0.6 * lift)); e2 = unit(np.cross((0, -1.0, 0), e1)) * sg
+            Wm = 0.035 * H * width
         e2 = unit(e2 - e1 * (e2 @ e1))
         L = 0.12 * H * length
         u = np.linspace(0, 1, 20)[:, None]; v = np.linspace(-1, 1, 10)[None, :]
@@ -557,8 +559,22 @@ def ears_long(B, arm, mat, name, length=1.0, upright=False, shape="point", sprea
         if upright:                                                 # cupped forward
             G = G + np.array([0, -1.0, 0]) * (0.012 * H * (1 - v ** 2))[..., None] * np.ones((20, 1, 1))
         EV, EF = K.sheet(G, 0.008 if upright else 0.006)
-        at = {"tone": np.full(len(EV), tone), "groove": np.full(len(EV), 0.4), "bare": np.zeros(len(EV)), "accent": np.zeros(len(EV))} if upright else None
+        furred = upright or tuft
+        at = {"tone": np.full(len(EV), tone), "groove": np.full(len(EV), 0.4), "bare": np.zeros(len(EV)), "accent": np.zeros(len(EV))} if furred else None
         p.add((EV, EF), mat, bone="head", attrs=at)
+        if tuft:                                                    # flat locks of hair off the tip, swept back and drooping
+            nrm = unit(np.cross(e1, e2))
+            back = np.array([0, 1.0, -0.35])
+            for i, (u0, a, s_) in enumerate(((0.5, 0.45, 0.55), (0.6, 0.3, 0.7), (0.7, 0.15, 0.85), (0.8, 0.0, 1.0), (0.88, -0.15, 0.95),
+                                             (0.95, -0.3, 0.8), (0.75, -0.45, 0.6))):
+                b0 = root + e1 * (u0 * L) + e2 * (0.6 * Wm * (1 - u0) * np.sign(a + 1e-3))
+                d = unit(e1 + e2 * a)
+                Lt = 0.07 * H * tuft * s_
+                path = K.smooth_path([b0 - d * 0.006 * H, b0 + d * 0.45 * Lt + back * 0.12 * Lt,
+                                      b0 + d * 0.8 * Lt + back * 0.45 * Lt + nrm * 0.004 * H * (i % 2 - 0.5)], 10)
+                TV, TF = K.tube(path, np.linspace(0.008, 0.0008, 10) * H, 8, up=nrm, squash=0.4)
+                p.add((TV, TF), mat, bone="head", attrs={"tone": np.full(len(TV), min(1.0, tone + 0.1)), "groove": np.full(len(TV), 0.5),
+                                                          "bare": np.zeros(len(TV)), "accent": np.zeros(len(TV))})
     return p.object(arm, sharp=50)
 
 
@@ -691,7 +707,7 @@ def wings(B, arm, mat, name, kind="bat", span=1.0, membrane=None, droop=0.0):
 
 def pelt(B, arm, mat, name, depth=0.03, cell=0.045, up=0.035, belly=0.5, hands=False, top=None, head=False,
          face=None, face_len=0.4, muzzle=None, pattern=None, mane=0.0, feathers=0.0, seed=7, mane_w=None, mane_z=None,
-         mane_tone=0.95, shag=0.0):
+         mane_tone=0.95, shag=0.0, stretch=2.4):
     """A fur coat grown over the body below the jaw (werebeasts, apes, gnolls); the head keeps its skin and wears
     hair/beard. Clumped locks flowing down (kit.Fur) on the full mesh, a smooth envelope as the game proxy.
     `mat`: a kit.fur_mat (attrs tone, groove, bare, accent). belly: how much paler the front of the trunk is.
@@ -704,7 +720,8 @@ def pelt(B, arm, mat, name, depth=0.03, cell=0.045, up=0.035, belly=0.5, hands=F
     (that many times the depth); mane_w: its half-width (default 4.5 cm), mane_z: the height it runs down to (default
     just above the shoulders; lower carries it down the spine), mane_tone its fur tone. shag: that many times the depth
     of extra, shaggy fur over the crown, the neck and the shoulders (not the face: minotaurs).
-    feathers 0..1: the locks become broad, round-tipped feathers."""
+    feathers 0..1: the locks become broad, round-tipped feathers. stretch: lock length / width (longer, straighter
+    locks read as hair rather than tufts: bugbears)."""
     zc = B.neck_z() + up if top is None else top
     gl, gr = B.hand_region(1), B.hand_region(-1)
     H, HC = B.head, B.HC
@@ -765,7 +782,7 @@ def pelt(B, arm, mat, name, depth=0.03, cell=0.045, up=0.035, belly=0.5, hands=F
         flows.append(((0, 1.0, 0.2), lambda P: sstep(B.N1[2], B.N1[2] + 0.06, P[:, 2])))
     length = flen if (face or mane or shag) else None
     fw = (lambda P: np.full(len(P), feathers, K.F)) if feathers else None
-    fur = K.Fur(B.S, depth, cell, 2.4, flows, length, soft=2.0, feathers=fw)
+    fur = K.Fur(B.S, depth, cell, stretch, flows, length, soft=2.0, feathers=fw)
     lo, hi = B.box(pad=0.06 + depth * 2 * (1 + max(mane, shag)))
     h = 0.007 if B.fast else 0.0032
     V, Q = Offset(fur, 0.0, clips).mesh(lo, hi, h, band=8)
@@ -792,7 +809,7 @@ def pelt(B, arm, mat, name, depth=0.03, cell=0.045, up=0.035, belly=0.5, hands=F
         acc = sstep(0.34, 0.24, f1) * (1 - pale) * (1 - front) * (1 - hd * 0.7)
     attrs = {"tone": tone, "groove": 1 - fur.clump(Vf), "bare": np.zeros(len(V)), "accent": np.asarray(acc, float)}
     ob = Part(name).add((V, Q), mat, weights=B.weights(V), attrs=attrs).object(arm)
-    env = K.Fur(B.S, depth, cell, 2.4, flows, length, soft=2.0, envelope=True)
+    env = K.Fur(B.S, depth, cell, stretch, flows, length, soft=2.0, envelope=True)
     EV, EQ = Offset(env, 0.0, clips).mesh(lo, hi, h * 1.6, band=8)
     K.game_proxy(ob, Part(name + "_GameProxy").add((EV, EQ), mat, weights=B.weights(EV)).object(arm))
     return ob

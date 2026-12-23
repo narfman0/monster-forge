@@ -79,7 +79,7 @@ BEAST = {
     "bear": dict(L=0.085, r0=0.047, r1=0.03, drop=0.02, jaw=0.95, pads=0.0),
     "tiger": dict(L=0.028, r0=0.05, r1=0.036, drop=0.032, jaw=0.75, pads=1.0),
 }
-BEAST_KINDS = tuple(BEAST) + ("pig", "gorilla", "vulture", "spider", "ox", "frog")
+BEAST_KINDS = tuple(BEAST) + ("pig", "gorilla", "vulture", "spider", "ox", "frog", "goblinoid")
 
 
 def finger_pts(base, direction, lengths, droop=8.0):
@@ -419,6 +419,28 @@ class Body:
             for sg in (1, -1):
                 q = s.trace(hp(sg * 0.02, yf + 0.06, -0.02), (0, -1.0, 0.25), 0.4)
                 s.cut(sphere(q, 0.0055 * H), 0.003)                               # small nostrils on the snout
+        elif k == "goblinoid":                             # a bugbear: a goblin's face, not a beast's. A heavy scowling brow over
+            yt = -0.118 - 0.02 * sl                        # deep-set eyes, a short broad flat nose, a jutting wide mouth, an underbite
+            for sg in (1, -1):
+                cn((sg * 0.008, -0.1, 0.025), (sg * 0.064, -0.075, 0.036), 0.017, 0.013, 0.014)   # brow ridge, low at the nose: a scowl
+            e((0, -0.068, 0.045), (0.07, 0.03, 0.022), 0.02)                      # the forehead sloping back off the brow
+            cn((0, -0.098, 0.002), (0, yt + 0.016, -0.024), 0.013, 0.014, 0.012)  # a short broad bridge
+            e((0, yt + 0.008, -0.036), (0.04, 0.013, 0.013), 0.01)                 # the flat nose, wide at the wings, out past the fur
+            for sg in (1, -1):
+                e((sg * 0.027, yt + 0.016, -0.041), (0.014, 0.012, 0.011), 0.008)  # flared nostril wings
+                s.cut(ellipsoid(hp(sg * 0.016, yt + 0.002, -0.045), np.array((0.008, 0.009, 0.006)) * H), 0.003)   # nostrils
+            e((0, -0.09 - 0.012 * sl, -0.068), (0.064, 0.045, 0.034), 0.025)      # the muzzle: mouth and lips pushed forward
+            for sg in (1, -1):
+                e((sg * 0.052, -0.06, -0.022), (0.024, 0.022, 0.017), 0.02)       # broad cheekbones
+            cn((0, -0.035, -0.096), (0, -0.112 - 0.012 * sl, -0.096), 0.042, 0.03, 0.02)   # a heavy underslung jaw
+            P = []
+            for t in np.linspace(-1, 1, 19):                                      # a wide mouth, its corners dragged down
+                ph = np.radians(80 * t)
+                P.append(s.trace(hp(0, -0.06, -0.08 - 0.014 * t * t), (np.sin(ph), -np.cos(ph), 0.0), 0.4))
+            SN["mouth"] = np.array(P)
+            SN["tip"] = s.trace(hp(0, yt + 0.03, -0.03), (0, -1.0, 0.1), 0.4)
+            SN["bare"] = (hp(0, yt, -0.038), 0.026 * H)                          # the nose is bare dark skin
+            SN["fangs"] = [P[13], P[5]]                                           # lower fangs (left, right) jut up from inside the lip (_extras)
         elif k == "vulture":                                                      # a small bald head; the beak is a part
             e((0, 0.025, 0.035), (0.066, 0.075, 0.062), 0.03)
         elif k == "spider":                                                       # a bulbous dome over a small low face
@@ -877,7 +899,12 @@ class Body:
             t = self.tusks
             SN = getattr(self, "SNOUT", None)
             for sg, j in ((1, 0), (-1, 1)):
-                if SN and SN.get("tusks"):                                 # boar tusks: out of the jaw, curving up past the snout
+                if SN and SN.get("fangs"):                                 # goblinoid: lower fangs from inside the lip, up past the upper lip
+                    b0 = np.asarray(SN["fangs"][j], float)
+                    pts = [b0 + np.array([0, 0.006, -0.012]) * H, b0 + np.array([sg * 0.002, -0.002, 0.004]) * H * t,
+                           b0 + np.array([sg * 0.005, -0.006, 0.02]) * H * t, b0 + np.array([sg * 0.007, -0.006, 0.034]) * H * t]
+                    rr = np.linspace(0.0085, 0.0012, 12) * H * (0.75 + 0.25 * t)
+                elif SN and SN.get("tusks"):                               # boar tusks: out of the jaw, curving up past the snout
                     b0 = SN["tusks"][j]
                     pts = [b0 + np.array([0, 0.01, -0.01]) * H, b0 + np.array([sg * 0.015, -0.006, 0.012]) * H * t,
                            b0 + np.array([sg * 0.035, -0.012, 0.045]) * H * t, b0 + np.array([sg * 0.038, 0.004, 0.075]) * H * t]
