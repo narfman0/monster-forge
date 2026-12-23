@@ -1001,6 +1001,30 @@ def _shadow_taper(B):
 
 
 FOLK["shadow"]["body_fn"] = _shadow_taper
+
+
+def _skel_cord(B):
+    """Skeletons: Body._bones_only lays the spinal cord as one chain from the pelvis to the skull, all on 'spine', so the
+    exposed cord between the neck vertebrae rode the low spine and tore when the chest bent (run stretch 14-15). Split
+    it by height onto the bones its vertebrae ride: hips, spine, chest, neck."""
+    if not B.skeleton:
+        return
+    T = B.T
+    probe = np.array([B.N1, (0, 0.06, T + 0.04)], K.F)
+    bands = (("hips", -9.0, T + 0.15), ("spine", T + 0.15, T + 0.29), ("chest", T + 0.29, float(B.N0[2])), ("neck", float(B.N0[2]), 9.0))
+    ops, hit = [], 0
+    for o in B.S.ops:
+        if o[0] == "u" and o[3] == "spine" and (o[1](probe) < 0.004).all():
+            hit += 1
+            ops += [("u", (lambda P, f=o[1], z0=z0, z1=z1: np.maximum(f(P), np.maximum(z0 - P[:, 2], P[:, 2] - z1))), o[2], bn, o[4])
+                    for bn, z0, z1 in bands]
+        else:
+            ops.append(o)
+    assert hit == 1, f"spinal cord ops found: {hit}"
+    B.S.ops = ops
+
+
+FOLK["skeleton"]["body_fn"] = FOLK["minotaur-skeleton"]["body_fn"] = _skel_cord
 PEOPLE.update(FOLK)
 
 
