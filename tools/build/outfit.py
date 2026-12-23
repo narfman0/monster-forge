@@ -670,6 +670,8 @@ def pelt(B, arm, mat, name, depth=0.03, cell=0.045, up=0.035, belly=0.5, hands=F
     else:
         body_or_head = lambda P: P[:, 2] - zc
     clips = [body_or_head] + ([] if hands else [lambda P: -gl(P), lambda P: -gr(P)])
+    if B.leg_clip() is not None:                                   # fur on bulky legs met between the knees and tore
+        clips.append(B.leg_clip())
     flows = [((0, 0.25, -1.0), None)]
     fur = K.Fur(B.S, depth, cell, 2.4, flows, None, soft=2.0)
     lo, hi = B.box(pad=0.06 + depth * 2)

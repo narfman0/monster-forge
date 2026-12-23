@@ -34,6 +34,7 @@ DEFAULTS = dict(
                                  # 2: a snake / fish tail instead of legs (nagas, merfolk): leg bones dropped, tail_01..N from the hips
     tail_len=2.4, tail_r=0.13, tail_segments=10, flukes=0.0,
     heads=(),                    # x offsets (reference m) of extra copies of the head and neck (an ettin: (-0.13, 0.13))
+    leg_gap=0.015,               # half-width (reference m) of a slot kept open between the legs below the crotch (leg_clip)
     # species features (all off by default; see _features and build)
     gaunt=0.0,                   # 0..1 emaciated: ribs and collarbones show, sunken belly, hollow cheeks and temples, deep-set eyes
     hump=0.0,                    # 0..1 a hunched mass over the shoulder blades and up the nape (the bones stay put)
@@ -590,6 +591,16 @@ class Body:
             G[:, j] = O + D * r[:, None]
         return G, D, a
 
+    def leg_clip(self):
+        """A clip (keep where negative) opening a thin slot between the legs from just under the crotch to the floor, or
+        None. Bulky legs, and shells grown over them (trousers, greaves, a fur pelt), meet at the midline from the knees
+        up; the mesh bridged them there with verts split between thigh.L and thigh.R, and every stride tore those edges
+        10-30x, so the UAL clips were rejected (werebeasts, golems, giants). Slim legs never reach the slot: no change."""
+        if self.legless or not self.leg_gap:
+            return None
+        g, zc = self.leg_gap, self.T - 0.1
+        return lambda P: np.minimum(g - np.abs(P[:, 0]), zc - P[:, 2]).astype(P.dtype)
+
     def weights(self, V, shape=None, sharp=0.12):
         """Skin weights from the tagged pieces; a left-side bone never pulls on the right side of the body."""
         w = (shape or self.S).weights(V.astype(K.F), sharp)
@@ -615,6 +626,9 @@ class Body:
         hang: a height (reference m) below which the torso's cross-sections fall straight down (kit.Hang): loose cloth.
         Returns (V, Q, weights) ready for Part.add(..., weights=)."""
         sub = self.S.only(keep)
+        gap = self.leg_clip()
+        if gap is not None and any(keep(f"{b}.{S}") for b in ("thigh", "shin") for S in ("L", "R")):
+            clips = list(clips) + [gap]
         if hang is not None:
             torso = self.S.only(lambda b: (b or "").split(".")[0] in ("spine", "chest", "hips"), cuts=False)
             f = Offset(K.Hang(sub, torso, hang), off, clips)
@@ -741,7 +755,8 @@ class Body:
         self._seams = []
         zc = self.neck_z()
         gl, gr = self.hand_region(1), self.hand_region(-1)
-        body = Offset(S_, 0.0, [lambda P: P[:, 2] - (zc + 0.004), lambda P: -gl(P), lambda P: -gr(P)])
+        gap = self.leg_clip()
+        body = Offset(S_, 0.0, [lambda P: P[:, 2] - (zc + 0.004), lambda P: -gl(P), lambda P: -gr(P)] + ([gap] if gap else []))
         lo, hi = self.box()
         V, Q = body.mesh(lo, hi, 0.006 if fast else 0.003, band=8)
         V, at = self._skin_mesh(V, Q, {"mark": np.full(len(V), mark)})
