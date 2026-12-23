@@ -53,18 +53,23 @@ BIRDS = {
 }
 
 BIRDS.update({
-    "bat": dict(look="a small brown bat: furry body, big ears, a pug snout, thin leathery wings", furmem=True,
-                b=dict(height=0.08, span=2.8, tilt=55.0, bulk=1.2, neck=0.3, head=1.4, legs=0.6, beak="snout", membrane=True, furry=True,
-                       bat_ears=1.0, feather=0.03, feather_cell=0.02, trousers=0.0, wing_fold=0.3),
+    "bat": dict(look="a small brown bat: furry body, big membranous ears, a short pug muzzle with a dark nose and tiny fangs, beady "
+                      "black eyes, thin leathery wings on bare finger bones", furmem=True,
+                b=dict(height=0.08, span=2.8, tilt=55.0, bulk=1.2, neck=0.3, head=1.4, legs=0.6, beak="none", membrane=True, furry=True,
+                       bat=1.0, bat_ears=1.0, eyes=0.8, feather=0.03, feather_cell=0.02, trousers=0.0, wing_fold=0.3),
                 col=((0.12, 0.08, 0.05), (0.04, 0.025, 0.015), (0.25, 0.18, 0.12)), membrane=(0.1, 0.06, 0.04), beak=(0.12, 0.07, 0.06), eye=(0.02, 0.02, 0.02)),
-    "giant-bat": dict(look="a giant bat with a 4.5 m wingspan: dark brown fur, huge ears, a wrinkled snout with fangs, black leathery wings",
-                      b=dict(height=0.9, span=2.8, tilt=55.0, bulk=1.2, neck=0.3, head=1.4, legs=0.6, beak="snout", membrane=True, furry=True,
-                             bat_ears=1.0, feather=0.03, feather_cell=0.02, trousers=0.0, wing_fold=0.3),
+    "giant-bat": dict(look="a giant bat with a 4.5 m wingspan: dark brown fur, huge membranous ears, a short wrinkled muzzle with a dark "
+                             "nose and white fangs, beady black eyes, black leathery wings on bare finger bones",
+                      b=dict(height=0.9, span=2.8, tilt=55.0, bulk=1.2, neck=0.3, head=1.4, legs=0.6, beak="none", membrane=True, furry=True,
+                             bat=1.1, bat_ears=1.15, eyes=0.8, feather=0.03, feather_cell=0.02, trousers=0.0, wing_fold=0.3),
                       col=((0.07, 0.05, 0.035), (0.02, 0.015, 0.01), (0.18, 0.13, 0.09)), membrane=(0.05, 0.035, 0.03), beak=(0.1, 0.06, 0.05), eye=(0.02, 0.02, 0.02)),
-    "stirge": dict(look="a stirge: a cat-sized cross between a bat and a mosquito, rust-red fur, leathery wings, a long needle proboscis, "
-                          "clawed legs", b=dict(height=0.2, span=2.4, tilt=40.0, bulk=0.9, neck=0.4, head=1.1, legs=1.0, beak="needle", membrane=True,
-                                                furry=True, feather=0.025, feather_cell=0.02, trousers=0.0, wing_fold=0.3),
-                   col=((0.25, 0.07, 0.03), (0.07, 0.02, 0.01), (0.4, 0.18, 0.1)), membrane=(0.2, 0.06, 0.03), beak=(0.1, 0.05, 0.04), eye=(0.6, 0.05, 0.02)),
+    "stirge": dict(look="a stirge: a cat-sized cross between a bat and a mosquito: a round body of shaggy rust-red fur, dark leathery bat "
+                          "wings on bare finger bones, a small head with big red eyes and a long needle proboscis, four pairs of thin "
+                          "jointed black insect legs with hooked claws",
+                   b=dict(height=0.2, span=2.4, tilt=22.0, bulk=0.95, neck=0.3, head=1.0, legs=0.9, beak="none", membrane=True,
+                          furry=True, feather=0.03, feather_cell=0.02, trousers=0.0, wing_fold=0.3, insect_legs=4, proboscis=4.2, eyes=1.5),
+                   col=((0.25, 0.07, 0.03), (0.07, 0.02, 0.01), (0.4, 0.18, 0.1)), membrane=(0.07, 0.03, 0.022), beak=(0.03, 0.02, 0.015),
+                   eye=(0.6, 0.05, 0.02), leg=(0.02, 0.014, 0.011)),
     "pteranodon": dict(look="a pteranodon: a flying reptile with a 7 m wingspan of leathery membrane, a long toothless beak and a "
                               "swept-back head crest, grey-brown skin with a pale belly",
                        b=dict(height=1.2, span=3.0, tilt=50.0, bulk=0.9, neck=1.4, head=1.3, legs=0.8, beak="long", beak_size=1.2, membrane=True,
@@ -114,6 +119,11 @@ def make(mid):
              "scale": K.scales(f"{pre}_Scales", (0.5, 0.42, 0.12) if mid not in ("raven", "vulture", "giant-vulture", "axe-beak", "roc") else (0.12, 0.11, 0.1),
                                (0.15, 0.12, 0.05), size=300.0 / max(u, 0.2), metal=0.0, rough=0.5),
              "talon": K.flat(f"{pre}_Talon", (0.02, 0.018, 0.016), 0.25, coat=0.6)}
+        if kw.get("bat"):                                         # dark bat feet, ivory fangs
+            M["scale"] = K.scales(f"{pre}_Scales", (0.06, 0.045, 0.04), (0.02, 0.015, 0.012), size=300.0 / max(u, 0.2), metal=0.0, rough=0.55)
+            M["teeth"] = K.flat(f"{pre}_Teeth", (0.75, 0.72, 0.62), 0.35, coat=0.3)
+        if E.get("leg"):                                          # glossy jointed chitin legs
+            M["leg"] = K.flat(f"{pre}_Leg", E["leg"], 0.3, coat=0.7)
         if E.get("membrane"):
             from dragon import membrane_mat
             M["membrane"] = membrane_mat(f"{pre}_Membrane", E["membrane"], tuple(c * 0.5 for c in E["membrane"]), scale=u)
