@@ -7,6 +7,9 @@ Plan and kits: `docs/blender-build-plan.md`. Equipment rule: `docs/equipment.md`
 
 ## State
 
+- 2026-12-23 02:10: all 330 creatures promoted; audit 307/330 pass. The rest are old-model dragons (attack ~7-8x;
+  rebuilt ones pass: ancient-brass attack 3.81) and a few queued humanoids, all in `mf-batch-rebuild` (~106 stale left,
+  ~12/h).
 - All 330 creatures have recipes (`tools/build/recipes/`). 190 have a promoted game model
   (`out/srd-built/<id>/model_rigged.glb` + `anims/`).
 - Running as systemd **user** units. They survive a Hermes restart, so leave them alone:
