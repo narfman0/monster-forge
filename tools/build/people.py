@@ -124,7 +124,7 @@ PEOPLE = {
                   mats={"linen": ("cloth", (0.28, 0.26, 0.2)), "wool": ("cloth", (0.09, 0.08, 0.05)), "leather": ("leather", (0.06, 0.04, 0.02)),
                         "hide": ("leather", (0.11, 0.065, 0.03)), "dark": ("leather", (0.035, 0.022, 0.014)), "iron": ("metal", (0.25, 0.25, 0.26)),
                         "cloak": ("cloth", (0.04, 0.08, 0.03))},
-                  wear=_leather_armour([("baldric", "dark", dict(left=False)), ("cloak", "cloak", {}), ("hood", "cloak", {})])),
+                  wear=_leather_armour([("baldric", "dark", dict(left=False)), ("cloak", "cloak", dict(z1="knee")), ("hood", "cloak", {})])),
     "spy": dict(look="a nondescript agent in a dark grey doublet with high collar, a short charcoal cloak, black gloves, "
                      "slim trousers and soft boots, neat dark hair",
                 body=dict(height=1.74, bulk=0.9, cheek=0.9), skin="olive", eye=(0.1, 0.07, 0.04), hair=("short", "black"), beard=None,
