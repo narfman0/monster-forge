@@ -963,7 +963,7 @@ FOLK.update({
                       wear=[("breastplate", "shell", dict(off=0.05, ridge=False)), ("pauldrons", "shell", dict(lames=2, size=1.3)),
                             ("horns", "horn", dict(kind="bull", size=1.6)), ("tail", "tail", dict(length=2.0, r=0.08))]),
 })
-FOLK["glabrezu"]["extra_arms"] = ((-0.16, -0.02),)
+FOLK["glabrezu"]["extra_arms"] = ((-0.27, -0.1),)       # low and forward: closer, the copy fused to the pincer arm's forearm and tore
 FOLK["glabrezu"]["mats"]["chitin"] = ("horn", (0.08, 0.025, 0.015), (0.35, 0.2, 0.12))
 FOLK["glabrezu"]["wear"].append(("pincers", "chitin", dict(size=1.5)))
 
