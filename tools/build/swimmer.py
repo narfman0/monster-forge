@@ -19,7 +19,7 @@ DEFAULTS = dict(
     path=((0, 1, 0.5), (0, 0, 0.5)),  # spine curve, tail tip -> snout, in units of length (x, y, z)
     width=((0.0, 0.01), (0.25, 0.06), (0.7, 0.09), (1.0, 0.02)),     # (s along tail->snout, half width) x length
     depth=((0.0, 0.015), (0.25, 0.07), (0.7, 0.11), (1.0, 0.02)),    # (s, half depth) x length
-    segments=10, fins=(), eyes_at=0.93, eye_size=1.0, eye_side=0.85, mouth=0.0, mouth_at=0.95, teeth=0, gills=0,
+    segments=10, fins=(), eyes_at=0.93, eye_size=1.0, eye_side=0.85, mouth=0.0, mouth_at=0.95, teeth=0, gills=0, tooth=1.0,
     shell=None,                     # (s centre, half length, half width, height) x length: a turtle's domed shell
     belly=(0.25, -0.45),            # countershading: the normal's Z where the back colour ends and the belly colour is full
 )
@@ -195,13 +195,13 @@ class Swimmer:
                 for k in range(self.teeth):
                     a = math.pi * (k + 0.5) / self.teeth
                     q = c + sd * math.cos(a) * hw + f * math.sin(a) * 0.045 * L * self.mouth + up * jaw * 0.006 * L
-                    tl = 0.012 * L * (0.6 + 0.4 * math.sin(a))
-                    p.add(K.tube(np.array([q + up * jaw * 0.004 * L, q, q - up * jaw * tl]), np.array([0.004, 0.003, 0.0004]) * L, 6), M["teeth"], bone="head")
+                    tl = 0.012 * L * (0.6 + 0.4 * math.sin(a)) * self.tooth
+                    p.add(K.tube(np.array([q + up * jaw * 0.004 * L, q, q - up * jaw * tl]), np.array([0.004, 0.003, 0.0004]) * L * self.tooth, 6), M["teeth"], bone="head")
             p.object(arm)
         print("  eyes, teeth", round(time.time() - t0, 1), "s", flush=True)
 
 
-def fish_mat(name, back, belly, accent=(0.9, 0.9, 0.88), scales=0.0, rough=0.35, spots=0.0):
+def fish_mat(name, back, belly, accent=(0.9, 0.9, 0.88), scales=0.0, rough=0.35, spots=0.0, coat=0.12):
     """Countershaded skin: `tone` 0 back .. 1 belly; `accent` 0..1 toward the accent colour (orca patches, stripes)."""
     m, nt, b = K._new(name); N = K.Nodes(nt)
     P = N.rest()
@@ -213,7 +213,7 @@ def fish_mat(name, back, belly, accent=(0.9, 0.9, 0.88), scales=0.0, rough=0.35,
     mott = N.ramp(N.noise(P, 30.0, 3.0, 0.6), [(0.3, (0, 0, 0)), (0.7, (1, 1, 1))])
     col = N.mix(N.math("MULTIPLY", mott, 0.25), col, N.mix(1.0, col, (0.6, 0.6, 0.6), "MULTIPLY"))
     N.link(col, b.inputs["Base Color"])
-    K._set(b, rough=rough, coat=0.12)
+    K._set(b, rough=rough, coat=coat)
     if scales:
         vor = N.node("ShaderNodeTexVoronoi"); vor.inputs["Scale"].default_value = scales
         N.link(P, vor.inputs["Vector"])
