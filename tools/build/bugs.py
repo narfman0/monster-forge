@@ -17,8 +17,11 @@ EXTRA = dict(kind="scorpion", claws=1.0, tail=1.0, tail_segments=5, mandibles=1.
              carapace=1.0, plates=1.0,
              lobster=0.0,       # crabs: a segmented lobster tail behind the carapace (length x u) ending in a tail fan (the chuul)
              mouth_tentacles=0,  # crabs: this many writhing tentacles round the mouth under the carapace's front edge (the chuul)
-             claw_clear=0.0)    # 0..1: shift each pincer out (a little forward and up) by the least amount that clears that side's
+             claw_clear=0.0,    # 0..1: shift each pincer out (a little forward and up) by the least amount that clears that side's
                                 # legs; big chelae built through the first legs' tibiae tore the attack and death clips
+             leg_clear=0.0)     # 0..1 insects: turn each leg round the thorax (hip and all, toward straight out) by the least angle that
+                                # keeps it clear of the mandibles, the head and the abdomen (knee to tip); front legs meshed into the mandibles and
+                                # hind tarsi into the abdomen tore the attack and death clips (ankheg 22x, giant fire beetle 19x)
 
 
 class Bug(Arthropod):
@@ -51,17 +54,88 @@ class Bug(Arthropod):
             self._insect()
 
     # ------------------------------------------------------------ kinds
+    @staticmethod
+    def _plates(start, direction, n, length, r0, r1, flat):
+        """[(centre, radii)] of _segments' plates."""
+        out = []
+        for i in range(n):
+            t = (i + 0.5) / n
+            r = r0 + (r1 - r0) * t
+            out.append((start + direction * length * t, (r, length / n * 0.62, r * flat)))
+        return out
+
     def _segments(self, start, direction, n, length, r0, r1, flat, bone):
         """A row of flattened plates along `direction` (a mesosoma, an ankheg's abdomen)."""
         s, u = self.S, self.u
         pts = []
-        for i in range(n):
-            t = (i + 0.5) / n
-            c = start + direction * length * t
-            r = r0 + (r1 - r0) * t
-            s.add(ellipsoid(c, (r, length / n * 0.62, r * flat)), 0.02 * u, bone, r)
+        for c, rad in self._plates(start, direction, n, length, r0, r1, flat):
+            s.add(ellipsoid(c, rad), 0.02 * u, bone, rad[0])
             pts.append(c)
         return pts
+
+    # insect parts, as numbers: _insect builds them and _legs_points keeps the legs clear of them
+    def _head_spec(self):
+        return self.PRO + np.array([0, -self.PRO_R[1] * 1.25, 0.03 * self.u]), 0.21 * self.u
+
+    def _mand_spec(self, sg, hc, hr):
+        u = self.u
+        a = hc + np.array([sg * 0.07, -hr * 0.8, -0.06 * u])
+        b = a + np.array([sg * 0.1, -0.16, -0.01]) * u * self.mandibles
+        c = b + np.array([-sg * 0.13, -0.08, 0.0]) * u * self.mandibles
+        return np.array([a, b, c]), [0.04 * u * self.mandibles, 0.032 * u * self.mandibles, 0.006 * u]
+
+    def _abd_spec(self, centipede=False):
+        """(petiole cone or None, _segments args) of the insect abdomen."""
+        u = self.u
+        L = 0.9 * u * self.abdomen_len
+        start = self.WAIST + np.array([0, 0.03, 0.0]) * u
+        pet = None
+        if self.wings == "wasp":                                    # a thin petiole and a pointed, banded abdomen
+            pet = (self.WAIST - np.array([0, 0.03, 0]) * u, start + np.array([0, 0.08, 0.0]) * u, 0.04 * u, 0.04 * u)
+            start = start + np.array([0, 0.08, 0.0]) * u
+            seg = (start, unit(np.array([0, 1.0, -0.35])), 6, L, 0.17 * u * self.abdomen, 0.06 * u, 0.95)
+        elif self.wings == "elytra":                                # a beetle: a big domed abdomen under the wing cases
+            seg = (start, np.array([0, 1.0, 0.0]), 5, L, 0.26 * u * self.abdomen, 0.2 * u * self.abdomen, 0.6)
+        elif centipede:                                            # a long chain of plates down the line of legs
+            L = (self.line + 0.2) * u
+            seg = (self.PRO + np.array([0, 0.0, -0.02]) * u, np.array([0, 1.0, -0.02]), max(6, self.legs + 1), L,
+                   0.2 * u * self.abdomen, 0.12 * u * self.abdomen, 0.55)
+        else:                                                      # an ankheg's long segmented abdomen
+            seg = (start, np.array([0, 1.0, -0.08]), 8, L, 0.22 * u * self.abdomen, 0.15 * u * self.abdomen, 0.65)
+        return pet, seg
+
+    def _legs_points(self):
+        super()._legs_points()
+        if self.kind != "insect" or not self.leg_clear:
+            return
+        u = self.u; rs = self._leg_radii(); T = np.linspace(0.0, 1.0, 15)
+        hc, hr = self._head_spec()
+        head = ellipsoid(hc, (hr * 1.05, hr * 0.95, hr * 0.9))
+        pet, seg = self._abd_spec()
+        abd = [ellipsoid(c, rad) for c, rad in self._plates(*seg)] + ([cone(*pet)] if pet else [])
+        need = 0.03 * u
+        azs, lens = self._leg_layout()
+        legs, self.leg_turn = [], []
+        for nm, sg, P in self.LEGS:
+            i = int(nm[len("leg_l"):]) - 1
+            a0 = azs[i] * self.spread
+            mand = chain(*self._mand_spec(sg, hc, hr))
+
+            def gap(Q):
+                g = 9.0
+                for k in range(1, 5):
+                    pts = (Q[k][None, :] + T[:, None] * (Q[k + 1] - Q[k])[None, :]).astype(K.F)
+                    rr = (rs[k] + (rs[k + 1] - rs[k]) * T) * 1.15
+                    fs = [mand] + (abd + [head] if k >= 2 else [])      # the femur's root sits under the head / beside the abdomen
+                    g = min(g, min(float(np.min(f(pts) - rr)) for f in fs))
+                return g
+            deg = 0.0
+            while deg < 45.0 and deg < abs(a0) and gap(self._leg_pts(sg, a0 - math.copysign(deg, a0), lens[i])) < need:
+                deg += 1.0
+            deg *= self.leg_clear
+            self.leg_turn.append(deg)
+            legs.append((nm, sg, self._leg_pts(sg, a0 - math.copysign(deg, a0), lens[i]) if deg > 0 else P))
+        self.LEGS = legs
 
     def _pincers(self, size, reach):
         """Big chelae on the pedipalps: an arm reaching forward, a swollen hand and two tapered fingers."""
@@ -186,34 +260,24 @@ class Bug(Arthropod):
         s, u = self.S, self.u
         # thorax is the spider's prosoma (smaller); a head in front, a long abdomen behind
         th = self.PRO
-        hc = th + np.array([0, -self.PRO_R[1] * 1.25, 0.03 * u])
-        hr = 0.21 * u
+        hc, hr = self._head_spec()
         s.add(ellipsoid(hc, (hr * 1.05, hr * 0.95, hr * 0.9)), 0.04 * u, "head", hr)
         self.HEADC = hc; self.HEADR = hr
         self.extra_bones.append(("head", "body", tuple(th - np.array([0, self.PRO_R[1], 0])), tuple(hc - np.array([0, hr, 0])), (0, 0, 1), True))
-        L = 0.9 * u * self.abdomen_len
-        start = self.WAIST + np.array([0, 0.03, 0.0]) * u
-        if self.wings == "wasp":                                    # a thin petiole and a pointed, banded abdomen
-            s.add(cone(self.WAIST - np.array([0, 0.03, 0]) * u, start + np.array([0, 0.08, 0.0]) * u, 0.04 * u, 0.04 * u), 0.01 * u, "abdomen", 0.04 * u)
-            start = start + np.array([0, 0.08, 0.0]) * u
-            segs = self._segments(start, unit(np.array([0, 1.0, -0.35])), 6, L, 0.17 * u * self.abdomen, 0.06 * u, 0.95, "abdomen")
-        elif self.wings == "elytra":                                # a beetle: a big domed abdomen under the wing cases
-            segs = self._segments(start, np.array([0, 1.0, 0.0]), 5, L, 0.26 * u * self.abdomen, 0.2 * u * self.abdomen, 0.6, "abdomen")
-        elif centipede:                                            # a long chain of plates down the line of legs
-            L = (self.line + 0.2) * u
-            segs = self._segments(self.PRO + np.array([0, 0.0, -0.02]) * u, np.array([0, 1.0, -0.02]), max(6, self.legs + 1), L,
-                                  0.2 * u * self.abdomen, 0.12 * u * self.abdomen, 0.55, "abdomen")
-        else:                                                      # an ankheg's long segmented abdomen
-            segs = self._segments(start, np.array([0, 1.0, -0.08]), 8, L, 0.22 * u * self.abdomen, 0.15 * u * self.abdomen, 0.65, "abdomen")
+        pet, seg = self._abd_spec(centipede)
+        if pet:
+            s.add(cone(*pet), 0.01 * u, "abdomen", 0.04 * u)
+        segs = self._segments(*seg, "abdomen")
+        L = seg[3]
+        start = seg[0]
         self.ABD = np.mean(segs, axis=0); self.ABD_R = np.array([0.24 * u, L / 2, 0.15 * u])
         self.ABD_END = (self.PRO + np.array([0, L, -0.02 * u])) if centipede else start + unit(np.array([0, 1.0, -0.35 if self.wings == "wasp" else 0.0])) * L
         # mandibles
         self.MAND = {}
         for sg, side in ((1, "l"), (-1, "r")):
-            a = hc + np.array([sg * 0.07, -hr * 0.8, -0.06 * u])
-            b = a + np.array([sg * 0.1, -0.16, -0.01]) * u * self.mandibles
-            c = b + np.array([-sg * 0.13, -0.08, 0.0]) * u * self.mandibles
-            s.add(chain(np.array([a, b, c]), [0.04 * u * self.mandibles, 0.032 * u * self.mandibles, 0.006 * u]), 0.01 * u, f"mandible_{side}", 0.04 * u)
+            pts, radii = self._mand_spec(sg, hc, hr)
+            a, b, c = pts
+            s.add(chain(pts, radii), 0.01 * u, f"mandible_{side}", 0.04 * u)
             self.MAND[side] = (a, c)
             self.extra_bones.append((f"mandible_{side}", "head", tuple(a), tuple(c), (0, 0, 1), True))
         self.FANG = {k: (v[0], v[1]) for k, v in self.MAND.items()}
@@ -365,7 +429,7 @@ BUGS = {
     "giant-fire-beetle": dict(look="a dog-sized beetle: dark red-brown wing cases, two glowing orange glands above the eyes, "
                                    "a black head with short mandibles",
                               a=dict(kind="insect", size=0.4, body_h=0.2, leg_len=0.4, knee_up=0.26, spread=1.1, wings="elytra", mandibles=0.8, antennae=0.5,
-                                     abdomen=1.35),
+                                     abdomen=1.35, leg_clear=1.0),
                               col=((0.075, 0.016, 0.008), (0.015, 0.005, 0.004), (0.25, 0.1, 0.05)), glands=(1.0, 0.45, 0.05)),
     "giant-wasp": dict(look="a wasp the size of a large dog: yellow and black banded abdomen, a black thorax, clear veined "
                             "wings, big compound eyes, a long sting",
@@ -375,7 +439,7 @@ BUGS = {
     "ankheg": dict(look="a 3 m burrowing insect: a long segmented abdomen of brown chitin plates, six clawed legs, a flat head "
                         "with huge sideways mandibles dripping acid, short antennae",
                    a=dict(kind="insect", size=1.3, body_h=0.2, leg_len=0.4, knee_up=0.26, spread=1.1, wings="none", mandibles=1.5, antennae=0.5,
-                          abdomen_len=1.4, abdomen=1.3),
+                          abdomen_len=1.4, abdomen=1.3, leg_clear=1.0),
                    col=((0.09, 0.065, 0.035), (0.025, 0.018, 0.01), (0.3, 0.25, 0.14))),
 }
 

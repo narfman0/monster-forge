@@ -55,8 +55,34 @@ HEAD = 1.2     # the grafted head against the reference body's: at 1.0 it read s
                # waist to crown, should be about three heads, as on a man 7.5 heads tall)
 
 
-def add_torso(S, base, scale=1.0, parent="chest", female=False, bulk=1.0, head=HEAD):
+def _arm_pitch(clear, sg, sh, el, wr, hd, s, bulk, need):
+    """The least forward pitch (degrees, about the shoulder's X axis: the hand swings forward and up) that keeps the
+    upper arm, forearm and hand `need` clear of the field `clear` (the host's legs), and the turned el, wr, hd."""
+    T = np.linspace(0.0, 1.0, 25)
+
+    def turned(deg):
+        c, s_ = np.cos(np.radians(deg)), np.sin(np.radians(deg))
+        Rx = np.array([[1.0, 0.0, 0.0], [0.0, c, s_], [0.0, -s_, c]])
+        return [sh + Rx @ (p - sh) for p in (el, wr, hd)]
+
+    def gap(e, w, h):
+        g = 9.0
+        for a, b_, ra, rb in ((sh, e, 0.052 * bulk, 0.038), (e, w, 0.04 * bulk, 0.027), (w, h, 0.04, 0.04)):
+            pts = (a[None, :] + T[:, None] * (b_ - a)[None, :]).astype(K.F)
+            g = min(g, float(np.min(clear(pts) - (ra + (rb - ra) * T) * s)))
+        return g
+    deg = 0.0
+    while deg < 60.0 and gap(*turned(deg)) < need:
+        deg += 1.0
+    return deg, turned(deg)
+
+
+def add_torso(S, base, scale=1.0, parent="chest", female=False, bulk=1.0, head=HEAD, clear=None, need=0.04):
+    """`clear`: a field of the host's own limbs (a drider's legs). Each arm is then pitched forward about its shoulder by
+    the least angle that keeps it `need` x scale clear of them: an arm built through a leg meshes as one skin with it, and
+    that tears when either moves (drider attack clips 17-19x). info["arm_pitch"] records the angles."""
     s, b = scale, A(base)
+    pitch = []
     hs_ = s * head                                                              # the head's own scale
     P = lambda x, y, z: b + np.array([x, y, z]) * s
     add = lambda f, k, bone, r: S.add(f, k * s, bone, r * s)
@@ -92,6 +118,9 @@ def add_torso(S, base, scale=1.0, parent="chest", female=False, bulk=1.0, head=H
     for sg, side in ((1, "L"), (-1, "R")):
         sh0, sh = P(sg * 0.05, 0.01, 0.45), P(sg * 0.19, 0.01, 0.44)
         el, wr, hd = P(sg * 0.33, 0.03, 0.24), P(sg * 0.4, -0.06, 0.04), P(sg * 0.42, -0.1, -0.05)
+        if clear is not None:
+            deg, (el, wr, hd) = _arm_pitch(clear, sg, sh, el, wr, hd, s, bulk, need * s)
+            pitch.append(deg)
         add(sphere(sh, 0.06 * s * bulk), 0.04, f"upper_arm.{side}", 0.06)
         add(cone(sh, el, 0.052 * s * bulk, 0.038 * s), 0.025, f"upper_arm.{side}", 0.05)
         add(cone(el, wr, 0.04 * s * bulk, 0.027 * s), 0.02, f"forearm.{side}", 0.04)
@@ -103,7 +132,8 @@ def add_torso(S, base, scale=1.0, parent="chest", female=False, bulk=1.0, head=H
               (f"upper_arm.{side}", f"shoulder.{side}", tuple(sh), tuple(el), (0, -1, 0), True),
               (f"forearm.{side}", f"upper_arm.{side}", tuple(el), tuple(wr), (0, -1, 0), True),
               (f"hand.{side}", f"forearm.{side}", tuple(wr), tuple(hd), (0, -1, 0), True)]
-    info = {"head": hc, "eyes": eyes, "base": b, "scale": s, "hscale": hs_, "top": np.array([0.0, hc[1], top_z]), "ref": RB, "female": female}
+    info = {"head": hc, "eyes": eyes, "base": b, "scale": s, "hscale": hs_, "top": np.array([0.0, hc[1], top_z]), "ref": RB, "female": female,
+            "arm_pitch": pitch}
     return B, info
 
 

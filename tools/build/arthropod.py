@@ -48,11 +48,32 @@ class Arthropod:
         self.ABD_R = np.array([0.34, 0.45 * L, 0.32]) * u * self.abdomen
         self._legs_points(); self._shape()
 
+    def _leg_layout(self):
+        """Each pair's azimuth (degrees, before `spread`; - forward) and length factor."""
+        n = self.legs
+        azs = np.linspace(-72, 68, n) if n > 1 else [0.0]
+        lens = np.interp(np.linspace(0, 1, n), [0, 0.35, 0.7, 1.0], [1.12, 1.0, 0.92, 1.08]) if n >= 3 else np.ones(n)
+        return azs, lens
+
+    def _leg_pts(self, sg, az, lf):
+        """hip, coxa, femur, patella-tibia, metatarsus and tarsus ends of a leg at azimuth `az` degrees round the prosoma."""
+        u = self.u
+        a = math.radians(az)
+        d = np.array([sg * math.cos(a), math.sin(a), 0.0])
+        Ll = 1.25 * u * self.leg_len * lf
+        hip = self.PRO + np.array([sg * self.PRO_R[0] * 0.78 * math.cos(a) ** 0.5, self.PRO_R[1] * 0.75 * math.sin(a), -0.05 * u])
+        p1 = hip + d * 0.1 * Ll + np.array([0, 0, 0.02 * u])                         # coxa
+        p2 = p1 + d * 0.32 * Ll + np.array([0, 0, self.knee_up * Ll * 0.62])        # femur up to the knee
+        p3 = p2 + d * 0.25 * Ll + np.array([0, 0, 0.02 * Ll])                        # patella-tibia, level
+        ground = np.array([p3[0], p3[1], 0.0]) + d * 0.32 * Ll
+        p4 = p3 + (ground - p3) * 0.72 + np.array([0, 0, 0.02 * u])                  # metatarsus down
+        p5 = ground + d * 0.07 * Ll + np.array([0, 0, 0.012 * u])                     # tarsus, the tip on the floor
+        return [hip, p1, p2, p3, p4, p5]
+
     def _legs_points(self):
         u, n = self.u, self.legs
         self.LEGS = []
-        azs = np.linspace(-72, 68, n) if n > 1 else [0.0]
-        lens = np.interp(np.linspace(0, 1, n), [0, 0.35, 0.7, 1.0], [1.12, 1.0, 0.92, 1.08]) if n >= 3 else np.ones(n)
+        azs, lens = self._leg_layout()
         for sg, side in ((1, "l"), (-1, "r")):
             for i in range(n):
                 if self.line:                                    # in pairs down a long body, angled a little back
@@ -69,17 +90,7 @@ class Arthropod:
                     p5 = ground + d * 0.07 * Ll + np.array([0, 0, 0.012 * u])
                     self.LEGS.append((f"leg_{side}{i + 1}", sg, [hip, p1, p2, p3, p4, p5]))
                     continue
-                a = math.radians(azs[i] * self.spread)
-                d = np.array([sg * math.cos(a), math.sin(a), 0.0])
-                Ll = 1.25 * u * self.leg_len * lens[i]
-                hip = self.PRO + np.array([sg * self.PRO_R[0] * 0.78 * math.cos(a) ** 0.5, self.PRO_R[1] * 0.75 * math.sin(a), -0.05 * u])
-                p1 = hip + d * 0.1 * Ll + np.array([0, 0, 0.02 * u])                         # coxa
-                p2 = p1 + d * 0.32 * Ll + np.array([0, 0, self.knee_up * Ll * 0.62])        # femur up to the knee
-                p3 = p2 + d * 0.25 * Ll + np.array([0, 0, 0.02 * Ll])                        # patella-tibia, level
-                ground = np.array([p3[0], p3[1], 0.0]) + d * 0.32 * Ll
-                p4 = p3 + (ground - p3) * 0.72 + np.array([0, 0, 0.02 * u])                  # metatarsus down
-                p5 = ground + d * 0.07 * Ll + np.array([0, 0, 0.012 * u])                     # tarsus, the tip on the floor
-                P = [hip, p1, p2, p3, p4, p5]
+                P = self._leg_pts(sg, azs[i] * self.spread, lens[i])
                 if self.clear_k > 0:
                     P = self._clear_abdomen(P, sg, azs[i])
                 self.LEGS.append((f"leg_{side}{i + 1}", sg, P))

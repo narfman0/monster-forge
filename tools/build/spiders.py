@@ -28,7 +28,7 @@ SPIDERS["drider"] = dict(look="a drider: the lower body of a giant black spider 
                                "head of a drow with dark grey-violet skin, white hair and red eyes",
                          a=dict(size=1.0, body_h=0.5, legs=4, leg_len=1.0, eyes=0, fangs=0.15, palps=0.15, hair=0.0),
                          col=((0.03, 0.025, 0.03), (0.008, 0.007, 0.009), (0.12, 0.1, 0.13), (0.1, 0.08, 0.12)), eye=(0.9, 0.1, 0.05), glow=0.0,
-                         pattern="plain", torso=dict(scale=1.0, bulk=0.95))
+                         pattern="plain", torso=dict(scale=1.0, bulk=0.95, clear=True))
 
 
 def make(mid):
@@ -65,7 +65,9 @@ def make(mid):
             import torso as TS
             tw = E["torso"]
             base = S.PRO + np.array([0, -S.PRO_R[1] * 0.55, S.PRO_R[2] * 0.55])
-            TB, TI = TS.add_torso(S.S, base, tw.get("scale", 1.0), parent="body", female=tw.get("female", False), bulk=tw.get("bulk", 1.0))
+            clear = S.S.only(lambda bn: bool(bn) and bn.startswith("leg_")) if tw.get("clear") else None   # arms clear of the legs
+            TB, TI = TS.add_torso(S.S, base, tw.get("scale", 1.0), parent="body", female=tw.get("female", False), bulk=tw.get("bulk", 1.0),
+                                  clear=clear)
             bones = bones + TB
             S.box = (lambda box0, top: (lambda pad=None: (lambda lh: (np.minimum(lh[0], top - 0.6), np.maximum(lh[1], top + 0.1)))(box0())))(S.box, TI["top"])
             tone0 = tone
