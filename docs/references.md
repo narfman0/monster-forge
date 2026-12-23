@@ -500,6 +500,12 @@ records `swarm_unit` {unit, plan, rig_template, size, scale_m, swarm: {body_plan
 scale_m}} and the unit's `body_plan` / `scale_m` / `size`. Override `swarm_unit`: false (make
 the swarm as a swarm) or an object over the table entry.
 
+The Blender-built source (`srd-built`) never resolves a unit: `tools/build/swarms.py` builds
+the whole cluster on one root bone, so its swarms keep the `swarm` plan, the root rig and the
+swarm clips (as units the bat and raven clusters were rigged as avians and got no fly, and the
+piranha school as an aquatic body with no chain got no clips at all). The qa stage drops a
+stale `swarm_unit` from the manifest when the record has none.
+
 | swarm | unit | plan / template | scale_m |
 |---|---|---|---|
 | swarm-of-bats | bat | avian / custom.bat_wing | 0.3 |

@@ -462,6 +462,11 @@ def swarm_unit_spec(mon: dict) -> dict | None:
     or None (not a swarm, no entry, or the override is false)."""
     if mon.get("body_plan") != "swarm" and not mon.get("swarm_unit"):
         return None
+    if mon.get("source") == "srd-built" and not mon.get("swarm_unit"):
+        # built in Blender (tools/build/swarms.py): the asset IS the cluster on one root bone, the
+        # swarm rig and clips, not one unit (as a unit the bat cluster was rigged as an avian with
+        # wings added and got no fly, the piranha school as an aquatic with no body chain: no clips)
+        return None
     ov = ov_for(mon).get("swarm_unit")
     if ov is False:
         return None
@@ -1378,6 +1383,8 @@ def stage_qa(mon: dict, d: Path, args) -> None:
     man.update({"body_plan": mon["body_plan"], "scale_m": mon["scale_m"], "size": mon["size"]})
     if mon.get("swarm_unit"):
         man["swarm_unit"] = mon["swarm_unit"]
+    else:  # made as the swarm now (a built cluster): no stale unit for the game to multiply
+        man.pop("swarm_unit", None)
     man["tri_count"] = rep["tris"]
     man.pop("lod", None)
     man.setdefault("timings", {})["qa"] = dt
