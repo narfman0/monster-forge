@@ -124,12 +124,17 @@ def vert_islands(me):
 ISL_MIN, ISL_CAP = 48, 0.15
 base, floor = {}, {}
 for o in parts:
-    base[o.name] = max(60, TRIS * w[o.name] / tot)
     nt = tris(o)
     isl = len(np.unique(vert_islands(o.data))) if nt < 60000 else 1
     floor[o.name] = min(nt, ISL_MIN * isl)
-extra = sum(max(0.0, floor[k] - base[k]) for k in base)
-fk = min(1.0, ISL_CAP * TRIS / extra) if extra > 0 else 1.0
+# the floors come out of the budget, not on top of it (tiny creatures ended 6-15% over: rat 13207 / 12500)
+avail = TRIS * 0.97                                              # Collapse lands a little over its ratio
+for _ in range(3):
+    for o in parts:
+        base[o.name] = max(60, avail * w[o.name] / tot)
+    extra = sum(max(0.0, floor[k] - base[k]) for k in base)
+    fk = min(1.0, ISL_CAP * TRIS / extra) if extra > 0 else 1.0
+    avail = max(0.5 * TRIS, TRIS * 0.97 - fk * extra - 60 * len(parts) * 0.5)
 lows = []
 for o in parts:
     srcname = o.name.rsplit(".", 1)[0]
