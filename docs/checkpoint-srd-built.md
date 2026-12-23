@@ -63,5 +63,6 @@ Plan and kits: `docs/blender-build-plan.md`. Equipment rule: `docs/equipment.md`
    `mf-batch-rebuild` (list in out/srd-built/_queue_looks.txt, skipping any rebuilt after the commit in `_queue_looks.rev`).
    Still weak: bugbears/minotaur/hezrou/nalfeshnee old hood heads, water elemental humanoid torso, lion face.
 7. `mf-batch-final` (after looks): `--retry-failed --jobs 2 --min-free 12` for memory-killed exports.
-8. Memory: 8 jobs leave about 5 GB free. If export/bake OOM kills reappear (oni, sea-hag and vampire
+8. `mf-stretch-sweep` (after final): stretch.py --stale in 3 shards, then run audit.py (it now flags unmeasured stretch).
+9. Memory: 8 jobs leave about 5 GB free. If export/bake OOM kills reappear (oni, sea-hag and vampire
    did once), lower to `--jobs 6`.
