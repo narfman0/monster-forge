@@ -8,7 +8,7 @@ registry's scale_m anyway).
 import math
 import numpy as np
 import kit as K
-from kit import sstep
+from kit import sstep, unit
 from dragon import Dragon, scale_mat, membrane_mat, horn_mat
 
 COLOURS = {
@@ -119,12 +119,16 @@ OTHERS = {
                           horns="none", spikes=0.5, tail_tip="spikes", snout=1.1),
                    c=dict(base=(0.06, 0.07, 0.035), dark=(0.015, 0.018, 0.01), pale=(0.3, 0.28, 0.18), membrane=(0.12, 0.08, 0.04),
                           horn=((0.1, 0.08, 0.05), (0.5, 0.45, 0.35)), eye=(0.85, 0.6, 0.05))),
-    "dragon-turtle": dict(look="a dragon turtle: a 15 m sea dragon with a vast domed shell of dark green plates ridged with spikes, a "
-                                "long scaly neck, a horned dragon head, thick flippered legs, a long tail",
-                          d=dict(height=3.5, length=4.0, bulk=2.2, neck=2.6, head=1.5, leg_r=2.4, paws=1.8, tail=4.5, wing_span=1.0, wings=0.0,
-                                 horns="swept", spikes=0.7, tail_tip="spikes", snout=1.0, shell=1.0),
+    "dragon-turtle": dict(look="a dragon turtle: a 15 m sea dragon with a vast domed shell of dark green-bronze plates ridged with "
+                                "spikes, a pale plastron, a thick scaly neck, a horned dragon head, stout clawed legs under the shell rim, "
+                                "a long spiked tail",
+                          # low and wide: the shell rim sits at the elbows, so only short thick legs show under it
+                          d=dict(height=3.0, length=3.4, bulk=2.4, neck=2.3, head=2.1, leg_r=2.9, paws=2.4, tail=3.6, wing_span=1.0, wings=0.0,
+                                 horns="swept", spikes=0.75, tail_tip="spikes", snout=1.0, shell=1.0, legs="plantigrade", stance=1.9, neck_r=0.95,
+                                 splay=2.4, thigh=2.2, neck_up=18.0, tail_droop=48.0, tail_lift=0.0),
                           c=dict(base=(0.05, 0.1, 0.06), dark=(0.012, 0.025, 0.015), pale=(0.4, 0.42, 0.25), membrane=(0.05, 0.1, 0.06),
-                                 horn=((0.12, 0.1, 0.06), (0.6, 0.55, 0.4)), eye=(0.9, 0.7, 0.1))),
+                                 horn=((0.12, 0.1, 0.06), (0.6, 0.55, 0.4)), eye=(0.9, 0.7, 0.1),
+                                 shell=(0.028, 0.036, 0.014), shell_ring=(0.11, 0.1, 0.045), plastron=(0.3, 0.26, 0.12))),
     "hydra": dict(look="a hydra: a 6 m reptilian body on four squat legs with five long serpentine necks, each ending in a snarling "
                         "horned head, mottled green-bronze scales and a pale belly",
                   d=dict(height=1.8, length=1.6, bulk=1.7, neck=1.9, head=1.0, leg_r=2.0, paws=1.5, tail=2.6, wing_span=1.0, wings=0.0, stance=1.55,
@@ -149,31 +153,172 @@ def make_other(mid):
     def build(fast):
         u = dd["height"] / 0.8
         pre = mid[:3].capitalize()
-        D = Dragon(pre, fast=fast, height=dd["height"], length=dd["length"], bulk=dd["bulk"], chest=1.2, waist=0.9, neck=dd["neck"], neck_up=40.0,
-                   neck_r=dd.get("neck_r", 1.2), head=dd["head"], head_down=8.0, legs="digitigrade", leg_r=dd["leg_r"], paws=dd["paws"], stance=dd.get("stance", 1.3), forearm_clear=1.0,
-                   tail=dd["tail"], tail_r=1.4, tail_droop=30.0, tail_lift=12.0, tail_bones=9, snout=dd["snout"], horns=dd["horns"],
+        extra = {k: dd[k] for k in ("splay", "thigh") if k in dd}
+        D = Dragon(pre, fast=fast, height=dd["height"], length=dd["length"], bulk=dd["bulk"], chest=1.2, waist=0.9, neck=dd["neck"],
+                   neck_up=dd.get("neck_up", 40.0), neck_r=dd.get("neck_r", 1.2), head=dd["head"], head_down=8.0, legs=dd.get("legs", "digitigrade"),
+                   leg_r=dd["leg_r"], paws=dd["paws"], stance=dd.get("stance", 1.3), forearm_clear=1.0,
+                   tail=dd["tail"], tail_r=1.4, tail_droop=dd.get("tail_droop", 30.0), tail_lift=dd.get("tail_lift", 12.0), tail_bones=9, snout=dd["snout"], horns=dd["horns"],
                    cheek_spikes=0.0 if dd["horns"] == "none" else 1.0,
                    wings=dd.get("wings", 1.0), wing_span=dd["wing_span"], wing_fold=0.45, wing_arms=dd.get("wing_arms", False), spikes=dd["spikes"],
-                   tail_tip=dd["tail_tip"], scale_size=1.0)
+                   tail_tip=dd["tail_tip"], scale_size=1.0, **extra)
         M = {"skin": scale_mat(f"{pre}_Hide", c["base"], c["dark"], c["pale"], size=1.0, metal=0.1, rough=0.4, scale=u),
              "membrane": membrane_mat(f"{pre}_Membrane", c["membrane"], tuple(x * 0.5 for x in c["membrane"]), scale=u),
              "horn": horn_mat(f"{pre}_Horn", *c["horn"]),
              "claw": horn_mat(f"{pre}_Claw", c["horn"][0], (0.03, 0.03, 0.03)),
              "teeth": K.flat(f"{pre}_Teeth", (0.75, 0.7, 0.58), 0.3),
              "eye": K.eye(f"{pre}_Eye", c["eye"], white=tuple(x * 0.6 for x in c["eye"]), size=1.9)}
-        if dd.get("shell"):                                        # a domed shell of plates over the back
-            sc = np.array([0, (D.Ys + D.Yh) / 2, D.height * 0.95])
-            D.S.add(K.ellipsoid(sc, (0.34 * D.u * dd["bulk"] ** 0.5, (D.Yh - D.Ys) * 0.75 + 0.2 * D.u, 0.32 * D.u)), 0.08 * D.u, "spine_02", 0.3 * D.u)
-            for k in range(12):
-                a = 2 * np.pi * k / 12
-                q = sc + np.array([np.cos(a) * 0.3 * D.u, np.sin(a) * ((D.Yh - D.Ys) * 0.6), 0.22 * D.u])
-                D.S.add(K.cone(q, q + np.array([0, 0, 0.14 * D.u]), 0.06 * D.u, 0.005 * D.u), 0.03 * D.u, "spine_02", 0.1 * D.u)
+        shell = _TurtleShell(D, c) if dd.get("shell") else None
         if dd.get("heads"):
             _hydra_heads(D, dd["heads"])
         arm = K.armature(f"{pre}_Rig", D.bones())
+        if shell:
+            shell.spikes_on()
         D.build(arm, M)
+        if shell:
+            shell.build(arm, M["horn"])
         return arm
     return build, look
+
+
+def shell_mat(name, top, ring, seam, belly):
+    """Turtle shell: per-scute colour (`scute` 0..1), concentric growth rings (`ring` 0 centre .. 1 edge of its scute),
+    dark seams (`seam`), the plastron pale (`plast`)."""
+    m, nt, b = K._new(name); N = K.Nodes(nt)
+    P = N.rest()
+    sc = N.attr("scute"); rg = N.attr("ring")
+    col = N.mix(sc, top, tuple(x * 1.6 for x in top))
+    rings = N.ramp(N.math("SINE", N.math("MULTIPLY", rg, 26.0)), [(0.4, (0, 0, 0)), (0.9, (1, 1, 1))])
+    col = N.mix(N.math("MULTIPLY", rings, 0.45), col, ring)
+    col = N.mix(N.ramp(rg, [(0.55, (0, 0, 0)), (0.95, (1, 1, 1))]), col, N.mix(0.5, col, ring))      # paler worn scute edges
+    col = N.mix(N.attr("plast"), col, belly)
+    mott = N.ramp(N.noise(P, 2.5, 4.0, 0.6), [(0.3, (0, 0, 0)), (0.75, (1, 1, 1))])
+    col = N.mix(N.math("MULTIPLY", mott, 0.3), col, N.mix(1.0, col, (0.55, 0.6, 0.5), "MULTIPLY"))
+    col = N.mix(N.attr("seam"), col, seam)
+    col = N.grime(col, 0.4, dirt=tuple(x * 0.3 for x in top))
+    N.link(col, b.inputs["Base Color"])
+    K._set(b, rough=0.42, coat=0.3)
+    N.link(N.bump(N.math("ADD", N.math("MULTIPLY", rings, 0.3), N.noise(P, 18.0, 4.0, 0.6)), 0.35, 0.01), b.inputs["Normal"])
+    return m
+
+
+class _TurtleShell:
+    """A domed carapace of raised scutes with sunken seams, a rim that flares over the legs, a notch over the neck and a
+    pale plastron under the belly; its own mesh weighted along the trunk bones (chest..pelvis), so it rides the spine like
+    the trunk does. The dragon's spine spikes are traced onto it (a crest down the shell's midline); costal and marginal
+    scutes get spikes of their own."""
+
+    def __init__(self, D, c):
+        u = D.u; self.D = D; self.u = u
+        self.col = c
+        hs = D.height
+        self.z0 = z0 = hs * 0.4                                  # the rim: at the elbows
+        self.Cy = Cy = (D.Ys + D.Yh) / 2 + 0.04 * u
+        self.R = R = np.array([0.6 * u, (D.Yh - D.Ys) / 2 + 0.72 * u, hs * 1.45 - z0 + 0.3 * u])   # a tall dome: the neck leaves its front
+        self.c = c0 = np.array([0.0, Cy, z0 - 0.3 * u])           # centre below the rim: sides slope in, not a hemisphere
+        s = self.S = K.Shape()
+        s.add(K.ellipsoid(c0, R), 0.05 * u, "spine_01", 0.4 * u)
+        # the marginal lip: a flattened ring flaring a little past the dome at the rim
+        rim = R * np.sqrt(1 - (0.3 * u / R[2]) ** 2)
+        s.add(K.ellipsoid(np.array([0, Cy, z0 + 0.06 * u]), (rim[0] + 0.1 * u, rim[1] + 0.1 * u, 0.1 * u)), 0.12 * u, "spine_01", 0.2 * u)
+        # plastron: a flat plate under the belly, joined to the carapace by bridges between the legs
+        zp = hs * 0.33
+        s.add(K.ellipsoid(np.array([0, Cy, zp]), (rim[0] * 0.78, rim[1] * 0.86, 0.09 * u)), 0.05 * u, "spine_01", 0.2 * u)
+        for sg in (1, -1):
+            s.add(K.ellipsoid(np.array([sg * rim[0] * 0.8, Cy, (zp + z0) / 2 + 0.03 * u]), (0.18 * u, 0.35 * u, (z0 - zp) / 2 + 0.08 * u)), 0.08 * u, "spine_01", 0.2 * u)
+        s.cut(K.below(zp - 0.08 * u), 0.02 * u)
+        # under the rim: hollow between the lip and the plastron, so the legs come out of the dark, not out of a block
+        for yy in (D.Ys - 0.05 * u, D.Yh + 0.05 * u):
+            for sg in (1, -1):
+                s.cut(K.ellipsoid(np.array([sg * rim[0] * 0.75, yy, (zp + z0) / 2 - 0.02 * u]), (0.42 * u, 0.36 * u, (z0 - zp) / 2 + 0.02 * u)), 0.05 * u)
+        # the nuchal notch: the front edge arches up over the neck; the tail leaves under a notch at the back
+        # (where the neck and the tail cross the dome: an arch a little wider than each)
+        def cross(P0, P1):
+            for t_ in np.linspace(0, 1, 60):
+                q = P0 + (P1 - P0) * t_
+                if float(K.ellipsoid(c0, R)(K.A(q)[None])[0]) > 0:
+                    return q
+            return P1
+        nq = cross(D.NECK[0], D.NECK[-1])
+        nr = 0.12 * u * D.neck_r * math.sqrt(D.bulk)
+        s.cut(K.ellipsoid(nq + np.array([0, -0.12 * u, 0.0]), (nr * 1.15, 0.22 * u, nr * 1.2)), 0.06 * u)
+        tq = cross(D.TAIL[0], D.TAIL[-1])
+        tr_ = 0.11 * u * D.tail_r
+        s.cut(K.ellipsoid(tq + np.array([0, 0.12 * u, 0.0]), (tr_ * 1.2, 0.22 * u, tr_ * 1.25)), 0.05 * u)
+        self.rim = rim
+        # scute centres on the dome: vertebral row, two costal rows, the marginal ring
+        tr = lambda p: s.trace(c0 + np.array([0, 0, 0.3 * u]), p - c0 - np.array([0, 0, 0.3 * u]), 3.0 * float(R.max()))
+        sc = []
+        for t in np.linspace(-0.72, 0.72, 5):
+            sc.append((tr(c0 + np.array([0, R[1] * t, R[2] * math.sqrt(1 - t * t)])), "vert"))
+        for sg in (1, -1):
+            for t in np.linspace(-0.6, 0.6, 4):
+                x = 0.8; y = t * math.sqrt(1 - x * x)
+                sc.append((tr(c0 + np.array([sg * R[0] * x, R[1] * y, R[2] * math.sqrt(max(0.05, 1 - x * x - y * y))])), ("cost", sg)))
+        nm = 24
+        for k in range(nm):
+            a = 2 * math.pi * (k + 0.5) / nm
+            q = np.array([math.sin(a) * rim[0] * 1.02, Cy - math.cos(a) * rim[1] * 1.02, z0 + 0.05 * u])
+            sc.append((tr(q + np.array([0, 0, 0.12 * u])), ("marg", a)))
+        self.scutes = sc
+
+    def spikes_on(self):
+        """Trace the dragon's spine spikes onto the shell (they would sit hidden inside it)."""
+        D = self.D; orig = D._spikes; shellS = self.S
+
+        def sp(arm, mat, web=None):
+            S0 = D.S; D.S = K.Union(S0, shellS)
+            try:
+                orig(arm, mat, web)
+            finally:
+                D.S = S0
+        D._spikes = sp
+
+    def build(self, arm, horn):
+        D, u = self.D, self.u
+        c = self.col
+        R = self.R
+        lo = np.array([-R[0] - 0.4 * u, self.Cy - R[1] - 0.4 * u, -0.01]); hi = np.array([R[0] + 0.4 * u, self.Cy + R[1] + 0.4 * u, self.c[2] + R[2] + 0.3 * u])
+        V, Q = self.S.mesh(lo, hi, (0.009 if D.fast else 0.0038) * u, band=8)
+        Nn = K.vertex_normals(V, Q)
+        C = np.array([q for q, _ in self.scutes])
+        d = np.linalg.norm(V[:, None, :] - C[None, :, :], axis=2)
+        o = np.argsort(d, axis=1)
+        i1 = o[:, 0]; d1 = d[np.arange(len(V)), i1]; d2 = d[np.arange(len(V)), o[:, 1]]
+        edge = (d2 - d1) / 2                                   # distance to the seam, roughly
+        plast = sstep(-0.3, -0.7, Nn[:, 2]) * sstep(self.z0, self.z0 - 0.1 * u, V[:, 2])
+        top = 1 - plast
+        seam_w = 0.05 * u
+        groove = sstep(seam_w, 0.0, edge)
+        ring = np.clip(1 - edge / np.maximum(edge + d1, 1e-6) * 2, 0, 1)    # 0 at the scute's centre, 1 at its seam
+        rng = np.random.default_rng(11)
+        tint = rng.uniform(0, 1, len(C))[i1]
+        # raised scutes: each a low pyramid; seams sunk
+        V = V + Nn * (top * (0.05 * u * (1 - ring) ** 1.5 - 0.035 * u * groove))[:, None]
+        # plastron seams: a cross-hatch of straight grooves
+        ps = sstep(0.025 * u, 0.0, np.minimum(np.abs(V[:, 0]), np.abs(((V[:, 1] - self.Cy) / (0.45 * u) + 0.5) % 1 - 0.5) * 0.45 * u))
+        seam = np.clip(top * groove + plast * ps, 0, 1)
+        BY = {"chest": D.Ys, "spine_02": (D.Ys + D.Yh) / 2 - 0.2 * u, "spine_01": (D.Ys + D.Yh) / 2 + 0.2 * u, "pelvis": D.Yh}
+        w = {b: np.exp(-((V[:, 1] - y) / (0.55 * u)) ** 2) for b, y in BY.items()}
+        tot = sum(w.values()) + 1e-9
+        w = {k: v / tot for k, v in w.items()}
+        mat = shell_mat(f"{D.prefix}_Shell", c.get("shell", (0.035, 0.05, 0.025)), c.get("shell_ring", (0.16, 0.15, 0.07)), (0.008, 0.01, 0.006), c.get("plastron", (0.35, 0.3, 0.14)))
+        K.Part(f"{D.prefix}_Shell").add((V, Q), mat, weights=w, attrs={"scute": tint, "ring": ring * top, "seam": seam, "plast": plast}).object(arm)
+        # spikes on the costal and every other marginal scute
+        p = K.Part(f"{D.prefix}_ShellSpikes")
+        for q, kind in self.scutes:
+            if kind == "vert":
+                continue
+            out = q - self.c; out[2] *= 0.6; out = unit(out)
+            if kind[0] == "cost":
+                dd = unit(out + np.array([0, 0, 0.9])); L = 0.32 * u; r = 0.075 * u
+            else:
+                if int(round(kind[1] / (2 * math.pi) * 24 - 0.5)) % 2:
+                    continue
+                dd = unit(out + np.array([0, 0, 0.25])); L = 0.16 * u; r = 0.045 * u
+            b = min(BY, key=lambda k: abs(q[1] - BY[k]))
+            base = q - dd * 0.06 * u
+            D._horn(p, horn, base, [base + dd * L * 0.55 + np.array([0, 0.02 * u, 0]), base + dd * L], r, b, 8, 10)
+        p.object(arm, sharp=50)
 
 
 def _rot(yaw, pitch):
