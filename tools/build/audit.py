@@ -71,7 +71,9 @@ def check(mid):
         if not clips & MOVE:
             p.append("no locomotion clip")
     sj = os.path.join(d, "anims", "stretch.json")
-    if os.path.exists(sj) and os.path.getmtime(sj) >= os.path.getmtime(os.path.join(d, "model_rigged.glb")):
+    if clips and not (os.path.exists(sj) and os.path.getmtime(sj) >= os.path.getmtime(os.path.join(d, "model_rigged.glb"))):
+        p.append("stretch unmeasured (tools/build/stretch.py)")
+    elif clips:
         bad = {c: v["p999"] for c, v in json.load(open(sj)).items() if v["p999"] > (10.0 if c == "death" else STRETCH_MAX)}
         if bad:
             p.append("stretch " + ", ".join(f"{c} {v}" for c, v in sorted(bad.items())))

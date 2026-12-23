@@ -1,6 +1,7 @@
 """Skin stretch per animation clip for built creatures (the forge measures it only for humanoid UAL retargets).
 
     tools/build/bl.sh tools/build/stretch.py -- <id> [<id> ...]        # writes out/srd-built/<id>/anims/stretch.json
+    tools/build/bl.sh tools/build/stretch.py -- --stale --shard=0/3    # every creature without a fresh one (one third)
 
 For each clip in anims/*.glb: pose model_rigged.glb through the clip (every 2nd frame), take each edge's longest
 length over its rest length, and record the 99.9th percentile, the count of edges over 5x, and the bones carrying
@@ -77,7 +78,20 @@ def measure(mid):
     return res
 
 
-for mid in sys.argv[sys.argv.index("--") + 1:]:
+def targets(args):
+    """ids, or --stale (every promoted creature with no stretch.json newer than its model) [--shard i/n]"""
+    shard = next((a.split("=", 1)[1] for a in args if a.startswith("--shard=")), "0/1")
+    ids = [a for a in args if not a.startswith("--")]
+    if "--stale" in args:
+        for d in sorted(os.listdir(OUT)):
+            m, j = os.path.join(OUT, d, "model_rigged.glb"), os.path.join(OUT, d, "anims", "stretch.json")
+            if os.path.exists(m) and not (os.path.exists(j) and os.path.getmtime(j) >= os.path.getmtime(m)):
+                ids.append(d)
+    i, n = map(int, shard.split("/"))
+    return ids[i::n]
+
+
+for mid in targets(sys.argv[sys.argv.index("--") + 1:]):
     try:
         r = measure(mid)
         print("STRETCH", mid, json.dumps({k: (v["p999"], v["over5"]) for k, v in r.items()} if "error" not in r else r), flush=True)
