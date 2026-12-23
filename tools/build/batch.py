@@ -50,6 +50,9 @@ def one(mid, stages, promote):
                            env=dict(env, PIL_PYTHON=str(VENV)))
         ok = p.returncode == 0
         msg = (p.stdout + p.stderr).strip().splitlines()[-1:]
+        if ok:                      # skin stretch per clip (anims/stretch.json, read by audit.py); a failure here is not fatal
+            subprocess.run([str(ROOT / "tools" / "build" / "bl.sh"), str(ROOT / "tools" / "build" / "stretch.py"), "--", mid],
+                           capture_output=True, text=True, cwd=ROOT, env=env, timeout=1800)
     line = f"{time.strftime('%H:%M:%S')} {'OK' if ok else 'FAILED'} {mid} {round(time.time() - t0)}s {' '.join(msg)[:300]}"
     with open(LOG, "a") as f:
         f.write(line + "\n")
