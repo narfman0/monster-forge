@@ -37,7 +37,9 @@ def measure(mid):
     me = mesh.data
     E = np.array([e.vertices[:] for e in me.edges])
     rest = np.array([v.co[:] for v in me.vertices])
-    L0 = np.maximum(np.linalg.norm(rest[E[:, 0]] - rest[E[:, 1]], axis=1), 1e-6)
+    L0 = np.linalg.norm(rest[E[:, 0]] - rest[E[:, 1]], axis=1)
+    keep = L0 > 1e-3 * float(np.ptp(rest[:, 2]) or 1.0)    # as the forge gate (blender_retarget_ual.py): decimation leaves
+    E, L0 = E[keep], L0[keep]                               # near-zero seam edges whose ratio is noise, not tearing
     gi = {g.index: g.name for g in mesh.vertex_groups}
     top = np.full(len(rest), "", object)
     for v in me.vertices:
@@ -82,7 +84,9 @@ def targets(args):
     """ids, or --stale (every promoted creature with no stretch.json newer than its model) [--shard i/n]"""
     shard = next((a.split("=", 1)[1] for a in args if a.startswith("--shard=")), "0/1")
     ids = [a for a in args if not a.startswith("--")]
-    if "--stale" in args:
+    if "--all" in args:
+        ids += [d for d in sorted(os.listdir(OUT)) if os.path.exists(os.path.join(OUT, d, "model_rigged.glb"))]
+    elif "--stale" in args:
         for d in sorted(os.listdir(OUT)):
             m, j = os.path.join(OUT, d, "model_rigged.glb"), os.path.join(OUT, d, "anims", "stretch.json")
             if os.path.exists(m) and not (os.path.exists(j) and os.path.getmtime(j) >= os.path.getmtime(m)):
