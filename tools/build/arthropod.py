@@ -23,7 +23,7 @@ DEFAULTS = dict(
     abdomen=1.0, abdomen_len=1.0, prosoma=1.0,
     eyes=8, eye_size=1.0, fangs=1.0, palps=1.0,
     hair=0.006, hair_cell=0.012, bristles=1.0,
-    line=0.0,                      # >0: legs in pairs along a body this long (size units) behind the prosoma (centipedes, basilisk)
+    line=0.0,                      # >0: legs in pairs along a body this long (size units) behind the prosoma (centipedes, the remorhaz)
     abd_clear=1.0,                 # 0..1: keep the hind legs clear of the spider abdomen (a fused leg tears the skin in motion)
 )
 
