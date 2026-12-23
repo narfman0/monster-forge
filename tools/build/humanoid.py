@@ -1047,9 +1047,18 @@ class Body:
         hx = max([abs(x) for x in self.heads] + [0.0]) + 0.03 * self.head_vary
         lo = self.HC + np.array([-0.13, -0.16 - self.snout_reach(), 0]) * H - np.array([hx, 0, 0]); lo[2] = zc - 0.012
         hi = self.HC + np.array([0.13, 0.14 + 0.05 * self.cranium, 0.13 + 0.03 * self.cranium]) * H + np.array([hx, 0, 0])
+        # the head mesh takes everything above the seam, and on broad shoulders the slopes to them rise past zc - 0.004
+        # wider than the skull's box: the box cut them open there (a slit between body and head, and open edges that
+        # the export split and decimated to zero-length edges carrying different weights; posed, they opened 1e4x).
+        # Grow the box round all of the body in the band just above the seam.
+        G = np.stack(np.meshgrid(np.linspace(-0.7, 0.7, 141), np.linspace(-0.4, 0.4, 81), np.linspace(zc - 0.006, zc + 0.12, 15),
+                                 indexing="ij"), -1).reshape(-1, 3).astype(K.F)
+        G = G[head(G) < 0.004]
+        if len(G):
+            lo[:2] = np.minimum(lo[:2], G[:, :2].min(0) - 0.03); hi[:2] = np.maximum(hi[:2], G[:, :2].max(0) + 0.03)
         V, Q = head.mesh(lo, hi, 0.004 if fast else 0.002, band=8)
         lip = sstep(0.0022, 0.0, self.lipf(V.astype(K.F))) if lipcol else np.zeros(len(V))
-        face = sstep(0.02, -0.03, (V[:, 1] - self.HC[1]) / H)
+        face = sstep(0.02, -0.03, (V[:, 1] - self.HC[1]) / H) * sstep(0.17 * H + hx, 0.12 * H + hx, np.abs(V[:, 0]))   # not the shoulders
         V, at = self._skin_mesh(V, Q, {"mark": mark * (1 - 0.8 * face), "lip": lip})
         p = Part(f"{pre}_Head").add((V, Q), skin, weights=self.weights(V), attrs=at)
         er = self.EYE_R * H * self.eye_r
