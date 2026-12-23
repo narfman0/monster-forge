@@ -751,6 +751,15 @@ class Body:
     def neck_z(self):
         return self.N0[2] + 0.03
 
+    def seam_z(self, P):
+        """Height of the seam between the body and head meshes over points P: level round the neck (neck_z + split),
+        rising 1.5:1 out over the shoulders. A level seam met broad shoulders at a grazing angle: their tops hover
+        round neck_z, so the head mesh ran out over them in a thin wedge that the export decimated into zero-length
+        edges carrying different weights (posed, they opened 1e4x and ruled stretch.py's p999)."""
+        x0 = 0.06 * self.neck + 0.012
+        d = np.min([np.abs(P[:, 0] - P.dtype.type(c)) for c in (list(self.heads) or [0.0])], 0)
+        return (self.neck_z() + self.split + 1.5 * np.maximum(d - x0, 0.0)).astype(P.dtype)
+
     def hand_region(self, side):
         """Negative in the hand (from just above the wrist out), positive elsewhere."""
         Jm = self.J * (MIR if side < 0 else 1.0); ax = A(self.arm_R(side) @ np.array([1.0, 0, 0]))
@@ -857,7 +866,7 @@ class Body:
             for sg in (1, -1):                                             # none on the lids round the eyes
                 er = self.EYE_R * self.head
                 w = w * sstep(1.3 * er, 2.2 * er, np.linalg.norm(V - self.hp(sg * self.EYE[0], self.EYE[1], self.EYE[2]), axis=1))
-            w = w * sstep(0.01, 0.035, np.abs(V[:, 2] - self.neck_z() - self.split))   # smooth where the head and body meshes overlap
+            w = w * sstep(0.01, 0.035, np.abs(V[:, 2] - self.seam_z(V)))   # smooth where the head and body meshes overlap
             V = V + K.vertex_normals(V, Q) * w[:, None]
         if self.patches:
             pid = self._patch_id(V)
@@ -1028,7 +1037,7 @@ class Body:
         zc = self.neck_z() + self.split
         gl, gr = self.hand_region(1), self.hand_region(-1)
         gap = self.leg_clip()
-        body = Offset(S_, 0.0, [lambda P: P[:, 2] - (zc + 0.004), lambda P: -gl(P), lambda P: -gr(P)] + ([gap] if gap else []))
+        body = Offset(S_, 0.0, [lambda P: P[:, 2] - (self.seam_z(P) + 0.004), lambda P: -gl(P), lambda P: -gr(P)] + ([gap] if gap else []))
         lo, hi = self.box()
         V, Q = body.mesh(lo, hi, 0.006 if fast else 0.003, band=8)
         V, at = self._skin_mesh(V, Q, {"mark": np.full(len(V), mark)})
@@ -1042,15 +1051,14 @@ class Body:
             V, at = self._skin_mesh(V, Q, {"mark": mark * (1 - palm)})
             out.append(Part(f"{pre}_Hand_{S}").add((V, Q), skin, weights=self.weights(V), attrs=at).object(arm))
         print("  hands", round(time.time() - t0, 1), "s", flush=True)
-        head = Offset(S_, 0.0, [lambda P: (zc - 0.004) - P[:, 2]])
+        head = Offset(S_, 0.0, [lambda P: (self.seam_z(P) - 0.004) - P[:, 2]])
         H = self.head
         hx = max([abs(x) for x in self.heads] + [0.0]) + 0.03 * self.head_vary
         lo = self.HC + np.array([-0.13, -0.16 - self.snout_reach(), 0]) * H - np.array([hx, 0, 0]); lo[2] = zc - 0.012
         hi = self.HC + np.array([0.13, 0.14 + 0.05 * self.cranium, 0.13 + 0.03 * self.cranium]) * H + np.array([hx, 0, 0])
-        # the head mesh takes everything above the seam, and on broad shoulders the slopes to them rise past zc - 0.004
-        # wider than the skull's box: the box cut them open there (a slit between body and head, and open edges that
-        # the export split and decimated to zero-length edges carrying different weights; posed, they opened 1e4x).
-        # Grow the box round all of the body in the band just above the seam.
+        # the head mesh takes everything above the seam; where that reaches past the skull's box (broad shoulders rose
+        # past a level seam) the box cut it open: a slit between body and head, and open edges that the export split
+        # and decimated to zero-length edges. Grow the box round all of the body in the band just above the seam.
         G = np.stack(np.meshgrid(np.linspace(-0.7, 0.7, 141), np.linspace(-0.4, 0.4, 81), np.linspace(zc - 0.006, zc + 0.12, 15),
                                  indexing="ij"), -1).reshape(-1, 3).astype(K.F)
         G = G[head(G) < 0.004]
