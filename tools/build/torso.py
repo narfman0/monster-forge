@@ -107,6 +107,66 @@ def add_torso(S, base, scale=1.0, parent="chest", female=False, bulk=1.0, head=H
     return B, info
 
 
+def graft_head(S, neck_top, hscale, female=False, bone="head", fwd=0.0, beard=False, face=None):
+    """Only the humanoid kit's head (skull, face, nose, lips, ears, sockets) on a beast's neck (sphinx, manticore):
+    the reference body's neck top N1 placed at `neck_top`, everything scaled by `hscale` (1: a man's head), all of it
+    tagged `bone`, the neck joining it blended in. `face`: Body face settings (jaw, brow, nose...). Returns `info` for
+    torso_eyes / hair / beard / headdress (same keys as add_torso's)."""
+    import humanoid as HU
+    sc = K.SCALE
+    kw = dict(jaw=0.92, brow=0.9, chin=0.95, lips=1.15, cheek=1.05, nose=0.92) if female else dict(jaw=1.08, brow=1.12, nose=1.05)
+    kw.update(face or {})
+    try:
+        RB = HU.Body("GraftRef", fast=False, **kw)
+    finally:
+        K.SCALE = sc
+    hb = A(RB.HC)
+    hc = A(neck_top) + (hb - A(RB.N1)) * hscale + np.array([0.0, -fwd, 0.0]) * hscale
+    probe = (hb + np.stack(np.meshgrid(*[np.linspace(-0.14, 0.14, 9)] * 3, indexing="ij"), -1).reshape(-1, 3)).astype(K.F)
+    probe = probe[probe[:, 2] > RB.N1[2] - 0.02]
+    hs = K.Shape()
+    hs.ops = [o for o in RB.S.ops if (o[0] == "u" and o[3] in ("head", "neck")) or (o[0] == "c" and float(np.min(o[1](probe))) < 0.0)]
+    S.add(_bounded(_moved(hs, hb, hc, hscale), hc, 0.2 * hscale * RB.head, 0.08 * hscale), 0.02 * hscale, bone, 0.1 * hscale)
+    eyes = []
+    er = RB.EYE_R * RB.head * hscale
+    for sg in (1, -1):
+        ec = hc + (A(RB.hp(sg * RB.EYE[0], RB.EYE[1], RB.EYE[2])) - hb) * hscale
+        eyes.append((ec, unit(np.array([sg * 0.07, -1.0, 0.0])), er))
+    top_z = hc[2] + (RB.top - hb[2]) * hscale
+    return {"head": hc, "eyes": eyes, "base": A(neck_top), "scale": hscale, "hscale": hscale, "top": np.array([0.0, hc[1], top_z]),
+            "ref": RB, "female": female}
+
+
+def head_region(info, reach=1.0):
+    """0..1: on the grafted head (its skin: bare on a furred body), fading out down the neck."""
+    hc, s = A(info["head"]), float(info["hscale"])
+    def f(P):
+        d = np.linalg.norm((P - hc) * A((1.0, 0.85, 1.0)), axis=1)
+        return np.clip((0.15 * s * reach - d) / (0.03 * s), 0, 1) * np.clip((P[:, 2] - (hc[2] - 0.17 * s)) / (0.04 * s), 0, 1)
+    return f
+
+
+def headdress(arm, info, mat, name, stripe=None, rename=None):
+    """people.nemes (a striped royal headcloth with lappets) made on the reference body and moved onto the grafted head."""
+    import people as PE
+    RB = info["ref"]
+    ob = _place(PE.nemes(RB, arm, mat, name, stripe=stripe), info)
+    to = rename or "neck_02"                                  # the reference body's neck and chest: the beast's neck
+    names = {g.index: g.name for g in ob.vertex_groups}
+    w = {}
+    for v in ob.data.vertices:
+        for ge in v.groups:
+            if names[ge.group] != "head":
+                w[v.index] = w.get(v.index, 0.0) + ge.weight
+    for g in list(ob.vertex_groups):
+        if g.name != "head":
+            ob.vertex_groups.remove(g)
+    g = ob.vertex_groups.get(to) or ob.vertex_groups.new(name=to)
+    for i, x in w.items():
+        g.add([i], float(x), "REPLACE")
+    return ob
+
+
 def grow_box(box, info, pad=0.04):
     """Wrap a body's box(pad=None) -> (lo, hi) so it also holds the torso: hands, hair down the back, and the crown.
     Without it a centaur's head is clipped off at the top of the horse's box (a neck stump under floating eyes)."""
@@ -195,14 +255,15 @@ def _back_hair(RB, arm, mat, name, length=1.0, seed=11):
     return Part(name).add((V, Q), mat, weights={"head": wh, "chest": 1 - wh}).object(arm, sharp=40)
 
 
-def hair(arm, info, mat, name, length=1.0, seed=5, style="long", fast=False):
+def hair(arm, info, mat, name, length=1.0, seed=5, style="long", fast=False, rename=None):
     """outfit.hair on the grafted head: a scalp, combed tufts and (long) locks down the back of the neck; long and wild
     hair also get a full mass of locks over the back of the head (_back_hair), so the head reads from behind."""
     import outfit as OF
     RB = info["ref"]; RB.fast = fast
-    ob = _place(OF.hair(RB, arm, mat, name, style=style, length=length, seed=seed), info, {"chest": "torso_02"})
+    rn = rename or {"chest": "torso_02"}                              # the nape's bone (a grafted head alone: the beast's neck)
+    ob = _place(OF.hair(RB, arm, mat, name, style=style, length=length, seed=seed), info, rn)
     if style in ("long", "wild"):
-        _place(_back_hair(RB, arm, mat, name + "Back", length=length, seed=seed + 6), info, {"chest": "torso_02"})
+        _place(_back_hair(RB, arm, mat, name + "Back", length=length, seed=seed + 6), info, rn)
     return ob
 
 

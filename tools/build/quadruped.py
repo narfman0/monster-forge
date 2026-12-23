@@ -26,6 +26,8 @@ DEFAULTS = dict(
     neck=0.30, neck_up=38.0, neck_r=1.0,                            # neck length (m), angle above level, thickness
     head=1.0, muzzle=1.0, muzzle_w=1.0, cranium=1.0, head_down=14.0, # head size, muzzle length / width, skull, head tilt
     ears=1.0, ear_shape="point", eyes=1.0, nose=1.0, jowl=0.0, head_style="canine",   # "none": the recipe makes the head
+                                 # opt-in head styles with their own skull and face (FACES): "felid", "baboon", "camel", "suid",
+                                 # "mastiff", "caprine"; the default "canine" pieces read as a round bear dome on those species
     legs="digitigrade", leg_len=1.0, leg_r=1.0, paws=1.0, toes=4, stance=1.0,
     leg_gap=0.0,                 # 1: spread lower legs fused to their pair (opt-in: by default it hollowed the rat and weasel
                                  # into rings and bloated elephant/hippo/rhino/mammoth rumps)
@@ -40,11 +42,32 @@ DEFAULTS = dict(
                                  # leg_r then scales the column radii directly (1: an elephant's). Off: 0
     toes_hind=-1, nail=1.0,      # pillar feet: hind nail count (-1: toes - 1, an elephant's) and nail size (rhino 3 + 3, big)
     splay=0.0,                   # >0: forelegs sprawl out from the elbow down (ceratopsians, ankylosaurs); off: 0
+    leg_blend=0.0,               # >0: cap the leg pieces' blends at leg_blend x u (tiny builds: weasel, rat ~0.06). Off: 0 (the
+                                 # general 0.2u cap): on a weasel the dozen thin leg pieces' 0.2u blends compounded into fat stumps
     equine=0.0,                  # 1: a horse's build (deep straight-bellied barrel, round quarters, deep flat neck, long wedge head)
     tail=0.46, tail_r=1.0, tail_droop=55.0, tail_bones=5, tail_lift=20.0,
     fur=0.022, fur_cell=0.03, fur_stretch=2.4, ruff=1.5, tail_fur=1.9, leg_fur=0.5, face_fur=0.45,
 )
 LEGS = ("front_l", "front_r", "hind_l", "hind_r")
+# where the head features go (head units, see Quad.hp): FACE0 is the canine default; FACES the opt-in species heads
+FACE0 = dict(nose_up=-0.1, nose_r=(0.19, 0.15, 0.14), mouth_f=0.95, mouth_tip=0.0, mouth_up=-0.27, mouth_n=12, eye=(1.0, 0.12, 0.24), eye_side=0.6,
+             eye_lift=0.08, ear=(0.6, 0.3, 0.2), ear_dir=(1.0, 0.38, -0.15))
+FACES = {
+    "felid": dict(mouth_n=30, nose_up=-0.02, nose_r=(0.21, 0.08, 0.13), mouth_f=1.05, mouth_up=-0.31, eye=(1.02, 0.14, 0.17), eye_side=0.3, eye_lift=0.06,
+                  ear=(0.55, 0.3, 0.16), ear_dir=(1.0, 0.45, -0.2)),
+    "baboon": dict(mouth_n=30, nose_up=-0.12, nose_r=(0.2, 0.14, 0.16), mouth_f=1.1, mouth_up=-0.36, eye=(1.0, 0.13, 0.15), eye_side=0.25, eye_lift=0.0,
+                   ear=(0.42, 0.36, 0.05), ear_dir=(0.6, 0.8, -0.4)),
+    "camel": dict(mouth_n=30, nose_up=-0.08, nose_r=(0.12, 0.1, 0.08), mouth_f=0.9, mouth_tip=-0.1, mouth_up=-0.36, eye=(0.85, 0.18, 0.15), eye_side=1.0,
+                  eye_lift=0.12, ear=(0.35, 0.28, 0.18), ear_dir=(1.0, 0.5, -0.5)),
+    "suid": dict(mouth_n=30, nose_up=-0.12, nose_r=(0.17, 0.06, 0.15), mouth_f=0.95, mouth_tip=-0.25, mouth_up=-0.3, eye=(0.92, 0.22, 0.14), eye_side=0.85,
+                 eye_lift=0.12, ear=(0.45, 0.28, 0.22), ear_dir=(1.0, 0.45, -0.1)),
+    "mastiff": dict(mouth_n=30, nose_up=-0.02, nose_r=(0.2, 0.15, 0.15), mouth_f=1.0, mouth_up=-0.34, eye=(1.0, 0.16, 0.2), eye_side=0.4, eye_lift=0.05,
+                    ear=(0.55, 0.38, 0.22), ear_dir=(0.6, 0.8, -0.2)),
+    "reptile": dict(mouth_n=30, nose_up=-0.05, nose_r=(0.05, 0.05, 0.05), mouth_f=0.6, mouth_tip=-0.15, mouth_up=-0.22, eye=(1.0, 0.12, 0.24),
+                    eye_side=0.85, eye_lift=0.12, ear=(0.5, 0.3, 0.2), ear_dir=(0.3, 0.3, -1.0)),
+    "caprine": dict(mouth_n=30, nose_up=-0.1, nose_r=(0.12, 0.1, 0.09), mouth_f=1.0, mouth_up=-0.3, eye=(0.88, 0.17, 0.14), eye_side=0.95, eye_lift=0.1,
+                    ear=(0.45, 0.28, 0.18), ear_dir=(0.45, 1.0, -0.3)),
+}
 
 
 class Quad:
@@ -70,7 +93,8 @@ class Quad:
         # most blend radii are absolute metres (0.05 for a shoulder): on a rat or weasel (u ~0.1) they melted head, legs
         # and trunk into one peanut. Cap each at 0.2u (cat-sized and larger builds are untouched).
         cap = 0.2 * self.u
-        self.S.ops = [(o[0], o[1], min(o[2], cap), *o[3:]) for o in self.S.ops]
+        lcap = self.leg_blend * self.u if self.leg_blend else cap
+        self.S.ops = [(o[0], o[1], min(o[2], lcap if str(o[3]).startswith(LEGS) else cap), *o[3:]) for o in self.S.ops]
 
     # ------------------------------------------------------------ joints
     def _skeleton_points(self):
@@ -447,6 +471,9 @@ class Quad:
 
         def sp(f, x, up, r, k=0.03):
             s.add(sphere(hp(f, x, up), r * H), k * H, "head", 0.5 * H)
+        FX = dict(FACE0, **FACES.get(self.head_style, {}))
+        if self.head_style in FACES:                                         # opt-in: a species' own skull and face
+            return self._head_face(e, FX)
         e(0.75, 0, 0.12, (0.52 * cr, 0.82 * cr, 0.6 * cr), 0.2)                             # skull
         e(0.62, 0, -0.18, (0.42, 0.5, 0.42), 0.2)                                          # back of the jaw
         tip = 1.35 + 1.25 * mz
@@ -470,10 +497,16 @@ class Quad:
             for sg in (1, -1):
                 e(tip - 0.25, sg * 0.17, -0.2, (0.2, 0.18, 0.17), 0.1)
                 e(1.0, sg * 0.5, -0.12, (0.3, 0.35, 0.32), 0.12)
-        nose_c = s.trace(hp(tip - 0.2, 0, -0.1), self.HF + self.HU * 0.15, 0.3 * self.u)
+        self._features(tip, FX)
+
+    def _features(self, tip, FX):
+        """Nose, nostrils, lip line, eyes and ears on the head shape (FX: where; FACE0 is the canine default)."""
+        s, hp, H = self.S, self.hp, self.HS
+        Rh = np.stack([np.array([1.0, 0, 0]), self.HF, self.HU], 1)
+        nose_c = s.trace(hp(tip - 0.2, 0, FX["nose_up"]), self.HF + self.HU * 0.15, 0.3 * self.u)
         nose_c = nose_c + self.HF * 0.08 * H
         self.NOSE = nose_c
-        nf = ellipsoid(nose_c, np.array((0.19, 0.15, 0.14)) * H * self.nose, Rh)
+        nf = ellipsoid(nose_c, np.array(FX["nose_r"]) * H * self.nose, Rh)
         s.add(nf, 0.05 * H, "head", 0.5 * H)
         for sg in (1, -1):
             s.cut(sphere(nose_c + (self.HF * 0.1 + np.array([sg * 0.07, 0, 0]) - self.HU * 0.02) * H * self.nose, 0.045 * H), 0.02 * H)   # nostrils
@@ -481,8 +514,9 @@ class Quad:
         self.MOUTH = []
         for sg in (1, -1):                                                            # the lip line (dark, bare)
             pts = []
-            for i, t in enumerate(np.linspace(0.95, tip + 0.02, 12)):
-                o = hp(t, 0.0, -0.27 - 0.03 * (1 - i / 11))
+            nm = FX["mouth_n"]
+            for i, t in enumerate(np.linspace(FX["mouth_f"], tip + 0.02 + FX["mouth_tip"], nm)):
+                o = hp(t, 0.0, FX["mouth_up"] - 0.03 * (1 - i / (nm - 1)))
                 pts.append(s.trace(o, np.array([sg * 1.0, 0, 0]), 0.3 * self.u))
             self.MOUTH.append(np.array(pts))
         self.bare_regions.append((self._near_mouth, 1.0))
@@ -490,9 +524,10 @@ class Quad:
         ey = self.eyes
         self.EYES = []
         for sg in (1, -1):
-            look = unit(self.HF * 1.0 + np.array([sg * 0.6, 0, 0]) + self.HU * 0.08)
+            look = unit(self.HF * 1.0 + np.array([sg * FX["eye_side"], 0, 0]) + self.HU * FX["eye_lift"])
             er = 0.1 * H * ey
-            surf = s.trace(hp(1.0, sg * 0.12, 0.24), look, 0.6 * self.u)
+            ef, ex, eu = FX["eye"]
+            surf = s.trace(hp(ef, sg * ex, eu), look, 0.6 * self.u)
             c = surf - look * er * 0.45
             s.cut(sphere(c, er * 1.12), 0.015 * H)
             s.add(torus(c + look * er * 0.25, look, er * 1.0, er * 0.28), 0.015 * H, "head", 0.5 * H)
@@ -501,8 +536,10 @@ class Quad:
         # ears: flattened cones standing up and out, cupped to the front
         if self.ear_shape:
             for sg in (1, -1):
-                d = unit(self.HU * 1.0 + np.array([sg * 0.38, 0, 0]) - self.HF * 0.15)
-                base = s.trace(hp(0.6, sg * 0.3, 0.2), unit(self.HU + np.array([sg * 0.6, 0, 0])), 0.3 * self.u) - d * 0.12 * H
+                ed = FX["ear_dir"]
+                d = unit(self.HU * ed[0] + np.array([sg * ed[1], 0, 0]) + self.HF * ed[2])
+                af, ax_, au = FX["ear"]
+                base = s.trace(hp(af, sg * ax_, au), unit(self.HU + np.array([sg * 0.6, 0, 0])), 0.3 * self.u) - d * 0.12 * H
                 L = 0.95 * H * self.ears * (1.0 if self.ear_shape == "point" else 0.7)
                 n_face = -unit(self.HF - (self.HF @ d) * d)                     # thin front to back; -n_face faces forward
                 ear = self._flat_cone(base, base + d * L, 0.5 * H * self.ears, 0.05 * H, -n_face, 0.3)
@@ -511,6 +548,97 @@ class Quad:
                                        0.36 * H * self.ears, 0.015 * H, -n_face, 0.22)
                 s.cut(bowl, 0.02 * H)
                 self.ear_inner = getattr(self, "ear_inner", []) + [(base, d, L, n_face)]
+
+    def _head_face(self, e, FX):
+        """Opt-in species heads (head_style in FACES), lengths in head units H from the neck end, f forward along HF:
+        felid: a flat-crowned skull, broad cheekbones, a straight nose bridge to a short squarish muzzle with whisker
+          pads and a small chin; baboon: a small braincase behind a heavy brow ridge and a long, deep, flat-sided dog
+          muzzle; camel: a long narrow face, high lateral eyes, a split, drooping upper lip over a hanging lower lip;
+          suid: a straight wedge from the crown to a flat snout disc, deep jaws; mastiff: a broad flat skull with a
+          stop, a short deep square muzzle and heavy flews; caprine: a narrow straight face, a beard under the chin."""
+        s, hp, H, u = self.S, self.hp, self.HS, self.u
+        X = np.array([1.0, 0, 0])
+        cr, mz, mw = self.cranium, self.muzzle, self.muzzle_w
+        st = self.head_style
+        tip = 1.35 + 1.25 * mz
+        Rh = np.stack([X, self.HF, self.HU], 1)
+
+        def c(a, b, ra, rb, k=0.1):
+            s.add(cone(hp(*a), hp(*b), ra * H, rb * H), k * H, "head", 0.5 * H)
+
+        def fc(a, b, ra, rb, ratio, k=0.12, thick=X):
+            s.add(self._flat_cone(hp(*a), hp(*b), ra * H, rb * H, thick, ratio), k * H, "head", 0.5 * H)
+        if st == "felid":
+            e(0.62, 0, 0.1, (0.5 * cr, 0.6 * cr, 0.42 * cr), 0.2)                  # cranium: broad, flat-crowned
+            e(0.55, 0, -0.18, (0.4, 0.45, 0.4), 0.2)                                # back of the jaw
+            for sg in (1, -1):
+                e(0.95, sg * 0.4 * mw, -0.08, (0.26, 0.32, 0.27), 0.15)             # cheekbones
+                e(1.06, sg * 0.21, 0.3, (0.19, 0.22, 0.12), 0.08)                   # brows
+                e(tip - 0.28, sg * 0.16 * mw, -0.2, (0.2 * mw, 0.24, 0.19), 0.08)   # whisker pads
+            e(0.85, 0, 0.3, (0.4, 0.34, 0.17), 0.12)                                # broad flat forehead
+            e(0.5 * (1.0 + tip), 0, 0.12, (0.22 * mw, 0.5 * (tip - 0.95), 0.17), 0.12)   # the long, broad, flat-topped nose bridge
+            s.add(K.rbox(hp(tip - 0.35, 0, -0.14), np.array((0.27 * mw, 0.33, 0.24)) * H, Rh, 0.12 * H), 0.12 * H, "head", 0.5 * H)   # boxy muzzle
+            c((0.85, 0, -0.3), (tip - 0.3, 0, -0.4), 0.25 * mw, 0.15 * mw, 0.1)      # lower jaw and a deep chin
+        elif st == "baboon":
+            e(0.5, 0, 0.12, (0.46 * cr, 0.52 * cr, 0.44 * cr), 0.2)                 # small braincase
+            e(0.6, 0, -0.2, (0.4, 0.45, 0.4), 0.2)
+            for sg in (1, -1):
+                e(0.98, sg * 0.24, 0.3, (0.21, 0.18, 0.12), 0.1)                    # heavy brow ridge over close-set eyes
+                e(0.85, sg * 0.33, -0.12, (0.22, 0.3, 0.24), 0.12)                  # cheeks
+                c((1.2, sg * 0.11, 0.16), (tip - 0.3, sg * 0.08, -0.04), 0.09, 0.06, 0.06)   # the ridges down the muzzle
+            fc((1.0, 0, -0.02), (tip - 0.2, 0, -0.16), 0.42 * mw, 0.28 * mw, 0.7)   # the long, deep, flat-sided muzzle
+            e(tip - 0.22, 0, -0.14, (0.22 * mw, 0.2, 0.26), 0.08)                   # its blunt end round the nose
+            c((0.85, 0, -0.32), (tip - 0.3, 0, -0.42), 0.26 * mw, 0.14 * mw, 0.1)    # lower jaw
+        elif st == "camel":
+            e(0.5, 0, 0.1, (0.4 * cr, 0.5 * cr, 0.38 * cr), 0.2)                    # braincase
+            e(0.62, 0, -0.18, (0.36, 0.48, 0.36), 0.2)                              # jaw muscles
+            fc((0.7, 0, 0.05), (tip - 0.4, 0, -0.08), 0.3, 0.24, 0.74)                # the long narrow face
+            for sg in (1, -1):
+                e(0.85, sg * 0.25, 0.24, (0.14, 0.22, 0.1), 0.08)                   # brow over the eye
+                e(tip - 0.16, sg * 0.11 * mw, -0.28, (0.14 * mw, 0.22, 0.2), 0.06)  # the split upper lip, drooping
+            e(tip - 0.26, 0, -0.16, (0.23 * mw, 0.3, 0.24), 0.1)                    # the deep, bulbous muzzle
+            c((0.75, 0, -0.32), (tip - 0.4, 0, -0.42), 0.2, 0.12, 0.1)               # lower jaw
+            e(tip - 0.36, 0, -0.55, (0.14 * mw, 0.26, 0.14), 0.08)                  # the hanging lower lip
+        elif st == "suid":
+            e(0.5, 0, 0.05, (0.48 * cr, 0.6 * cr, 0.48 * cr), 0.2)                  # the back of the head
+            e(0.65, 0, -0.25, (0.5, 0.55, 0.5), 0.25)                               # deep jaws
+            fc((0.6, 0, 0.02), (tip - 0.1, 0, -0.12), 0.5, 0.2, 0.85, 0.15)          # a straight wedge to the snout
+            c((0.8, 0, -0.35), (tip - 0.35, 0, -0.33), 0.3, 0.12, 0.1)               # lower jaw
+            e(tip - 0.06, 0, -0.13, (0.22 * mw, 0.1, 0.19), 0.06)                   # the flat snout disc
+            for sg in (1, -1):
+                e(0.95, sg * 0.28, 0.2, (0.13, 0.2, 0.08), 0.08)                    # brow
+        elif st == "mastiff":
+            e(0.62, 0, 0.1, (0.56 * cr, 0.62 * cr, 0.44 * cr), 0.2)                 # broad flat skull
+            e(0.6, 0, -0.2, (0.48, 0.5, 0.42), 0.2)
+            for sg in (1, -1):
+                e(0.9, sg * 0.42, -0.05, (0.26, 0.34, 0.3), 0.15)                   # cheek muscles
+                e(1.05, sg * 0.21, 0.3, (0.18, 0.2, 0.12), 0.08)                    # the brows over the stop
+                e(tip - 0.42, sg * 0.25 * mw, -0.38, (0.15, 0.32, 0.2 * max(1.0, self.jowl)), 0.08)   # heavy flews
+            s.add(K.rbox(hp(tip - 0.38, 0, -0.14), np.array((0.3 * mw, 0.38, 0.27)) * H, Rh, 0.14 * H), 0.12 * H, "head", 0.5 * H)   # square muzzle
+            c((0.85, 0, -0.32), (tip - 0.35, 0, -0.4), 0.26 * mw, 0.15 * mw, 0.1)    # lower jaw
+        elif st == "reptile":
+            e(0.55, 0, 0.12, (0.5 * cr, 0.62 * cr, 0.44 * cr), 0.2)                 # skull
+            c((0.9, 0, 0.08), (tip - 0.05, 0, -0.04), 0.4, 0.2, 0.16)                # snout
+            e(0.5 * (0.9 + tip), 0, 0.18, (0.28, 0.45 * (tip - 0.9), 0.12), 0.12)  # its flat top
+            c((0.45, 0, -0.3), (tip - 0.15, 0, -0.34), 0.3, 0.15, 0.1)               # lower jaw
+            for sg in (1, -1):
+                e(0.55, sg * 0.36, -0.2, (0.22, 0.36, 0.25), 0.12)                  # jaw muscles
+                e(1.05, sg * 0.3, 0.36, (0.2, 0.42, 0.13), 0.08)                    # brow ridges
+                e(tip - 0.12, sg * 0.12, 0.08, (0.11, 0.13, 0.09), 0.06)            # nostril bumps
+        elif st == "caprine":
+            e(0.55, 0, 0.12, (0.42 * cr, 0.5 * cr, 0.42 * cr), 0.2)                 # braincase
+            e(0.62, 0, -0.18, (0.36, 0.45, 0.38), 0.2)                              # jaw muscles
+            fc((0.75, 0, 0.08), (tip - 0.2, 0, -0.1), 0.32, 0.19, 0.8)                # the narrow straight face
+            c((0.75, 0, -0.3), (tip - 0.3, 0, -0.36), 0.2, 0.1, 0.1)                 # lower jaw
+            e(tip - 0.2, 0, -0.18, (0.17 * mw, 0.2, 0.16), 0.08)                    # muzzle
+            for sg in (1, -1):
+                e(0.88, sg * 0.24, 0.22, (0.13, 0.2, 0.09), 0.08)                   # brow
+            b0 = hp(tip - 0.55, 0, -0.45)                                           # the beard, hanging under the chin
+            s.add(self._flat_cone(b0, b0 - self.HU * 0.75 * H + self.HF * 0.12 * H - np.array([0, 0, 0.0]), 0.14 * H, 0.04 * H, X, 0.6), 0.06 * H, "head", 0.4 * H)
+        if self.jowl and st not in ("mastiff",):
+            for sg in (1, -1):
+                e(tip - 0.6, sg * 0.22 * mw, -0.36, (0.14, 0.5, 0.2 * self.jowl), 0.08)
+        self._features(tip, FX)
 
     def _neck_equine(self, nr):
         """A horse's neck: laterally flat and deep, its base running from the withers down to the point of the shoulder,
