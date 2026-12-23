@@ -10,7 +10,8 @@ from kit import A, Shape, Part, sphere, ellipsoid, cone, chain, rbox, sstep, uni
 
 OOZES = {
     "black-pudding": dict(look="a heaving mound of glossy black tar 3 m across, with slow drips and bubbles, a sheen like oil",
-                          size=3.0, height=1.5, kind="mound", col=(0.004, 0.004, 0.005), rough=0.08, sss=0.0, lobes=7, bubbles=14),
+                          size=3.0, height=1.5, kind="mound", col=(0.004, 0.004, 0.005), rough=0.08, sss=0.0, lobes=7, bubbles=14,
+                          mottle=(0.022, 0.02, 0.028)),   # oily dark-grey patches: the base alone bakes flat (sRGB 11-12)
     "grayooze": dict(look="a puddle-like grey ooze 1.5 m across, glistening like wet stone, with low pseudopods",
                       size=1.6, height=0.45, kind="mound", col=(0.12, 0.12, 0.11), rough=0.15, sss=0.2, lobes=5),
     "ochre-jelly": dict(look="a translucent yellow-brown jelly 2.5 m across, gelatinous and quivering, with darker cores inside",
@@ -32,11 +33,17 @@ OOZES = {
 }
 
 
-def goo_mat(name, col, rough, sss, clear=False):
+def goo_mat(name, col, rough, sss, clear=False, mottle=None):
+    """`mottle`: a second, lighter colour in large soft blotches (a near-black ooze's own range is too
+    small to read or to survive the bake as anything but one flat value)."""
     m, nt, b = K._new(name); N = K.Nodes(nt)
     P = N.rest()
     n = N.noise(P, 3.0, 3.0, 0.6)
     c = N.mix(N.math("MULTIPLY", N.ramp(n, [(0.3, (0, 0, 0)), (0.7, (1, 1, 1))]), 0.35), col, tuple(x * 0.55 for x in col))
+    if mottle:
+        big = N.ramp(N.noise(P, 1.4, 4.0, 0.6), [(0.44, (0, 0, 0)), (0.64, (1, 1, 1))])
+        fine = N.ramp(N.noise(P, 7.0, 3.0, 0.5), [(0.5, (0, 0, 0)), (0.75, (0.5, 0.5, 0.5))])
+        c = N.mix(N.math("MAXIMUM", big, fine, clamp=True), c, mottle)
     N.link(c, b.inputs["Base Color"])
     K._set(b, rough=rough, coat=0.8, sss=sss)
     if clear:
@@ -110,7 +117,7 @@ def make(mid):
             wts[f"spine_{i:02d}"] = np.exp(-((V[:, 2] - zc) / (0.22 * H)) ** 2)
         tot = sum(wts.values()) + 1e-9
         wts = {k: v / tot for k, v in wts.items()}
-        mat = K.glow(f"{pre}_Light", E["col"], 12.0, base=E["col"]) if kind == "wisp" else goo_mat(f"{pre}_Goo", E["col"], E["rough"], E["sss"], clear=(kind == "cube"))
+        mat = K.glow(f"{pre}_Light", E["col"], 12.0, base=E["col"]) if kind == "wisp" else goo_mat(f"{pre}_Goo", E["col"], E["rough"], E["sss"], clear=(kind == "cube"), mottle=E.get("mottle"))
         arm = K.armature(f"{pre}_Rig", bones(H))
         Part(f"{pre}_Body").add((V, Q), mat, weights=wts).object(arm)
         if kind == "cube":                                         # what it has swallowed
