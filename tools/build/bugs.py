@@ -14,7 +14,9 @@ from arthropod import Arthropod
 
 MIR = np.array([-1.0, 1.0, 1.0])
 EXTRA = dict(kind="scorpion", claws=1.0, tail=1.0, tail_segments=5, mandibles=1.0, antennae=1.0, wings="none", stinger=1.0,
-             carapace=1.0, plates=1.0)
+             carapace=1.0, plates=1.0,
+             claw_clear=0.0)    # 0..1: shift each pincer out (a little forward and up) by the least amount that clears that side's
+                                # legs; big chelae built through the first legs' tibiae tore the attack and death clips
 
 
 class Bug(Arthropod):
@@ -71,6 +73,9 @@ class Bug(Arthropod):
             hand = p2 + np.array([-sg * 0.02, -0.2, 0.0]) * u * size
             tip = hand + np.array([-sg * 0.03, -0.25, 0.0]) * u * size
             r = 0.05 * u * size
+            if self.claw_clear > 0:
+                v = self._claw_shift(sg, side, p1, p2, hand, tip, r, size)
+                p1 = p1 + 0.5 * v; p2 = p2 + v; hand = hand + v; tip = tip + v
             s.add(cone(p0, p1, r * 0.8, r * 0.7), 0.01 * u, f"palp_{side}_1", r)
             s.add(cone(p1, p2, r * 0.75, r * 0.85), 0.01 * u, f"palp_{side}_2", r)
             s.add(ellipsoid((p2 + hand) / 2, (r * 1.9, np.linalg.norm(hand - p2) * 0.65, r * 1.5)), 0.02 * u, f"claw_{side}", r)
@@ -83,6 +88,34 @@ class Bug(Arthropod):
             self.CLAW[side] = (p2, hand, mov[0], mov[-1])
             self.extra_bones += [(f"claw_{side}", f"palp_{side}_2", tuple(p2), tuple(hand), (0, 0, 1), True),
                                  (f"claw_{side}_f", f"claw_{side}", tuple(mov[0]), tuple(mov[-1]), (0, 0, 1), True)]
+
+    def _claw_shift(self, sg, side, p1, p2, hand, tip, r, size):
+        """The least shift along (out, back 0.5, up 0.3) that keeps the pincer's forearm, hand and fingers a margin clear of
+        every leg on its side (femur..tarsus, swollen 15 %); the forearm's root moves half as far. Scaled by claw_clear."""
+        u = self.u; rs = self._leg_radii(); T = np.linspace(0.0, 1.0, 15)
+        legs = [P for name, s_, P in self.LEGS if s_ == sg]
+        dv = unit(np.array([sg * 1.0, -0.5, 0.3]))
+        need = 0.03 * u
+
+        def gap(v):
+            q1, q2, h, t = p1 + 0.5 * v, p2 + v, hand + v, tip + v
+            fs = [cone(q1, q2, r * 0.75, r * 0.85), ellipsoid((q2 + h) / 2, (r * 1.9, np.linalg.norm(h - q2) * 0.65, r * 1.5)),
+                  chain(np.array([h, h + (t - h) * 0.5 + np.array([sg * 0.025, 0, 0]) * u * size, t]), [r, r * 0.6, r * 0.12]),
+                  chain(np.array([h + np.array([-sg * 0.04, 0, 0]) * u * size, h + (t - h) * 0.5 + np.array([-sg * 0.06, 0, 0]) * u * size, t]),
+                        [r * 0.8, r * 0.5, r * 0.1])]
+            g = 9.0
+            for P in legs:
+                for k in range(1, 5):
+                    pts = (P[k][None, :] + T[:, None] * (P[k + 1] - P[k])[None, :]).astype(K.F)
+                    rr = (rs[k] + (rs[k + 1] - rs[k]) * T) * 1.15
+                    g = min(g, min(float(np.min(f(pts) - rr)) for f in fs))
+            return g
+        t = 0.0
+        while t < 0.4 and gap(dv * t * u) < need:
+            t += 0.01
+        t *= self.claw_clear
+        self.claw_shift = getattr(self, "claw_shift", []) + [round(t, 3)]
+        return dv * t * u
 
     def _scorpion(self):
         s, u = self.S, self.u
@@ -176,6 +209,9 @@ class Bug(Arthropod):
         extra = [np.array(b[2]) for b in self.extra_bones] + [np.array(b[3]) for b in self.extra_bones]
         if self.kind in ("insect", "centipede"):
             extra += [self.HEADC + self.HEADR, self.HEADC - self.HEADR, self.ABD_END]
+        if self.claw_clear > 0 and getattr(self, "CLAW", None):         # the shifted hands' full width
+            w = np.array([0.1, 0.1, 0.08]) * self.u * self.claws
+            extra += [c + sg * w for p2, hand, *_ in self.CLAW.values() for c in ((p2 + hand) / 2,) for sg in (1, -1)]
         if extra:
             E = np.array(extra); pad = 0.15 * self.u
             lo = np.minimum(lo, E.min(0) - pad); hi = np.maximum(hi, E.max(0) + pad); lo[2] = -0.02 * self.u
@@ -250,7 +286,7 @@ BUGS = {
                      a=dict(kind="scorpion", size=0.06, body_h=0.22, leg_len=0.5, knee_up=0.4, prosoma=1.2), col=((0.3, 0.2, 0.07), (0.05, 0.03, 0.015), (0.55, 0.45, 0.25))),
     "giant-scorpion": dict(look="a horse-sized scorpion: glossy black-brown chitin plates with amber edges, huge ridged pincers, "
                                 "a segmented tail arched high over its back ending in a dripping sting",
-                           a=dict(kind="scorpion", size=1.0, body_h=0.24, leg_len=0.52, knee_up=0.4, prosoma=1.2, claws=1.6, tail=1.15),
+                           a=dict(kind="scorpion", size=1.0, body_h=0.24, leg_len=0.52, knee_up=0.4, prosoma=1.2, claws=1.6, tail=1.15, claw_clear=1.0),
                            col=((0.06, 0.035, 0.02), (0.012, 0.008, 0.006), (0.35, 0.2, 0.06))),
     "crab": dict(look="a shore crab: a broad red-brown carapace, two pincers, eyes on stalks",
                  a=dict(kind="crab", size=0.08, body_h=0.26, leg_len=0.42, knee_up=0.35, spread=0.7, claws=1.1, carapace=1.4),
