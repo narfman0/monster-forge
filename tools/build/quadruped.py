@@ -39,6 +39,7 @@ DEFAULTS = dict(
                                  # with `toes` nails on the front (hind: toes - 1), the rump falling straight into the hind legs;
                                  # leg_r then scales the column radii directly (1: an elephant's). Off: 0
     toes_hind=-1, nail=1.0,      # pillar feet: hind nail count (-1: toes - 1, an elephant's) and nail size (rhino 3 + 3, big)
+    splay=0.0,                   # >0: forelegs sprawl out from the elbow down (ceratopsians, ankylosaurs); off: 0
     equine=0.0,                  # 1: a horse's build (deep straight-bellied barrel, round quarters, deep flat neck, long wedge head)
     tail=0.46, tail_r=1.0, tail_droop=55.0, tail_bones=5, tail_lift=20.0,
     fur=0.022, fur_cell=0.03, fur_stretch=2.4, ruff=1.5, tail_fur=1.9, leg_fur=0.5, face_fur=0.45,
@@ -125,6 +126,9 @@ class Quad:
             H["hock"] = np.array([xh, Yh + 0.01 * u, hs * 0.17])
             H["paw"] = np.array([xh, Yh, 0.07 * u])
             H["toe"] = np.array([xh, Yh - 0.07 * u, 0.03 * u])
+        if self.splay:                                  # opt-in: elbows out, forefeet planted wider than the shoulders
+            for k_, dx in (("elbow", 0.035), ("wrist", 0.06), ("paw", 0.065), ("toe", 0.065)):
+                F[k_] = F[k_] + np.array([dx * u * self.splay, 0.0, 0.0])
         # the forearm must hang clear of the ribcage (the same ellipsoid _shape makes): a deep, broad chest (dragons) put
         # the elbow inside it and the skin fused, tearing ~8x when the leg swung. Push elbow..toe out just enough.
         bb, cd, dp = math.sqrt(self.bulk), self.chest, self.depth

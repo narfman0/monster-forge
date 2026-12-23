@@ -199,18 +199,25 @@ BEASTS.update({
                          head_down=5.0, leg_r=0.95, tail=0.45, fur=0.012, fur_cell=0.03, ruff=1.5),
                   coat=((0.48, 0.36, 0.2), (0.25, 0.17, 0.08), (0.62, 0.52, 0.36), None), pattern="plain", eye=(0.06, 0.04, 0.02),
                   extras=[("humps", dict(n=1, size=1.4))]),
-    "triceratops": dict(look="a triceratops: a massive grey-green body, a great bony neck frill with a spiked rim, two long brow "
-                              "horns and a short nose horn above a parrot beak",
-                        q=dict(PACHY, height=3.0, length=2.4, bulk=2.0, neck=0.2, neck_up=0.0, head=2.6, muzzle=1.0, muzzle_w=0.9, head_down=25.0,
-                               leg_r=2.0, thigh=2.0, paws=1.6, tail=2.6, tail_droop=20.0, tail_lift=0.0, tail_bones=7, tail_r=2.0, fur=0.0),
-                        coat=((0.15, 0.16, 0.1), (0.05, 0.055, 0.035), (0.3, 0.28, 0.2), None), pattern="saddle", eye=(0.5, 0.3, 0.05),
-                        extras=[("frill", dict(size=1.0)), ("brow_horns", dict(size=1.0)), ("nose_horns", dict(size=0.5, n=1))]),
-    "ankylosaurus": dict(look="an ankylosaurus: a low broad tank of a dinosaur covered in bony plates and side spikes, a small "
-                               "armoured head and a heavy bone club at the end of its stiff tail",
-                         q=dict(PACHY, height=1.7, length=2.2, bulk=2.6, depth=0.8, neck=0.15, neck_up=0.0, head=1.8, muzzle=0.6, muzzle_w=1.3, head_down=20.0,
-                                leg_r=1.8, thigh=1.8, paws=1.6, tail=2.6, tail_droop=5.0, tail_lift=0.0, tail_bones=7, tail_r=1.6, fur=0.0, stance=1.3),
-                         coat=((0.2, 0.16, 0.1), (0.06, 0.05, 0.035), (0.35, 0.3, 0.2), None), pattern="saddle", eye=(0.5, 0.3, 0.05),
-                         extras=[("armor", dict(size=1.0))]),
+    "triceratops": dict(look="a triceratops: a massive grey-green barrel of a body on pillar legs, the hips higher than the shoulders, "
+                              "a short thick tail, a great bony neck frill with a scalloped rim, two long brow horns and a short "
+                              "nose horn above a hooked parrot beak",
+                        q=dict(PACHY, **dict(PILLAR, height=2.6, length=2.3, bulk=2.4, chest=1.3, waist=1.25, hips=1.25, depth=1.3, belly=0.5,
+                               neck=0.35, neck_up=-30.0, head=2.45, head_down=28.0, leg_r=1.5, thigh=1.75, paws=1.05, stance=1.3, splay=1.3,
+                               toes=5, toes_hind=4, nail=1.1, croup_drop=-0.1, tail=1.9, tail_r=2.5, tail_lift=0.0, tail_droop=40.0,
+                               tail_bones=7, fur=0.0)),
+                        coat=((0.13, 0.14, 0.09), (0.04, 0.045, 0.03), (0.3, 0.28, 0.2), (0.09, 0.022, 0.008)), pattern="ceratops",
+                        eye=(0.5, 0.3, 0.05), scales=True, ceratops=dict(frill=1.1, brow=1.0, nose=1.0), claw=(0.06, 0.05, 0.04),
+                        extras=[("ceratops", dict(size=1.0))]),
+    "ankylosaurus": dict(look="an ankylosaurus: a very wide, low, flat body under a carapace of bony plates in rows, spikes along the "
+                               "flanks, short sturdy legs, a small broad armoured head with horns at its back corners and a beak, "
+                               "and a long stiff tail ending in a heavy two-lobed bone club",
+                         q=dict(PACHY, **dict(PILLAR, height=1.3, length=2.0, bulk=2.6, chest=1.2, waist=1.3, hips=1.25, depth=1.3, belly=0.3,
+                                neck=0.5, neck_up=-15.0, head=1.65, head_down=12.0, leg_r=1.6, thigh=1.7, paws=1.15, stance=1.7, splay=0.6,
+                                toes=5, toes_hind=4, nail=1.0, croup_drop=-0.04, tail=2.5, tail_r=2.7, tail_lift=4.0, tail_droop=8.0,
+                                tail_bones=7, fur=0.0)),
+                         coat=((0.11, 0.085, 0.055), (0.035, 0.03, 0.02), (0.28, 0.23, 0.16), None), pattern="saddle", eye=(0.5, 0.3, 0.05),
+                         scales=True, ankylo=dict(wide=0.62), claw=(0.06, 0.05, 0.04), extras=[("ankylo_armor", dict(size=1.0))]),
     "baboon": dict(look="a baboon: shaggy olive-brown fur, a long dog-like muzzle, close-set eyes, a bare pink rump, long arms",
                    q=dict(CANID, legs="plantigrade", ear_shape="round", height=0.6, length=0.45, bulk=1.1, hips=0.85, neck=0.12, neck_up=20.0, head=1.6,
                           muzzle=1.2, muzzle_w=0.9, ears=0.35, tail=0.45, tail_droop=60.0, fur=0.02, fur_cell=0.025, ruff=1.8),
@@ -277,11 +284,14 @@ BEASTS.update({
                          q=dict(REPTILE_Q, height=0.8, length=0.8, bulk=1.5, neck=0.12, head=1.3, muzzle=0.6, tail=1.2, tail_r=1.3, fur=0.0),
                          coat=((0.35, 0.13, 0.04), (0.1, 0.03, 0.01), (0.55, 0.35, 0.15), None), pattern="saddle", eye=(0.05, 0.05, 0.05), scales=True,
                          extras=[("antennae", dict(size=1.0))]),
-    "bulette": dict(look="a bulette: a 3 m 'landshark' of bluish-grey armour plates, a huge wedge head with a gaping jaw, a raised "
-                           "dorsal crest of plates, short powerful clawed legs", q=dict(PACHY, height=1.8, length=1.7, bulk=2.1, neck=0.15, head=2.2,
-                                                                                       muzzle=1.0, muzzle_w=1.3, tail=0.6, fur=0.0, ear_shape=None),
-                    coat=((0.15, 0.17, 0.2), (0.04, 0.045, 0.05), (0.4, 0.38, 0.33), None), pattern="saddle", eye=(0.8, 0.6, 0.05), scales=True,
-                    extras=[("armor", dict(size=1.0)), ("fin", dict(size=1.0))]),
+    "bulette": dict(look="a bulette: a 3 m 'landshark' with a massive domed back of overlapping bluish-grey shell plates and a raised "
+                           "dorsal crest, a huge wedge-shaped head with a gaping beaked and toothed maw, short powerful legs with big "
+                           "digging claws, the front ones larger",
+                    q=dict(PACHY, **dict(PILLAR, height=1.6, length=1.25, bulk=2.3, chest=1.4, waist=1.15, hips=1.05, depth=1.25, belly=0.3,
+                           neck=0.2, neck_up=-20.0, head=2.8, head_down=6.0, leg_r=1.55, thigh=1.6, paws=1.15, stance=1.35, toes=0,
+                           croup_drop=0.1, tail=0.45, tail_r=1.5, tail_lift=-30.0, tail_droop=40.0, fur=0.0)),
+                    coat=((0.09, 0.085, 0.08), (0.03, 0.03, 0.03), (0.25, 0.22, 0.18), None), pattern="saddle", eye=(0.8, 0.6, 0.05), scales=True,
+                    bulette=dict(gape=28.0), extras=[("bulette_shell", dict(size=1.0))]),
     "chimera": dict(look="a chimera: a lion's body with leathery dragon wings and three heads side by side — a lion, a horned goat, "
                            "and a scaled dragon", q=dict(_LION, height=1.4, neck=0.32, head=1.3, ruff=5.0),
                     coat=((0.32, 0.2, 0.08), (0.06, 0.04, 0.02), (0.55, 0.45, 0.3), None), pattern="plain", eye=(0.85, 0.5, 0.05), mane=True,
@@ -323,8 +333,12 @@ def _coat(Q, E):
         under = sstep(-0.05, -0.6, nz) * sstep(hs * 0.75, hs * 0.5, z) + sstep(0.0, -0.4, nz) * sstep(0.25, 0.05, np.linalg.norm(V - A(Q.hp(0.8, 0, -0.6)), axis=1) / u)
         t = 0.5 + 0.2 * back - 0.45 * np.clip(under, 0, 1)
         y = V[:, 1] / u; x = V[:, 0] / u
-        if pat == "saddle":
+        if pat in ("saddle", "ceratops"):
             t += 0.3 * back
+        if pat == "ceratops" and getattr(Q, "frill", None):                # the frill: a dark scalloped rim
+            ff, rho = Q.frill
+            on = sstep(0.1 * Q.HS, 0.02 * Q.HS, ff(V.astype(K.F)))
+            t = t + 0.35 * on * sstep(0.85, 1.0, rho(V.astype(K.F)))
         elif pat == "dorsal":
             t += 0.45 * back * sstep(0.12, 0.03, np.abs(x))
         elif pat == "stripes":
@@ -386,6 +400,10 @@ def _coat(Q, E):
             f = K.worley(V.astype(K.F) / (0.05 * u), 3)
             d = np.asarray(f[0] if isinstance(f, tuple) else f)
             return sstep(0.12, 0.04, d) * sstep(0.3, -0.2, N[:, 2])
+        if pat == "ceratops" and getattr(Q, "frill", None):           # a bold band round the frill
+            ff, rho = Q.frill
+            r_ = rho(V.astype(K.F))
+            return sstep(0.1 * Q.HS, 0.02 * Q.HS, ff(V.astype(K.F))) * sstep(0.45, 0.58, r_) * sstep(0.84, 0.72, r_)
         if E.get("mane") is True:                                       # a lion's mane: dark round the head and chest
             d = np.linalg.norm(V - A(Q.N1), axis=1) / u
             return sstep(0.5, 0.3, d)
@@ -607,6 +625,363 @@ def _hippo(Q, E):
     Q.bare_regions.append((Q._near_mouth, 0.6))
 
 
+def _tbone(Q, y):
+    """The trunk bone over body position y (front to back: chest, spine_02, spine_01, pelvis)."""
+    if y < Q.Ys + 0.12 * Q.u:
+        return "chest"
+    if y < (Q.Ys + Q.Yh) / 2:
+        return "spine_02"
+    return "spine_01" if y < Q.Yh - 0.12 * Q.u else "pelvis"
+
+
+def _stud(p, mat, c, nrm, r, h, bone, n=8, sink=0.35):
+    """A bony stud or spike: a cone of base radius r and height h standing on the surface at c along nrm."""
+    nrm = unit(nrm); c = np.asarray(c, float)
+    prof = [(r * 0.9, -sink * h), (r, 0.0), (r * 0.72, 0.4 * h), (r * 0.32, 0.8 * h), (0.01 * r, h)]
+    V, Fs = K.lathe(prof, n, K.frame(c, nrm))
+    p.add((V, Fs), mat, bone=bone, attrs={"along": np.clip(((V - c) @ nrm) / h, 0, 1)})
+
+
+def _flat_tube(p, mat, pts, r, bone, squash, n=18, ring=12):
+    """A tube flattened side to side (a beak, a blade): radii r (one per sample) along a smooth path."""
+    path = K.smooth_path([np.asarray(q, float) for q in pts], n)
+    V, Fs = K.tube(path, np.asarray(r, float), ring, up=(1.0, 0, 0), squash=squash)
+    p.add((V, Fs), mat, bone=bone, attrs={"along": np.concatenate([np.repeat(np.linspace(0, 1, n), ring), [0.0, 1.0]])})
+
+
+def _carapace(Q, w, hz, y0, z0, y1, z1, k, taper=(1.0, 1.0, 1.0, 1.0, 1.0)):
+    """A broad shell over the trunk: end-to-end capsules (chest, spine_02, spine_01, pelvis, for the weights) w wide and
+    hz deep (half sizes) from (y0, z0) to (y1, z1), scaled by `taper` at each joint (continuous sections, so no waist
+    where they meet)."""
+    r, td, ratio = (w, (0, 0, 1.0), hz / w) if hz <= w else (hz, (1.0, 0, 0), w / hz)
+    P = [np.array([0.0, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t]) for t in (0.0, 0.25, 0.5, 0.75, 1.0)]
+    for i, bone in enumerate(("chest", "spine_02", "spine_01", "pelvis")):
+        Q.S.add(Quad._flat_cone(P[i], P[i + 1], r * taper[i], r * taper[i + 1], td, ratio), k, bone, 0.15 * Q.u)
+
+
+def _frill_field(M, X, e2, nF, Rs, ax, ay, t, n_sc, amp):
+    """A curved bony plate: part of a sphere of radius Rs round M (concave toward nF), an ellipse ax (along X) by ay
+    (along e2) in arc length, the upper rim scalloped (n_sc bumps round the whole ellipse, amp of its radius), thicker
+    toward the middle. Returns (field, rho): rho(P) is the elliptic radius (0 at the middle, 1 at the rim)."""
+    C = A(np.asarray(M, float) + np.asarray(nF, float) * Rs); Xa, E2, Ax = A(X), A(e2), A(-np.asarray(nF, float))
+
+    def coords(P):
+        v = P - C
+        r = np.linalg.norm(v, axis=1) + 1e-9
+        wa = v @ Ax
+        return r, Rs * np.arctan2(v @ Xa, wa) / ax, Rs * np.arctan2(v @ E2, wa) / ay
+
+    def rho(P):
+        _, a, b = coords(P)
+        return np.sqrt(a * a + b * b)
+
+    def f(P):
+        r, a, b = coords(P)
+        ro = np.sqrt(a * a + b * b)
+        phi = np.arctan2(b, a)
+        up = np.clip((np.sin(phi) + 0.35) / 0.7, 0, 1)
+        rim = 1.0 + amp * up * (np.abs(np.cos(phi * n_sc / 2)) ** 3 - 0.5)
+        d_rim = (ro - rim) * min(ax, ay) * 0.7
+        d_sh = np.abs(r - Rs) - t * (1.0 - 0.5 * np.clip(ro, 0, 1))
+        return np.maximum(d_sh, d_rim).astype(K.F)
+    return f, rho
+
+
+def _ceratops(Q, E):
+    """A triceratops head in Q.S (Quad head_style "none"): a short thick neck hidden under the frill, a long deep skull
+    (cranium, cheeks flaring to a jugal point, a narrow deep face and snout), a toothless jaw, horn bosses over the
+    eyes and the great curved neck frill with a scalloped rim rising behind the skull. Sets Q.cera (horn roots and the
+    beak for _extras), Q.frill (its field, for the colour band), Q.EYES, Q.NOSE, Q.MOUTH."""
+    C_ = E["ceratops"]
+    u = Q.u
+    H, hp, X, Rh, e, rb, fc = _head_kit(Q)
+    S, HF, HU = Q.S, Q.HF, Q.HU
+    a = Q.N0 + np.array([0, 0.08, -0.12]) * u
+    S.add(Quad._flat_cone(a, Q.N1, 0.22 * u, 0.19 * u, X, 0.9), 0.08 * u, "neck_01", 0.15 * u)
+    S.add(Quad._flat_cone(Q.N1, hp(0.45, 0, -0.3), 0.19 * u, 0.5 * H, X, 0.9), 0.08 * u, "neck_02", 0.12 * u)
+    e(0.45, 0, 0.0, (0.46, 0.5, 0.5), 0.25)                                    # back of the skull
+    e(0.85, 0, -0.32, (0.48, 0.55, 0.42), 0.25)                                # cheeks and jaw muscles
+    fc((0.6, 0, -0.05), (1.75, 0, -0.28), 0.42, 0.24, 0.72)                    # the deep, narrow face
+    fc((0.85, 0, -0.58), (1.8, 0, -0.66), 0.26, 0.14, 0.95)                    # lower jaw
+    e(1.65, 0, -0.22, (0.2, 0.4, 0.42), 0.2)                                   # the snout, deep
+    bb = math.sqrt(Q.bulk); r_ = 0.15 * u * bb                                 # the back line, rising smoothly to the hips
+    za, zb = Q.height - 0.03 * u - 0.6 * r_, Q.H["top"][2] + 0.02 * u - 0.6 * r_
+    S.add(Quad._flat_cone(np.array([0, Q.Ys + 0.2 * u, za]), np.array([0, Q.Yh - 0.1 * u, zb]), r_, r_, (0, 0, 1.0), 0.6), 0.1 * u, "spine_02", 0.15 * u)
+    for sg in (1, -1):
+        e(0.8, sg * 0.3, 0.3, (0.17, 0.22, 0.18), 0.12)                        # horn bosses over the eyes
+        S.add(cone(hp(0.8, sg * 0.36, -0.28), hp(0.9, sg * 0.66, -0.66), 0.2 * H, 0.05 * H), 0.12 * H, "head", 0.4 * H)   # jugal point
+    sz = C_.get("frill", 1.0)                                                  # the frill: rising up and back from the skull roof
+    e2 = unit(HU - HF * 1.5); nF = unit(HF + HU * 1.5)
+    M = hp(0.3, 0, 0.15) + e2 * 0.85 * H * sz
+    ff, rho = _frill_field(M, X, e2, nF, 2.6 * H, 1.22 * H * sz, 1.0 * H * sz, 0.075 * H, 26, 0.16)
+    S.add(ff, 0.14 * H, "head", 0.5 * H)
+    Q.frill = (ff, rho)
+    Q.EYES = []
+    for sg in (1, -1):
+        _eye(Q, hp(0.85, sg * 0.1, 0.08), unit(X * sg + HF * 0.35 + HU * 0.05), 0.05 * H * Q.eyes)
+    for sg in (1, -1):                                                         # nostril: high on the side of the snout
+        o = S.trace(hp(1.55, 0, 0.0), unit(X * sg + HF * 0.3), u)
+        S.cut(ellipsoid(o, np.array((0.06, 0.12, 0.08)) * H, Rh), 0.01 * H)
+    Q.NOSE = hp(2.1, 0, -0.35)
+    Q.MOUTH = [np.array([S.trace(hp(f, 0, -0.47 - 0.05 * sstep(1.3, 1.8, f)), X * sg, u) for f in np.linspace(0.95, 1.85, 30)]) for sg in (1, -1)]
+    for M_ in Q.MOUTH:
+        S.cut(chain(M_, [0.025 * H] * len(M_)), 0.015 * H)
+    Q.bare_regions.append((Q._near_mouth, 0.6))
+    brow = []
+    for sg in (1, -1):
+        b = S.trace(hp(0.8, sg * 0.3, 0.2), unit(HU + X * sg * 0.3), u) - HU * 0.06 * H
+        brow.append((sg, b))
+    nose = S.trace(hp(1.62, 0, 0.0), unit(HU + HF * 0.25), u) - HU * 0.05 * H
+    Q.cera = dict(brow=brow, nose=nose, H=H, size_brow=C_.get("brow", 1.0), size_nose=C_.get("nose", 1.0),
+                  beak=[([hp(1.55, 0, 0.0), hp(1.93, 0, -0.1), hp(2.1, 0, -0.32), hp(2.04, 0, -0.52)], (0.24, 0.05), 0.55),
+                        ([hp(1.55, 0, -0.74), hp(1.88, 0, -0.76), hp(2.05, 0, -0.66)], (0.17, 0.04), 0.7)])
+
+
+def _ankylo(Q, E):
+    """An ankylosaur: a broad low carapace over the trunk and a small broad armoured head (a wide flat skull widest at
+    the back, a short snout to a narrow beak, brow ridges). The armour (osteoderm rows, flank spikes, neck rings, head
+    horns, tail club) is parts: _extras "ankylo_armor". Sets Q.anky, Q.EYES, Q.NOSE, Q.MOUTH."""
+    P_ = E["ankylo"]
+    u, hs = Q.u, Q.height
+    S = Q.S
+    w = P_.get("wide", 0.44) * u
+    zc = hs - 0.3 * u
+    _carapace(Q, w, 0.25 * u, Q.Ys + 0.25 * u, zc, Q.Yh - 0.02 * u, zc + 0.02 * u, 0.1 * u, taper=(0.72, 0.86, 0.96, 1.0, 0.97))
+    Q.anky = dict(w=w, zc=zc)
+    H, hp, X, Rh, e, rb, fc = _head_kit(Q)
+    HF, HU = Q.HF, Q.HU
+    a = Q.N0 + np.array([0, 0.06, -0.08]) * u
+    S.add(Quad._flat_cone(a, Q.N1, 0.16 * u, 0.14 * u, (0, 0, 1.0), 0.75), 0.06 * u, "neck_01", 0.12 * u)
+    S.add(Quad._flat_cone(Q.N1, hp(0.4, 0, -0.1), 0.14 * u, 0.6 * H, (0, 0, 1.0), 0.75), 0.06 * u, "neck_02", 0.1 * u)
+    rb(0.5, 0, 0.0, (0.8, 0.5, 0.36), 0.22, 0.15)                              # broad flat skull, widest at the back
+    S.add(Quad._flat_cone(hp(0.7, 0, -0.05), hp(1.45, 0, -0.12), 0.62 * H, 0.3 * H, HU, 0.6), 0.15 * H, "head", 0.5 * H)   # snout
+    e(0.95, 0, -0.3, (0.5, 0.52, 0.2), 0.12)                                   # jaw
+    e(1.5, 0, -0.2, (0.2, 0.14, 0.18), 0.08)                                   # beak tip
+    for sg in (1, -1):
+        e(0.72, sg * 0.46, 0.2, (0.2, 0.3, 0.13), 0.08)                        # brow ridges
+    Q.EYES = []
+    for sg in (1, -1):
+        _eye(Q, hp(0.78, sg * 0.25, 0.0), unit(X * sg + HF * 0.3 + HU * 0.05), 0.05 * H * Q.eyes)
+    Q.NOSE = hp(1.62, 0, -0.18)
+    Q.MOUTH = [np.array([S.trace(hp(f, 0, -0.3), X * sg, u) for f in np.linspace(0.75, 1.6, 30)]) for sg in (1, -1)]
+    for M_ in Q.MOUTH:
+        S.cut(chain(M_, [0.03 * H] * len(M_)), 0.015 * H)
+    Q.bare_regions.append((Q._near_mouth, 0.6))
+    horns = []
+    c0 = hp(0.45, 0, 0.0)
+    for sg in (1, -1):
+        for tgt, d, L, r in ((hp(0.12, sg * 0.75, 0.18), X * sg * 0.75 - HF * 0.55 + HU * 0.25, 0.45, 0.14),     # squamosal, back corner
+                             (hp(0.4, sg * 0.75, -0.28), X * sg * 0.6 - HU * 0.75 - HF * 0.1, 0.36, 0.12)):  # quadratojugal, below
+            b = S.trace(c0, unit(tgt - c0), u)
+            horns.append((b, unit(d), L * H, r * H))
+    Q.anky.update(horns=horns, H=H, hp=hp,
+                  beak=[([hp(1.25, 0, 0.02), hp(1.55, 0, -0.08), hp(1.68, 0, -0.26)], (0.2, 0.05), 0.65)])
+
+
+def _bulette(Q, E):
+    """A bulette: a high domed shell over the trunk (its plates, crest and claws are parts: _extras "bulette_shell")
+    and a huge wedge of a head with a gaping maw: a broad upper jaw hooked to a beak, the lower jaw dropped open, a dark
+    gullet; small eyes under a heavy brow. Sets Q.bul (tooth rows), Q.EYES, Q.NOSE, Q.MOUTH."""
+    B = E["bulette"]
+    u, hs = Q.u, Q.height
+    S = Q.S
+    bb = math.sqrt(Q.bulk)
+    _carapace(Q, 0.17 * u * bb, 0.17 * u, Q.Ys - 0.02 * u, hs - 0.1 * u, Q.Yh - 0.04 * u, hs - 0.2 * u - Q.croup_drop * u, 0.1 * u)
+    H, hp, X, Rh, e, rb, fc = _head_kit(Q)
+    HF, HU = Q.HF, Q.HU
+    a = Q.N0 + np.array([0, 0.06, -0.1]) * u
+    S.add(Quad._flat_cone(a, Q.N1, 0.21 * u, 0.2 * u, X, 0.95), 0.08 * u, "neck_01", 0.15 * u)
+    S.add(Quad._flat_cone(Q.N1, hp(0.4, 0, -0.25), 0.2 * u, 0.75 * H, X, 0.95), 0.08 * u, "neck_02", 0.12 * u)
+    e(0.45, 0, 0.0, (0.78, 0.62, 0.6), 0.25)                                   # broad back of the head
+    ua, ub = hp(0.5, 0, 0.05), hp(1.95, 0, -0.15)
+    upper = Quad._flat_cone(ua, ub, 0.74 * H, 0.16 * H, HU, 0.6)               # the upper jaw: a broad wedge
+    S.add(upper, 0.2 * H, "head", 0.5 * H)
+    e(1.98, 0, -0.28, (0.15, 0.13, 0.2), 0.1)                                  # the hooked beak tip
+    g = math.radians(B.get("gape", 28.0))
+    jd = unit(HF * math.cos(g) - HU * math.sin(g)); ju = unit(np.cross(jd, X))
+    hinge = hp(0.55, 0, -0.45)
+    lower = Quad._flat_cone(hinge, hinge + jd * 1.4 * H, 0.6 * H, 0.15 * H, ju, 0.5)
+    S.add(lower, 0.15 * H, "head", 0.5 * H)
+    bis = unit(HF * math.cos(g / 2) - HU * math.sin(g / 2)); bu = unit(np.cross(bis, X))
+    m0 = hp(0.7, 0, -0.4)
+    gul = Quad._flat_cone(m0, m0 + bis * 1.4 * H, 0.12 * H, 0.42 * H, bu, 0.55)  # the gullet, opening to the front
+    S.cut(gul, 0.06 * H)
+    Q.bare_regions.append((lambda P_, f=gul: 1.0 - (f(P_) + 0.0) / (0.06 * H), 1.0))
+    for sg in (1, -1):
+        e(0.95, sg * 0.42, 0.3, (0.22, 0.35, 0.14), 0.1)                       # heavy brow
+    Q.EYES = []
+    for sg in (1, -1):
+        _eye(Q, hp(1.0, sg * 0.25, 0.15), unit(X * sg + HF * 0.45 + HU * 0.15), 0.045 * H * Q.eyes)
+    Q.NOSE = hp(2.05, 0, -0.25)
+    Q.MOUTH = []
+    UJ = K.Shape(); UJ.add(upper); UJ.cut(gul, 0.06 * H)
+    LJ = K.Shape(); LJ.add(lower); LJ.cut(gul, 0.06 * H)
+    teeth = []
+    for sg in (1, -1):
+        for f in np.linspace(0.95, 1.85, 9):                                   # upper row, pointing down
+            t = (f - 0.5) / 1.45
+            o = ua + (ub - ua) * t
+            teeth.append((UJ.trace(o, unit(X * sg * 0.8 - HU * 0.6), H) - HU * 0.02 * H, unit(-HU - X * sg * 0.15), 1.0 - 0.4 * t))
+        for t in np.linspace(0.3, 0.9, 8):                                     # lower row, pointing up
+            o = hinge + jd * 1.4 * H * t
+            teeth.append((LJ.trace(o, unit(X * sg * 0.8 + ju * 0.6), H) + ju * 0.02 * H, unit(ju - X * sg * 0.15), 1.0 - 0.4 * t))
+    Q.bul = dict(teeth=teeth, H=H, hp=hp)
+
+
+def _ceratops_parts(Q, arm, p, horn, size):
+    """A triceratops's horns (two long brow horns rising and sweeping forward, a short nose horn) on `p`, and its
+    hooked parrot beak (upper rostral over the snout tip, lower predentary) as a dark keratin part."""
+    C_ = Q.cera; H, HF, HU = C_["H"], Q.HF, Q.HU
+    X = np.array([1.0, 0, 0])
+    for sg, b in C_["brow"]:
+        L = 1.45 * H * size * C_["size_brow"]
+        pts = [b, b + (HU * 0.85 + HF * 0.3 + X * sg * 0.12) * 0.3 * L, b + (HU * 0.62 + HF * 0.72 + X * sg * 0.14) * 0.68 * L,
+               b + (HU * 0.38 + HF * 0.96 + X * sg * 0.1) * L]
+        _tube_part(p, horn, pts, 0.17 * H * size, "head", 26, 14, 0.04)
+    b = C_["nose"]; L = 0.75 * H * size * C_["size_nose"]
+    _tube_part(p, horn, [b, b + (HU * 0.8 + HF * 0.3) * 0.5 * L, b + (HU * 0.8 + HF * 0.55) * L], 0.15 * H * size, "head", 14, 12, 0.05)
+    _beak_part(Q, arm, C_["beak"], H)
+
+
+def _beak_part(Q, arm, beaks, H):
+    bp = K.Part(f"{Q.prefix}_Beak")
+    bm = _ramp(f"{Q.prefix}_BeakMat", (0.015, 0.013, 0.012), (0.07, 0.06, 0.05))
+    for pts, (r0, r1), sq in beaks:
+        n = 18
+        _flat_tube(bp, bm, pts, np.linspace(r0, r1, n) ** 1.0 * H, "head", sq, n, 14)
+    bp.object(arm, sharp=50)
+
+
+def _ankylo_parts(Q, arm, p, horn, size):
+    """An ankylosaur's armour on `p`: transverse rows of keeled osteoderms over the carapace (spikier toward the
+    edge), a row of spikes along each flank (big ones at the shoulder), half-rings of plates on the neck, studs on the
+    skull and horns at its back corners, side spikes down the tail and the two-lobed bony club at its end; the beak."""
+    u, S = Q.u, Q.S
+    S0 = S.only(lambda b: b in ("chest", "spine_02", "spine_01", "pelvis"))
+    zc = Q.anky["zc"]
+    Ys, Yh = Q.Ys, Q.Yh
+    rows = np.linspace(Ys - 0.3 * u, Yh + 0.32 * u, 11)
+    for j, y in enumerate(rows):
+        n = 7 if j % 2 == 0 else 6
+        for a in np.linspace(-1.2, 1.2, n):
+            o = np.array([0.0, y, zc - 0.05 * u])
+            d = unit(np.array([math.sin(a), 0.0, math.cos(a)]))
+            c = S0.trace(o, d, 1.2 * u)
+            if np.linalg.norm(c - o) < 0.05 * u:
+                continue
+            nrm = unit(K.grad(S0, c[None].astype(K.F))[0])
+            edge = sstep(0.75, 1.2, abs(a))
+            _stud(p, horn, c, unit(nrm + np.array([0, 0.25 * edge, 0])), (0.062 - 0.017 * edge) * u * size, (0.03 + 0.05 * edge) * u * size, _tbone(Q, y))
+    for k, y in enumerate(np.linspace(Ys - 0.18 * u, Yh + 0.25 * u, 8)):          # flank spikes along the carapace rim
+        for sg in (1, -1):
+            o = np.array([0.0, y, zc])
+            c = S0.trace(o, unit(np.array([sg, 0.0, -0.05])), 1.5 * u)
+            big = k < 2
+            _stud(p, horn, c, unit(np.array([sg, 0.3 if big else 0.4, -0.05])), (0.055 if big else 0.045) * u * size,
+                  (0.22 if big else 0.15) * u * size, _tbone(Q, y), 10)
+    SN = S.only(lambda b: b in ("neck_01", "neck_02"))                            # neck half-rings
+    for t, bone in ((0.3, "neck_01"), (0.8, "neck_02")):
+        o = Q.N0 + (Q.N2 - Q.N0) * t
+        for a in (-1.15, -0.4, 0.4, 1.15):
+            c = SN.trace(o, unit(np.array([math.sin(a), 0, math.cos(a)])), u)
+            _stud(p, horn, c, unit(np.array([math.sin(a), 0.2, math.cos(a)])), 0.055 * u * size, 0.06 * u * size, bone)
+    A_ = Q.anky; H, hp = A_["H"], A_["hp"]
+    SH = S.only(lambda b: b == "head")
+    for f, x in ((0.3, 0.0), (0.4, 0.38), (0.4, -0.38), (0.75, 0.18), (0.75, -0.18), (1.1, 0.0)):   # skull studs
+        c = SH.trace(hp(f, x, -0.1), Q.HU, H * 2)
+        _stud(p, horn, c, unit(Q.HU + np.array([x, 0, 0])), 0.14 * H, 0.08 * H, "head")
+    for b, d, L, r in A_["horns"]:
+        _stud(p, horn, b, d, r * size, L * size, "head", 10, sink=0.5)
+    T = Q.TAIL; n = len(T) - 1
+    ST = S.only(lambda b: bool(b) and b.startswith("tail_"))
+    for i in range(n - 1):                                                       # tail: side spikes and top studs
+        c0 = (T[i] + T[i + 1]) / 2; bone = f"tail_{i + 1:02d}"
+        tdir = unit(T[i + 1] - T[i])
+        s_ = 1.0 - 0.6 * i / max(1, n - 2)
+        for sg in (1, -1):
+            c = ST.trace(c0, unit(np.array([sg, 0.0, 0.1])), u)
+            _stud(p, horn, c, unit(np.array([sg, 0.0, 0.05]) + tdir * 0.6), 0.035 * u * s_ * size, 0.09 * u * s_ * size, bone)
+        c = ST.trace(c0, (0, 0, 1.0), u)
+        _stud(p, horn, c, (0, 0, 1.0), 0.04 * u * s_ * size, 0.03 * u * s_ * size, bone)
+    tdir = unit(T[-1] - T[-2]); c0 = T[-1] - tdir * 0.02 * u; bone = f"tail_{n:02d}"
+    for off, r, sq in (((0.11, 0.0, 0.0), 0.14, (1.0, 1.2, 0.6)), ((-0.11, 0.0, 0.0), 0.14, (1.0, 1.2, 0.6)),
+                       ((0.0, 0.13, 0.0), 0.09, (1.0, 1.0, 0.7)), ((0.0, -0.08, 0.0), 0.08, (1.2, 1.0, 0.75))):
+        V, Fs = K.ball(c0 + np.array(off) * 1.35 * u * size, r * 1.35 * u * size, 18, squash=sq)
+        p.add((V, Fs), horn, bone=bone, attrs={"along": np.full(len(V), 0.55)})
+    _beak_part(Q, arm, A_["beak"], H)
+
+
+def _bulette_parts(Q, arm, p, horn, size):
+    """A bulette's armour on `p`: overlapping shell plates across the back (each band's rear edge raised over the
+    next), helm plates over the head, a crest of tall swept-back blades down the spine; its teeth and the big digging
+    claws (front larger) as their own parts."""
+    u, S = Q.u, Q.S
+    S0 = S.only(lambda b: b in ("chest", "spine_02", "spine_01", "pelvis", "neck_01", "neck_02"))
+    zc = Q.height * 0.55
+    nb = 7
+    y0s = np.linspace(Q.Ys - 0.3 * u, Q.Yh + 0.05 * u, nb)
+    sp = y0s[1] - y0s[0]
+    for i, y0 in enumerate(y0s):
+        nu, nv = 18, 4
+        G = np.zeros((nu, nv, 3)); al = np.zeros((nu, nv))
+        for a_i, a in enumerate(np.linspace(-1.35, 1.35, nu)):
+            d = np.array([math.sin(a), 0, math.cos(a)])
+            for j, s_ in enumerate(np.linspace(0, 1, nv)):
+                y = y0 + sp * 1.35 * s_
+                o = np.array([0.0, y, zc])
+                c = S0.trace(o, d, 1.5 * u)
+                G[a_i, j] = c + d * (0.006 * u + 0.045 * u * s_ ** 1.5)
+                al[a_i, j] = s_
+        V, Fs = K.sheet(G, 0.03 * u)
+        p.add((V, Fs), horn, bone=_tbone(Q, y0 + sp * 0.6), attrs={"along": np.concatenate([al.ravel(), al.ravel()])})
+    B = Q.bul; H, hp = B["H"], B["hp"]
+    SH = S.only(lambda b: b == "head")
+    X, HF, HU = np.array([1.0, 0, 0]), Q.HF, Q.HU
+    for f0, f1 in ((0.15, 0.85), (0.7, 1.4)):                                    # helm plates over the head
+        nu, nv = 16, 4
+        G = np.zeros((nu, nv, 3)); al = np.zeros((nu, nv))
+        for a_i, a in enumerate(np.linspace(-1.05, 1.05, nu)):
+            d = X * math.sin(a) + HU * math.cos(a)
+            for j, s_ in enumerate(np.linspace(0, 1, nv)):
+                f = f1 - (f1 - f0) * s_                                         # front edge first: the back edge lifts
+                c = SH.trace(hp(f, 0, -0.1), d, 2 * H)
+                G[a_i, j] = c + d * (0.015 * H + 0.08 * H * s_ ** 1.5)
+                al[a_i, j] = s_
+        V, Fs = K.sheet(G, 0.06 * H, flip=True)
+        p.add((V, Fs), horn, bone="head", attrs={"along": np.concatenate([al.ravel(), al.ravel()])})
+    mid = (Q.Ys + Q.Yh) / 2
+    for k, (t, h) in enumerate(zip(np.linspace(0.0, 1.0, 6), (0.16, 0.24, 0.28, 0.26, 0.2, 0.13))):   # the dorsal crest
+        y = Q.Ys - 0.05 * u + (mid + 0.25 * u - Q.Ys + 0.05 * u) * t
+        top = S0.trace(np.array([0, y, zc]), (0, 0, 1.0), 1.5 * u)
+        hh = h * u * size
+        pts = [top - np.array([0, 0, 0.04 * u]), top + np.array([0, 0.12, 0.55]) * hh, top + np.array([0, 0.35, 0.85]) * hh, top + np.array([0, 0.6, 1.0]) * hh]
+        _flat_tube(p, horn, pts, np.linspace(0.42, 0.02, 16) * hh, _tbone(Q, y), 0.22, 16, 12)
+    tp = K.Part(f"{Q.prefix}_Teeth")
+    tm = _ramp(f"{Q.prefix}_ToothMat", (0.5, 0.45, 0.35), (0.85, 0.82, 0.72))
+    for root, d, s_ in B["teeth"]:
+        L = 0.24 * H * s_
+        _tube_part(tp, tm, [root - d * 0.04 * H, root + d * 0.45 * L, root + d * L], 0.06 * H * s_, "head", 8, 8, 0.05)
+    tp.object(arm, sharp=50)
+    cp = K.Part(f"{Q.prefix}_BigClaws")
+    cm = _ramp(f"{Q.prefix}_ClawMat", (0.04, 0.035, 0.03), (0.4, 0.37, 0.3))
+    MIR = np.array([-1.0, 1.0, 1.0])
+    for leg in ("front_l", "front_r", "hind_l", "hind_r"):
+        sg = 1 if leg.endswith("_l") else -1
+        front = leg.startswith("front")
+        P = (Q.F if front else Q.H)["paw"] * (MIR if sg < 0 else 1.0)
+        c = np.array([P[0], P[1] - 0.01 * u, 0.05 * u])
+        rf = (0.066 if front else 0.062) * u * Q.leg_r * Q.paws
+        L, r = (0.17, 0.05) if front else (0.11, 0.036)
+        for a in (-38, 0, 38):
+            ar = math.radians(a)
+            d = np.array([math.sin(ar), -math.cos(ar), 0.0])
+            b = c + d * rf * 0.8 + np.array([0, 0, 0.04 * u])
+            pts = [b, b + d * L * u * 0.45 + np.array([0, 0, 0.035 * u]), b + d * L * u * 0.85 + np.array([0, 0, 0.0]),
+                   np.array([*(b + d * L * u * 0.95)[:2], 0.006 * u])]
+            _tube_part(cp, cm, pts, r * u * size, f"{leg}_foot", 14, 10, 0.12)
+    cp.object(arm, sharp=50)
+
+
 def _extras(Q, arm, E, horn):
     hp, H = Q.hp, Q.HS
     for kind, kw in E.get("extras", []):
@@ -757,6 +1132,12 @@ def _extras(Q, arm, E, horn):
                 club = T[-1]
                 V, Fs = K.ball(club, 0.11 * Q.u * size, 18, squash=(1.3, 1.0, 0.7))
                 p.add((V, Fs), horn, bone=f"tail_{len(T) - 1:02d}", attrs={"along": np.full(len(V), 0.4)})
+            elif kind == "ceratops" and sg > 0:
+                _ceratops_parts(Q, arm, p, horn, size)
+            elif kind == "ankylo_armor" and sg > 0:
+                _ankylo_parts(Q, arm, p, horn, size)
+            elif kind == "bulette_shell" and sg > 0:
+                _bulette_parts(Q, arm, p, horn, size)
             elif kind == "humps" and sg > 0:
                 for k in range(kw.get("n", 1)):
                     y = (Q.Ys + Q.Yh) / 2 + (0 if kw.get("n", 1) == 1 else (-0.15 + 0.3 * k) * Q.u)
@@ -893,6 +1274,12 @@ def make(mid):
             _rhino(Q, E)
         elif E.get("hippo"):
             _hippo(Q, E)
+        elif E.get("ceratops"):
+            _ceratops(Q, E)
+        elif E.get("ankylo"):
+            _ankylo(Q, E)
+        elif E.get("bulette"):
+            _bulette(Q, E)
         if E.get("head"):
             pass                                                                      # the head comes from wings.py
         elif q.get("legs") == "unguligrade" and q.get("muzzle", 1.0) > 1.3 and not q.get("equine"):   # a horse's deep wedge of a head
@@ -1038,6 +1425,12 @@ def _horn_mat(name, mid):
         return K.metal(name, (0.85, 0.65, 0.25), 0.25, scratches=0.1)
     if mid in ("boar", "giant-boar", "saber-toothed-tiger", "elephant", "mammoth", "warhorse-skeleton"):
         return _ramp(name, (0.75, 0.68, 0.52), (0.9, 0.86, 0.75))
+    if mid == "triceratops":                                        # horn: dark root, pale worn tip
+        return _ramp(name, (0.05, 0.042, 0.03), (0.42, 0.39, 0.33))
+    if mid == "ankylosaurus":                                       # osteoderms: bone brown, paler crests
+        return _ramp(name, (0.12, 0.09, 0.06), (0.45, 0.39, 0.29))
+    if mid == "bulette":                                            # shell plates: blue-grey, paler edges
+        return _ramp(name, (0.035, 0.05, 0.07), (0.15, 0.18, 0.21))
     if mid == "rhinoceros":                                         # keratin: dark grey-brown, paler worn tip
         return _ramp(name, (0.07, 0.06, 0.05), (0.32, 0.29, 0.25))
     return _ramp(name, (0.18, 0.12, 0.07), (0.62, 0.55, 0.42))
