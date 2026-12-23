@@ -620,9 +620,10 @@ FOLK.update({
                        mats={"membrane": ("stone", (0.15, 0.15, 0.14), 20.0), "horn": ("stone", (0.12, 0.12, 0.11), 30.0), "skin2": ("stone", (0.17, 0.17, 0.16), 20.0),
                              "wingbone": ("stone", (0.15, 0.15, 0.14), 20.0)},
                        glow=0.0, eye=(0.1, 0.1, 0.1), bulk=1.2, shoulders=1.15, brow=1.6, mouth=1.3),
-    "dretch": _fiend("a dretch: a small 1.2 m potbellied demon with sagging grey-pink skin, spindly limbs, a bald head and a "
-                     "sullen fanged face", 1.2, (0.3, 0.2, 0.2), wings=None, horns=None, tail=0, eye=(0.7, 0.6, 0.1), glow=0.0,
-                     belly=1.4, bulk=0.85, arms=1.1, mouth=1.3, head=1.15),
+    "dretch": _fiend("a dretch: a small, squat 1 m potbellied demon hunched over, sagging mottled grey-green skin, spindly limbs, a "
+                     "bald lumpy head and a sullen fanged face", 0.95, (0.075, 0.095, 0.05), wings=None, horns=None, tail=0,
+                     eye=(0.85, 0.7, 0.1), glow=1.5, belly=1.9, bulk=0.75, waist=1.2, arms=1.15, legs=0.78, hands=1.15, feet=1.2, mouth=1.4,
+                     head=1.2, hump=0.9, stoop=0.9, brow=1.6, jaw=1.25, cheek=1.15, nose=1.2, eyes=0.8, ear=0.8, tusks=0.22, claws=0.02),
     "half-dragon": _fiend("a half-dragon warrior: a human-shaped body covered in red scales, a crest of small horns, a long scaly "
                           "tail, slit-pupil eyes; plate armour on the chest and shoulders", 1.95, (0.09, 0.01, 0.005), wings=None,
                           horns=("swept", 1.1), tail=1.3, eye=(1.0, 0.6, 0.05),
@@ -644,14 +645,14 @@ FOLK.update({
     "magmin": dict(look="a magmin: a squat 1 m elemental of cooling black lava crust split by glowing orange cracks, a lumpy head "
                         "with bright eye holes",
                    body=dict(height=1.0, bulk=1.4, legs=0.8, head=1.3, nose=0.6, snub=1.0, lips=0.3, brow=1.4, hands=1.2),
-                   skin=(0.03, 0.02, 0.02), skin_mat=("stone", (0.04, 0.025, 0.02), 25.0), eye=(1.0, 0.5, 0.05), eye_glow=8.0, hair=None, beard=None,
-                   mats={}, wear=[]),
+                   skin=(0.03, 0.02, 0.02), skin_mat=("magma", (0.04, 0.025, 0.02), 9.0), eye=(1.0, 0.65, 0.1), eye_glow=10.0, hair=None, beard=None,
+                   mats={"fire": ("fire", (1.0, 0.35, 0.04), 6.0)}, wear=[("flames", "fire", dict(n=13, size=1.2, shoulders=True))]),
     "sprite": dict(look="a sprite: a 30 cm fey with pale green skin, pointed ears, dragonfly wings, a leaf tunic, a tiny bow (prop)",
                    body=dict(height=0.3, bulk=0.8, head=1.25, ears="point", ear=1.4, eyes=1.25),
                    skin=(0.25, 0.32, 0.18), eye=(0.2, 0.5, 0.15), hair=("short", (0.15, 0.3, 0.08)), beard=None,
-                   mats={"leaf": ("cloth", (0.06, 0.18, 0.04)), "wingbone": ("skin", (0.3, 0.35, 0.25)), "wingfilm": ("feather", (0.4, 0.55, 0.5), (0.85, 0.9, 0.9))},
+                   mats={"leaf": ("cloth", (0.06, 0.18, 0.04)), "wingbone": ("skin", (0.12, 0.16, 0.1)), "wingfilm": ("film", (0.45, 0.62, 0.58))},
                    wear=[("shirt", "leaf", dict(sleeves="none", hem=None)), ("skirt", "leaf", dict(z1="midthigh", hem_ragged=0.04)),
-                         ("wings", "wingbone", dict(kind="feather", span=0.9, membrane="wingfilm"))]),
+                         ("wings", "wingbone", dict(kind="insect", span=1.15, membrane="wingfilm"))]),
     "deva": _angel("a deva: an angel 1.8 m tall with silvery-blue skin, long white hair, glowing eyes, great white feathered wings, "
                    "silver armour over white robes", 1.8, (0.22, 0.26, 0.32), (0.6, 0.6, 0.6), (0.6, 0.62, 0.66), (0.6, 0.6, 0.58), "white", (0.6, 0.8, 1.0)),
     "planetar": _angel("a planetar: an angel 2.7 m tall with emerald skin, a bald head, glowing eyes, white feathered wings, gold "
@@ -672,13 +673,17 @@ FOLK.update({
                           ("wings", "wingbone", dict(kind="feather", span=1.3, membrane="feather", droop=1.0))]),
 })
 
-def _were(look, height, fur, snout, snout_len=1.0, hair=("wild", None), ears=("point", 1.3), wear=None, mats=None, tail=None, skin=None,
-          eye=(0.75, 0.5, 0.05), glow=0.0, beard=None, pelt=None, **body):
-    """A beast-headed humanoid in a fur pelt: fur = (base, dark, pale)."""
+def _were(look, height, fur, snout, snout_len=1.0, hair=None, ears=("point", 1.3), wear=None, mats=None, tail=None, skin=None,
+          eye=(0.75, 0.5, 0.05), glow=0.0, beard=None, pelt=None, accent=None, **body):
+    """A beast-headed humanoid in a fur pelt: fur = (base, dark, pale), accent = the colour of stripes / spots.
+    The beast snouts (humanoid.BEAST_KINDS) go with pelt face="fur" (or "bare" for apes): the whole head is furred,
+    the eyes, nose and mouth left open, instead of a fur hood round a bare mask."""
     base, dark, pale = (tuple(c * 0.6 for c in fur[0]), fur[1], tuple(c * 0.7 for c in fur[2]))
     b = dict(height=height, snout=snout, snout_len=snout_len, ears=ears[0], ear=ears[1], brow=1.3, nose=0.8, lips=0.6, mouth=1.2)
+    if snout in ("wolf", "hyena", "rat", "bear", "tiger", "pig"):
+        b.update(lid=28.0, lid_low=34.0)                           # open, alert eyes (the default lids droop half shut)
     b.update(body)
-    M = {"pelt": ("fur", base, dark, pale), "skin2": ("skin", (0.3, 0.17, 0.15))}
+    M = {"pelt": ("fur", base, dark, pale) + ((accent,) if accent else ()), "skin2": ("skin", (0.3, 0.17, 0.15))}
     M.update(mats or {})
     W = [("pelt", "pelt", dict({"head": True}, **(pelt or {})))] + list(wear or [])
     if tail:
@@ -692,36 +697,52 @@ _TORN = [("trousers", "rags", dict(bottom="knee", off=0.04, folds=0.008)), ("bel
 
 FOLK.update({
     "werewolf": _were("a werewolf in hybrid form: a 2 m wolf-headed man with shaggy grey-brown fur, a long snarling muzzle, tall ears, "
-                      "clawed hands, torn trousers", 1.95, ((0.1, 0.08, 0.055), (0.03, 0.025, 0.018), (0.3, 0.27, 0.22)), "canine", 1.15,
-                      hair=None, ears=("point", 1.8), mats=_RAGS, wear=_TORN + [("ears_long", "pelt", dict(length=0.9, upright=True))], tail=(0.6, 0.06), bulk=1.2, shoulders=1.12, hands=1.2, pelt=dict(depth=0.035, cell=0.05)),
+                      "clawed hands, torn trousers", 1.95, ((0.1, 0.08, 0.055), (0.03, 0.025, 0.018), (0.3, 0.27, 0.22)), "wolf", 1.1,
+                      ears=("point", 0.6), mats=_RAGS, wear=_TORN + [("ears_long", "pelt", dict(length=0.95, upright=True, tone=0.75))],
+                      tail=(0.6, 0.06), bulk=1.2, shoulders=1.12, hands=1.2, claws=0.03, nosepad=0.02, eyes=1.1, eye=(0.85, 0.6, 0.08), glow=1.5,
+                      pelt=dict(depth=0.035, cell=0.05, face="fur", muzzle=0.2)),
     "werebear": _were("a werebear in hybrid form: a 2.3 m hulking bear-headed man with thick brown fur, a broad bear muzzle, small "
                       "round ears, huge clawed hands, torn trousers", 2.3, ((0.12, 0.07, 0.035), (0.04, 0.025, 0.015), (0.25, 0.17, 0.1)),
-                      "canine", 0.6, ears=("round", 1.0), mats=_RAGS, wear=_TORN, bulk=1.6, shoulders=1.25, hands=1.35, neck=1.3, belly=0.6,
-                      pelt=dict(depth=0.04)),
+                      "bear", 1.0, ears=("round", 0.5), mats=_RAGS,
+                      wear=_TORN + [("ears_long", "pelt", dict(length=0.55, upright=True, shape="round", spread=0.3, width=1.15, tone=0.7))],
+                      bulk=1.6, shoulders=1.25, hands=1.35, neck=1.3, belly=0.6, claws=0.04, nosepad=0.026, eye=(0.6, 0.35, 0.06), glow=1.0,
+                      pelt=dict(depth=0.04, face="fur", muzzle=0.32)),
     "wereboar": _were("a wereboar in hybrid form: a stocky 1.9 m boar-headed man with coarse black bristles, a flat snout, small eyes, "
-                      "torn trousers", 1.9, ((0.05, 0.04, 0.035), (0.015, 0.012, 0.01), (0.15, 0.12, 0.1)), "boar", 1.0, hair=("short", None),
-                      ears=("point", 1.0), mats=_RAGS, wear=_TORN, bulk=1.45, shoulders=1.15, neck=1.35, belly=0.8, eyes=0.75),
+                      "tusks, torn trousers", 1.9, ((0.05, 0.04, 0.035), (0.015, 0.012, 0.01), (0.15, 0.12, 0.1)), "pig", 1.0,
+                      ears=("round", 0.5), skin=(0.1, 0.06, 0.055), mats=_RAGS,
+                      wear=_TORN + [("ears_long", "pelt", dict(length=0.85, upright=True, spread=0.6, width=1.15, tone=0.6))],
+                      bulk=1.45, shoulders=1.15, neck=1.35, belly=0.8, eyes=0.95, tusks=1.0, eye=(0.8, 0.15, 0.03), glow=4.0,
+                      pelt=dict(depth=0.03, face="fur", muzzle=0.55, mane=1.3)),
     "wererat": _were("a wererat in hybrid form: a lean 1.6 m rat-headed man with greasy grey-brown fur, a long twitching snout, big "
                      "round ears, a bare pink tail, ragged clothes", 1.6, ((0.13, 0.11, 0.09), (0.04, 0.035, 0.03), (0.3, 0.27, 0.23)),
-                     "canine", 1.0, hair=None, ears=("round", 1.7), mats=_RAGS, wear=[("shirt", "rags", dict(sleeves="short", off=0.035))] + _TORN + [("tail", "skin2", dict(length=0.9, r=0.018))],
-                     tail=None, bulk=0.85, snub=0.0, eyes=0.9),
-    "weretiger": _were("a weretiger in hybrid form: a powerful 2 m tiger-headed man with orange fur, a short feline muzzle, round ears, "
-                       "amber eyes, torn trousers", 1.95, ((0.4, 0.17, 0.03), (0.03, 0.02, 0.015), (0.75, 0.68, 0.55)), "cat", 1.0,
-                       hair=None, ears=("round", 1.2), mats=_RAGS, wear=_TORN, tail=(0.9, 0.035), bulk=1.25, shoulders=1.12, eye=(0.85, 0.55, 0.05)),
+                     "rat", 1.0, ears=("round", 0.4), mats=_RAGS,
+                     wear=[("shirt", "rags", dict(sleeves="short", off=0.035))] + _TORN + [("tail", "skin2", dict(length=0.9, r=0.018)),
+                           ("ears_long", "skin2", dict(length=0.55, upright=True, shape="round", spread=0.5, width=1.25))],
+                     tail=None, bulk=0.85, eyes=0.9, claws=0.025, nosepad=0.02, nosepad_col=(0.25, 0.07, 0.07), eye=(0.7, 0.08, 0.05), glow=1.5,
+                     pelt=dict(face="fur", muzzle=0.35)),
+    "weretiger": _were("a weretiger in hybrid form: a powerful 2 m tiger-headed man with orange fur striped black, a white muzzle, a short "
+                       "feline muzzle, round ears, amber eyes, torn trousers", 1.95, ((0.4, 0.17, 0.03), (0.03, 0.02, 0.015), (0.75, 0.68, 0.55)),
+                       "tiger", 1.0, ears=("round", 0.5), mats=_RAGS, accent=(0.012, 0.009, 0.007),
+                       wear=_TORN + [("ears_long", "pelt", dict(length=0.42, upright=True, shape="round", spread=0.45, tone=0.6))],
+                       tail=(0.9, 0.035), bulk=1.25, shoulders=1.12, claws=0.03, nosepad=0.017, nosepad_col=(0.2, 0.06, 0.05), eyes=1.1,
+                       eye=(0.85, 0.55, 0.05), glow=1.5, pelt=dict(face="fur", muzzle=0.03, pattern="stripes", belly=0.15)),
     "gnoll-warrior": _were("a gnoll: a 2.1 m hunched hyena-headed humanoid with spotted yellow-tan fur, a dark bristly mane, a long "
-                           "muzzle, studded hide armour", 2.1, ((0.38, 0.28, 0.14), (0.08, 0.06, 0.035), (0.55, 0.45, 0.3)), "canine", 1.0,
-                           hair=("wild", (0.05, 0.035, 0.02)), ears=("round", 1.4), bulk=0.95, shoulders=1.05, arms=1.1,
+                           "dark muzzle, round ears, studded hide armour", 2.1, ((0.38, 0.28, 0.14), (0.008, 0.006, 0.0035), (0.55, 0.45, 0.3)),
+                           "hyena", 1.0, ears=("round", 0.5), bulk=0.95, shoulders=1.05, arms=1.1, hump=0.5, claws=0.03, nosepad=0.022,
+                           eye=(0.8, 0.55, 0.05), glow=1.5, accent=(0.007, 0.005, 0.003),
                            mats={"hide": ("leather", (0.14, 0.09, 0.05)), "dark": ("leather", (0.04, 0.03, 0.02)), "iron": ("metal", (0.2, 0.19, 0.18))},
                            wear=[("trousers", "hide", dict(bottom="knee", off=0.04)), ("shirt", "hide", dict(sleeves="none", off=0.045, hem=None, folds=0.0)),
-                                 ("bracers", "dark", {}), ("belt", "dark", dict(buckle="iron")), ("ears_long", "pelt", dict(length=0.8, upright=True))]),
+                                 ("bracers", "dark", {}), ("belt", "dark", dict(buckle="iron")),
+                                 ("ears_long", "pelt", dict(length=0.6, upright=True, shape="round", spread=0.15, tone=0.85))],
+                           pelt=dict(face="fur", muzzle=1.0, pattern="spots", mane=1.6)),
     "ape": _were("an ape: a 1.5 m gorilla-like ape with coarse black fur, a heavy brow, a protruding grey muzzle, long arms, bare "
-                 "dark grey hands and face", 1.5, ((0.03, 0.028, 0.026), (0.01, 0.01, 0.01), (0.1, 0.095, 0.09)), "ape", 1.0, hair=("short", None),
-                 ears=("round", 0.7), skin=(0.07, 0.065, 0.06), bulk=1.5, shoulders=1.3, arms=1.35, legs=0.72, hands=1.3, neck=1.4, belly=0.7,
-                 eye=(0.15, 0.08, 0.03)),
+                 "dark grey hands and face", 1.5, ((0.03, 0.028, 0.026), (0.01, 0.01, 0.01), (0.1, 0.095, 0.09)), "gorilla", 1.0,
+                 ears=("round", 0.7), skin=(0.045, 0.042, 0.04), bulk=1.5, shoulders=1.3, arms=1.35, legs=0.72, hands=1.3, neck=1.4, belly=0.7,
+                 eye=(0.3, 0.15, 0.05), eyes=0.9, brow=1.5, pelt=dict(face="bare")),
     "giant-ape": _were("a giant ape: a 5 m gorilla-like ape with coarse black fur greying on the back, a heavy brow, a protruding grey "
-                       "muzzle, enormous long arms", 5.0, ((0.035, 0.032, 0.03), (0.01, 0.01, 0.01), (0.14, 0.13, 0.12)), "ape", 1.0,
-                       hair=("short", None), ears=("round", 0.7), skin=(0.07, 0.065, 0.06), bulk=1.6, shoulders=1.35, arms=1.35, legs=0.72,
-                       hands=1.3, neck=1.45, belly=0.7, eye=(0.15, 0.08, 0.03)),
+                       "muzzle, enormous long arms", 5.0, ((0.035, 0.032, 0.03), (0.01, 0.01, 0.01), (0.14, 0.13, 0.12)), "gorilla", 1.0,
+                       ears=("round", 0.7), skin=(0.045, 0.042, 0.04), bulk=1.6, shoulders=1.35, arms=1.35, legs=0.72,
+                       hands=1.3, neck=1.45, belly=0.7, eye=(0.3, 0.15, 0.05), eyes=0.9, brow=1.5, pelt=dict(face="bare")),
     "minotaur-of-baphomet": _were("a minotaur: a 2.7 m bull-headed giant with shaggy dark brown fur, long curving horns, a ring through "
                                   "its nose, a leather kilt and harness", 2.7, ((0.1, 0.06, 0.035), (0.03, 0.02, 0.012), (0.22, 0.15, 0.09)),
                                   "bull", 1.0, hair=("wild", None), ears=("point", 1.2), bulk=1.55, shoulders=1.25, neck=1.4, hands=1.25,
@@ -730,19 +751,24 @@ FOLK.update({
                                   wear=[("horns", "horn", dict(kind="bull", size=1.5)), ("skirt", "kilt", dict(z1="knee", loose=0.8)),
                                         ("belt", "kilt", dict(buckle="iron")), ("baldric", "kilt", {}), ("bracers", "iron", {})]),
     "rakshasa": _were("a rakshasa: a tiger-headed fiend with orange and black-striped fur, backward-bending fingers, amber eyes, "
-                      "rich layered silk robes of crimson and gold", 1.9, ((0.42, 0.18, 0.03), (0.03, 0.02, 0.015), (0.8, 0.72, 0.6)), "cat", 1.0,
-                      hair=None, ears=("round", 1.2), eye=(0.9, 0.6, 0.05), glow=2.0,
+                      "rich layered silk robes of crimson and gold", 1.9, ((0.42, 0.18, 0.03), (0.03, 0.02, 0.015), (0.8, 0.72, 0.6)), "tiger", 1.0,
+                      ears=("round", 0.5), eye=(0.9, 0.6, 0.05), glow=2.0, accent=(0.012, 0.009, 0.007), nosepad=0.017,
+                      nosepad_col=(0.2, 0.06, 0.05), eyes=1.1, claws=0.025, pelt=dict(face="fur", muzzle=0.03, pattern="stripes"),
                       mats={"silk": ("cloth", (0.3, 0.02, 0.03)), "over": ("cloth", (0.5, 0.35, 0.08)), "gold": ("metal", (0.75, 0.55, 0.18)),
                             "slip": ("leather", (0.25, 0.04, 0.03))},
                       wear=[("boots", "slip", dict(top="shin")), ("shirt", "silk", dict(sleeves="long", hem=None)),
                             ("skirt", "silk", dict(z1="ankle", loose=0.82, flare=0.07, trim="gold")),
-                            ("shirt", "over", dict(sleeves="none", off=0.03, hem=None, neck=0.06)), ("belt", "gold", dict(width=0.06))],
+                            ("shirt", "over", dict(sleeves="none", off=0.03, hem=None, neck=0.06)), ("belt", "gold", dict(width=0.06)),
+                            ("ears_long", "pelt", dict(length=0.42, upright=True, shape="round", spread=0.45, tone=0.6))],
                       bulk=1.05),
     "vrock": _were("a vrock: a 2.4 m vulture demon with scabby grey-green feathers, a long hooked beak on a bare red neck, huge "
-                   "ragged feathered wings, clawed hands and feet", 2.4, ((0.14, 0.15, 0.1), (0.04, 0.045, 0.03), (0.3, 0.3, 0.22)), "beak", 1.3,
-                   hair=None, ears=("round", 0.3), skin=(0.25, 0.06, 0.04), eye=(0.9, 0.2, 0.05), glow=3.0, bulk=1.1, neck=1.3, legs=0.85,
+                   "ragged feathered wings, clawed hands and feet", 2.4, ((0.14, 0.15, 0.1), (0.04, 0.045, 0.03), (0.3, 0.3, 0.22)), "vulture", 1.0,
+                   ears=("round", 0.2), skin=(0.16, 0.022, 0.015), eye=(0.9, 0.2, 0.05), glow=3.0, bulk=1.35, shoulders=1.2, neck=0.95,
+                   legs=0.85, arms=1.1, hands=1.2, head=0.85, stoop=0.9, nose=0.5, lips=0.3, chin=0.6, claws=0.04,
+                   beak_col=(0.24, 0.21, 0.13),
                    mats={"feather": ("feather", (0.08, 0.09, 0.06), (0.25, 0.26, 0.2)), "wingbone": ("skin", (0.1, 0.1, 0.07))},
-                   wear=[("wings", "wingbone", dict(kind="feather", span=1.8, membrane="feather", droop=1.0))]),
+                   wear=[("wings", "wingbone", dict(kind="feather", span=1.35, membrane="feather", droop=1.0))],
+                   pelt=dict(head=False, up=-0.07, depth=0.04, cell=0.055, feathers=1.0)),
     "hezrou": _fiend("a hezrou: a 2.4 m hulking toad-like demon with warty olive-green hide, a wide gaping mouth, a pale belly, "
                      "spines down the back, clawed hands", 2.4, (0.1, 0.13, 0.05), wings=None, horns=None, tail=0, eye=(0.8, 0.7, 0.1),
                      snout="toad", bulk=1.7, belly=1.3, shoulders=1.2, neck=1.5, legs=0.8, hands=1.3, mouth=1.6),
@@ -765,12 +791,19 @@ FOLK.update({
     "ice-mephit": _fiend("an ice mephit: a 1 m imp of jagged pale-blue ice, icicle horns and frosty translucent wings",
                          1.0, (0.45, 0.6, 0.75), wings=("bat", 0.7), horns=("straight", 0.9), tail=0, eye=(0.2, 0.4, 1.0), glow=3.0,
                          mats={"membrane": ("cloth", (0.5, 0.65, 0.8))}, bulk=0.7, head=1.3),
-    "magma-mephit": _fiend("a magma mephit: a 1 m imp of black crust and dripping glowing lava, stubby horns, bat wings",
-                           1.0, (0.05, 0.03, 0.02), wings=("bat", 0.7), horns=("small", 1.1), tail=0, eye=(1.0, 0.5, 0.05), glow=6.0,
-                           mats={"membrane": ("cloth", (0.5, 0.12, 0.02))}, bulk=0.8, head=1.3),
-    "steam-mephit": _fiend("a steam mephit: a 1 m imp of mottled pale grey-white skin wreathed in steam, gauzy wings, a pointed face",
-                           1.0, (0.55, 0.55, 0.56), wings=("bat", 0.7), horns=None, tail=0, eye=(0.6, 0.7, 0.9), glow=2.0,
-                           mats={"membrane": ("cloth", (0.7, 0.7, 0.72))}, bulk=0.65, head=1.3),
+    "magma-mephit": _fiend("a magma mephit: a 1 m imp of black crust split by glowing lava cracks, flames licking off its head and "
+                           "shoulders, stubby horns, bat wings", 1.0, (0.05, 0.03, 0.02), wings=("bat", 0.7), horns=("small", 1.1), tail=0,
+                           eye=(1.0, 0.6, 0.1), glow=8.0,
+                           mats={"membrane": ("magma", (0.04, 0.02, 0.012), 14.0), "skin2": ("magma", (0.04, 0.025, 0.018), 16.0),
+                                 "wingbone": ("magma", (0.03, 0.02, 0.014), 16.0), "fire": ("fire", (1.0, 0.35, 0.04), 6.0)},
+                           wear=[("flames", "fire", dict(n=9, size=0.9, shoulders=True))], bulk=0.8, head=1.3),
+    "steam-mephit": _fiend("a steam mephit: a 1 m imp of mottled pale blue-grey skin wreathed in drifting steam, gauzy wings, a "
+                           "pointed face", 1.0, (0.11, 0.15, 0.2), wings=("bat", 0.7), horns=None, tail=0, eye=(0.6, 0.8, 1.0), glow=3.0,
+                           mats={"membrane": ("steam", (0.2, 0.25, 0.3), 0.12), "steam": ("steam", (0.3, 0.35, 0.4), 0.12),
+                                 "wingbone": ("steam", (0.09, 0.12, 0.16), 0.1)},
+                           wear=[("cloud", "steam", dict(n=26, size=0.085, z0="hip", z1="top", arms=0.0, seed=4)),
+                                 ("cloud", "steam", dict(n=16, size=0.08, z0=0.0, z1=0.3, ring=0.16, seed=6))],
+                           bulk=0.65, head=1.3),
     "kobold-warrior": dict(look="a kobold: a 0.9 m scaly red-brown reptilian humanoid with a long snout, small backswept horns, a "
                                 "tail, a leather jerkin, a spear (prop)",
                            body=dict(height=0.9, snout="reptile", snout_len=1.2, head=1.3, bulk=0.85, legs=0.85, ears="point", ear=0.6, eyes=1.25,
@@ -793,8 +826,9 @@ FOLK.update({
                      mats={"rags": ("cloth", (0.1, 0.09, 0.07))}, wear=[("skirt", "rags", dict(z1="midthigh", loose=0.8, hem_ragged=0.08))]),
     "ettercap": _were("an ettercap: a 1.8 m spindly spider-like humanoid with purplish-black hairy hide, a bulbous head with "
                       "mandibles and a cluster of small eyes, long clawed arms", 1.8, ((0.08, 0.05, 0.08), (0.02, 0.012, 0.02), (0.18, 0.12, 0.16)),
-                      "beak", 0.5, hair=None, ears=("round", 0.3), eye=(0.6, 0.05, 0.05), glow=2.0, bulk=0.8, arms=1.3, hands=1.35,
-                      legs=0.9, belly=0.9, head=1.2, pelt=dict(depth=0.02)),
+                      "spider", 1.0, ears=("round", 0.15), skin=(0.07, 0.04, 0.07), eye=(1.0, 0.08, 0.05), glow=4.0, bulk=0.8, arms=1.3, hands=1.35,
+                      legs=0.9, belly=0.9, head=1.2, cranium=0.6, eyes=1.15, eye_r=0.9, eye_fwd=0.01, eye_cluster=7, mandibles=1.0, claws=0.045,
+                      finger_len=1.25, finger_r=0.8, hump=0.5, noseless=1, lips=0.3, pelt=dict(depth=0.02, head=False)),
     "medusa": dict(look="a medusa: a woman with fine green-grey scales, a hair of writhing green snakes, glowing green eyes, a "
                         "flowing dark green dress with a gold belt",
                    body=dict(height=1.8, bulk=0.9, waist=0.74, bust=0.55, jaw=0.95, chin=1.0, nose=0.95, eyes=1.1),
@@ -844,8 +878,11 @@ def _spirit(look, height, col, glow, robe, eye, eye_glow=5.0, hood=False, hair=N
     if hood:
         W.append(("hood", "robe", {}))
     W += list(wear_extra)
+    M = {} if robe is None else {"robe": (skin_kind, robe, glow * 0.8)}
+    if skin_kind == "water":
+        M["foam"] = ("water", (0.75, 0.85, 0.88), 1.0)
     return dict(look=look, body=b, skin=col, skin_mat=(skin_kind, col, glow), eye=eye, eye_glow=eye_glow, hair=hair, beard=None,
-                mats={} if robe is None else {"robe": (skin_kind, robe, glow * 0.8)}, wear=W)
+                mats=M, wear=W)
 
 
 FOLK.update({
@@ -865,18 +902,30 @@ FOLK.update({
                    wear=[("tatters", "smoke", dict(z0=1.22, z1=0.3, strips=12, loose=0.2, flare=0.0, ripple=0.012, ragged=0.22, tip=0.5,
                                                    split=0.3, off=0.012, swirl=25.0, wave=0.03, thick=0.012, lift=0.01, seed=5,
                                                    taper=0.62, trail=0.14))]),
-    "invisible-stalker": _spirit("an invisible stalker made visible: a 2.4 m vague humanoid shape of swirling grey-white wind, no face, "
-                                 "the lower body a tapering whirl", 2.4, (0.55, 0.6, 0.65), 0.3, None, (0.8, 0.85, 0.9),
-                                 eye_glow=1.0, bulk=0.9, nose=0.3, lips=0.2, eyes=0.5),
-    "air-elemental": _spirit("an air elemental: a 4.5 m roaring column of grey-white cloud and wind, a vague head and arms at the top, "
-                             "flaring into a whirlwind below", 4.5, (0.6, 0.65, 0.7), 0.25, None, (0.85, 0.9, 1.0), eye_glow=3.0,
-                             bulk=1.1, shoulders=1.2, nose=0.3, lips=0.2, arms=1.15),
+    "invisible-stalker": _spirit("an invisible stalker made visible: a faint, tall and gaunt 2.4 m humanoid of rippling, glassy air, a "
+                                 "smooth faceless head with two dim pale eye glints, light shimmering over it like heat haze",
+                                 2.4, (0.2, 0.25, 0.3), 0.35, None, (0.75, 0.85, 1.0), eye_glow=2.0, skin_kind="shimmer",
+                                 legless=0, bulk=0.7, waist=0.78, shoulders=1.0, arms=1.1, legs=1.08, hands=1.1, finger_len=1.2, neck=0.85,
+                                 blank=1, noseless=1, eye_r=0.5, cheek=0.6, ear=0.3),
+    "air-elemental": _spirit("an air elemental: a 4.5 m roaring vortex of grey-white cloud and wind, a vague head and cloudy arms at the "
+                             "top of a funnel that narrows to a whirling point at the ground, wind bands spiralling round it",
+                             4.5, (0.5, 0.55, 0.6), 0.3, None, (0.85, 0.9, 1.0), eye_glow=3.0, skin_kind="wind",
+                             bulk=1.1, shoulders=1.2, nose=0.3, lips=0.2, arms=1.15, blank=1, noseless=1, eye_r=0.6, wear_extra=[
+                                 ("tatters", "skin", dict(z0="waist", z1=0.04, strips=14, loose=0.45, flare=0.0, swirl=300.0, wave=0.04,
+                                                          ripple=0.02, ragged=0.25, tip=0.45, split=0.2, off=0.035, thick=0.007, taper=0.72, seed=5)),
+                                 ("cloud", "skin", dict(n=46, size=0.07, z0="waist", z1="top", arms=1.0, seed=3))]),
     "fire-elemental": _spirit("a fire elemental: a 3.6 m roaring humanoid flame, white-hot core and orange-red flickering edges, "
                               "blazing eyes, a body that tapers into a fiery column", 3.6, (1.0, 0.35, 0.04), 6.0, None, (1.0, 0.95, 0.6),
                               eye_glow=12.0, hair=None, bulk=0.9, skin_kind="fire"),
-    "water-elemental": _spirit("a water elemental: a 3.6 m surging wave of clear blue-green water in a vaguely humanoid shape, "
-                               "foam at the crest and arms", 3.6, (0.3, 0.6, 0.65), 0.0, None, (0.8, 0.95, 1.0), eye_glow=2.0,
-                               skin_kind="water", bulk=1.2, shoulders=1.15, nose=0.3, lips=0.2),
+    "water-elemental": _spirit("a water elemental: a 3.6 m surging wave of blue-green water rising from a churning foamy pool, a "
+                               "cresting wave curling over its back and head, streams swirling round its body, foam at the crest and arms",
+                               3.6, (0.012, 0.07, 0.1), 0.0, None, (0.8, 0.95, 1.0), eye_glow=2.0, skin_kind="water",
+                               bulk=1.2, shoulders=1.15, nose=0.3, lips=0.2, blank=1, noseless=1, eye_r=0.6, wear_extra=[
+                                   ("tatters", "skin", dict(z0="waist", z1=0.06, strips=12, loose=0.55, flare=0.05, swirl=110.0, wave=0.03,
+                                                            ripple=0.02, ragged=0.2, tip=0.5, split=0.25, off=0.035, thick=0.008, taper=0.45, seed=8)),
+                                   ("wave_crest", "skin", dict(width=0.38)),
+                                   ("cloud", "foam", dict(n=30, size=0.06, z0=0.0, z1=0.2, ring=0.24, seed=9)),
+                                   ("cloud", "foam", dict(n=14, size=0.03, z0="shoulder", z1="top", arms=1.0, seed=10, bones_only=True))]),
     "earth-elemental": dict(look="an earth elemental: a 3 m hulking mass of rough brown rock and packed earth, boulder fists, a "
                                  "craggy head with deep eye hollows glowing faintly",
                             body=dict(height=3.0, bulk=1.8, shoulders=1.3, neck=1.5, jaw=1.4, brow=1.7, nose=0.7, eyes=0.7, hands=1.5, feet=1.4, legs=0.85),
@@ -935,7 +984,8 @@ FOLK.update({
                     {"hide": ("leather", (0.12, 0.08, 0.05)), "fur": ("cloth", (0.15, 0.1, 0.06)), "rope": ("leather", (0.06, 0.05, 0.03))},
                     [("skirt", "hide", dict(z1="knee", loose=0.8, hem_ragged=0.08)), ("shirt", "fur", dict(sleeves="none", off=0.03, hem=None)),
                      ("belt", "rope", {})],
-                    heads=(-0.11, 0.11), bulk=1.5, shoulders=1.35, jaw=1.3, brow=1.5, nose=1.3),
+                    heads=(-0.11, 0.11), bulk=1.5, shoulders=1.35, jaw=1.4, brow=1.8, nose=1.4, chin=1.2, mouth=1.3, eyes=0.8, cheek=1.1,
+                    tusks=0.55, head_vary=1.0, ears="point", ear=1.1),
     "glabrezu": _fiend("a glabrezu: a 4.5 m demon with a dog-like snarling head, curling ram horns, rust-red hide, two massive "
                        "pincer arms and a smaller pair of clawed arms below them", 4.5, (0.1, 0.03, 0.02), wings=None, horns=("ram", 1.2), tail=0,
                        snout="canine", snout_len=0.9, bulk=1.5, shoulders=1.3, hands=1.6, neck=1.2, eye=(0.9, 0.5, 0.05)),
@@ -1025,6 +1075,26 @@ def _skel_cord(B):
 
 
 FOLK["skeleton"]["body_fn"] = FOLK["minotaur-skeleton"]["body_fn"] = _skel_cord
+
+
+def _vortex(B):
+    """Air / water elementals: Body._column's column and its three wisps swapped for a funnel that twists down from the
+    waist to a point at the ground (wind bands and streams spiral round it as tatters)."""
+    if B.legless != 1:
+        return
+    from kit import chain
+    B.S.ops = B.S.ops[:-4]
+    tt = np.linspace(0, 1, 14)
+    a = tt * 7.0
+    pts = np.stack([0.05 * np.sin(a) * tt, 0.03 + 0.05 * np.cos(a) * tt, np.linspace(B.T + 0.08, 0.03, 14)], 1)
+    B.S.add(chain(pts, 0.2 * (1 - tt) ** 1.25 + 0.018), 0.06, "hips", 0.15)
+
+
+FOLK["air-elemental"]["body_fn"] = FOLK["water-elemental"]["body_fn"] = _vortex
+FOLK["steam-mephit"]["skin_mat"] = ("steam", (0.11, 0.15, 0.2), 0.12)
+FOLK["magma-mephit"]["skin_mat"] = ("magma", (0.05, 0.03, 0.02), 10.0)
+FOLK["ettin"]["hair"] = None
+FOLK["ettin"]["head_hair"] = [("wild", (0.035, 0.022, 0.012), None), ("short", (0.09, 0.04, 0.015), (0.7, (0.09, 0.04, 0.015)))]
 PEOPLE.update(FOLK)
 
 
@@ -1035,8 +1105,56 @@ def _mat(name, spec):
     if kind == "horn":
         from dragon import horn_mat
         return horn_mat(name, col, spec[2] if len(spec) > 2 else (0.6, 0.55, 0.45))
-    if kind == "fur":                                              # ("fur", base, dark, pale)
-        return K.fur_mat(name, base=col, dark=spec[2], pale=spec[3], rough=0.7)
+    if kind == "fur":                                              # ("fur", base, dark, pale[, accent])
+        return K.fur_mat(name, base=col, dark=spec[2], pale=spec[3], accent=spec[4] if len(spec) > 4 else None, rough=0.7)
+    if kind == "magma":                                            # ("magma", crust, scale): black crust split by glowing cracks
+        m, nt, b = K._new(name); N = K.Nodes(nt)
+        P = N.rest()
+        warp = N.node("ShaderNodeVectorMath", operation="ADD")
+        N.link(P, warp.inputs[0]); N.link(N.noise(P, 3.0, 3.0, 0.6), warp.inputs[1])
+        vo = N.voronoi(warp.outputs[0], spec[2] if len(spec) > 2 else 12.0, "DISTANCE_TO_EDGE")
+        d = K._o(vo, "Distance")
+        crack = N.ramp(d, [(0.0, (1, 1, 1)), (0.035, (0.55, 0.55, 0.55)), (0.075, (0, 0, 0))])
+        heat = N.ramp(N.noise(P, 1.6, 2.0, 0.5), [(0.3, (0.4, 0.4, 0.4)), (0.7, (1, 1, 1))])
+        glowf = N.mix(1.0, crack, heat, "MULTIPLY")
+        crust = N.mix(N.noise(P, 25.0, 4.0, 0.6), tuple(c * 0.6 for c in col), tuple(min(1.0, c * 1.8) for c in col))
+        N.link(N.mix(glowf, crust, (0.5, 0.12, 0.01)), b.inputs["Base Color"])
+        N.link(N.ramp(glowf, [(0.0, (0.25, 0.03, 0.0)), (0.5, (1.0, 0.3, 0.02)), (1.0, (1.0, 0.75, 0.25))]), b.inputs["Emission Color"])
+        N.link(N.math("MULTIPLY", glowf, 6.0), b.inputs["Emission Strength"])
+        N.link(N.bump(N.math("SUBTRACT", 1.0, glowf), 0.6, 0.004), b.inputs["Normal"])
+        K._set(b, rough=0.85)
+        return m
+    if kind in ("wind", "steam", "shimmer"):                       # pale self-lit vapour: streaked bands / soft mottle / ripples
+        m, nt, b = K._new(name); N = K.Nodes(nt)
+        P = N.rest()
+        if kind == "wind":
+            mp = N.node("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1.2, 1.2, 9.0); N.link(P, mp.inputs[0])
+            f = N.noise(mp.outputs[0], 2.5, 4.0, 0.62)
+            stops = [(0.3, tuple(c * 0.55 for c in col)), (0.55, col), (0.75, tuple(min(1.0, c * 1.6) for c in col))]
+        elif kind == "steam":
+            f = N.noise(P, 6.0, 5.0, 0.6)
+            stops = [(0.3, tuple(c * 0.7 for c in col)), (0.7, tuple(min(1.0, c * 1.35) for c in col))]
+        else:                                                      # caustic ripples: a warped cell net, thin bright lines
+            warp = N.node("ShaderNodeVectorMath", operation="ADD")
+            N.link(P, warp.inputs[0]); N.link(N.noise(P, 2.5, 3.0, 0.6), warp.inputs[1])
+            vo = N.voronoi(warp.outputs[0], 16.0, "DISTANCE_TO_EDGE")
+            f = N.math("SUBTRACT", 1.0, N.math("MULTIPLY", K._o(vo, "Distance"), 9.0, clamp=True))
+            f = N.math("MULTIPLY", f, N.noise(P, 5.0, 2.0, 0.5))
+            stops = [(0.0, tuple(c * 0.7 for c in col)), (0.35, col), (0.7, tuple(min(1.0, c * 2.4) for c in col))]
+        c_ = N.ramp(f, stops)
+        N.link(c_, b.inputs["Base Color"]); N.link(c_, b.inputs["Emission Color"])
+        b.inputs["Emission Strength"].default_value = spec[2] if len(spec) > 2 else 0.3
+        K._set(b, rough=0.55 if kind != "shimmer" else 0.25, sheen=0.3, spec=0.3)
+        return m
+    if kind == "film":                                             # an insect's wing: glossy pale film over a net of dark veins
+        m, nt, b = K._new(name); N = K.Nodes(nt)
+        vo = N.voronoi(N.rest(), 70.0, "DISTANCE_TO_EDGE")
+        vein = N.ramp(K._o(vo, "Distance"), [(0.0, (1, 1, 1)), (0.06, (0, 0, 0))])
+        N.link(N.mix(vein, col, tuple(c * 0.25 for c in col)), b.inputs["Base Color"])
+        N.link(N.mix(vein, tuple(c * 0.4 for c in col), (0.0, 0.0, 0.0)), b.inputs["Emission Color"])
+        b.inputs["Emission Strength"].default_value = 0.6
+        K._set(b, rough=0.12, coat=1.0, spec=0.6)
+        return m
     if kind == "feather":
         from bird import feather_mat
         return feather_mat(name, col, spec[2] if len(spec) > 2 else tuple(min(1.0, c * 1.6) for c in col))
@@ -1068,8 +1186,23 @@ def _mat(name, spec):
         N.link(N.math("MULTIPLY", heat, 2.2), b.inputs["Emission Strength"])
         K._set(b, rough=0.7)
         return m
-    if kind == "water":
-        return K.glass(name, col, rough=0.05, ior=1.33)
+    if kind == "water":                                            # opaque glossy water (glass bakes badly): deep body, lighter
+        m, nt, b = K._new(name); N = K.Nodes(nt)                   # caustic ripples, white where the `foam` attr is set
+        P = N.rest()
+        warp = N.node("ShaderNodeVectorMath", operation="ADD")
+        N.link(P, warp.inputs[0]); N.link(N.noise(P, 2.0, 3.0, 0.6), warp.inputs[1])
+        vo = N.voronoi(warp.outputs[0], 9.0, "DISTANCE_TO_EDGE")
+        rip = N.ramp(K._o(vo, "Distance"), [(0.0, (1, 1, 1)), (0.035, (0, 0, 0))])
+        deep = N.mix(N.noise(P, 3.0, 3.0, 0.5), col, tuple(min(1.0, c * 2.2) for c in col))
+        c_ = N.mix(N.math("MULTIPLY", rip, 0.45), deep, tuple(min(1.0, c * 3.0 + 0.06) for c in col))
+        foam = N.math("MAXIMUM", N.attr("foam"), 1.0 if (spec[2] if len(spec) > 2 else 0.0) >= 1.0 else 0.0)
+        fn = N.ramp(N.noise(P, 18.0, 4.0, 0.6), [(0.35, (0.55, 0.62, 0.65)), (0.65, (0.85, 0.9, 0.92))])
+        c_ = N.mix(foam, c_, fn)
+        N.link(c_, b.inputs["Base Color"])
+        N.link(N.mix(foam, tuple(c * 0.6 for c in col), (0.1, 0.12, 0.13)), b.inputs["Emission Color"])
+        b.inputs["Emission Strength"].default_value = 0.5
+        K._set(b, rough=0.06, coat=1.0, spec=0.8)
+        return m
     if kind == "patch":                                            # ("patch", (tone, tone, tone)): Body(patches=...)
         return patch_skin(name, col)
     if kind == "cloth":
@@ -1087,7 +1220,7 @@ def _z(B, v):
     if not isinstance(v, str):
         return v
     return {"ankle": B.ANK[2] + 0.08, "shin": B.ANK[2] + 0.2, "knee": B.KNEE[2] - 0.02, "midthigh": (B.KNEE[2] + B.T) / 2,
-            "hip": B.T - 0.02, "waist": B.T + 0.12}[v]
+            "hip": B.T - 0.02, "waist": B.T + 0.12, "shoulder": B.J[2], "top": B.top}[v]
 
 
 # ---------------------------------------------------------------------------- monster-only pieces (the `wear` names below)
@@ -1279,7 +1412,118 @@ def bandana(B, arm, mat, name, off=0.022, tails=True):
     return p.object(arm, sharp=50)
 
 
-XTRA = {"circlet": circlet, "bolts": bolts, "mantle": mantle, "nemes": nemes, "collar": collar, "bandana": bandana}
+def cloud(B, arm, mat, name, n=40, size=0.06, z0=None, z1=None, arms=0.0, ring=0.0, seed=3, bones_only=False):
+    """Billowing puffs of cloud, steam or foam: overlapping balls just off the body between heights z0..z1 (and along
+    the arms, `arms` of them as many again), meshed as one lumpy shell. ring > 0: a churning ring of radius `ring` m on
+    the floor instead (foam round a water elemental's base). bones_only: only along the arms."""
+    from kit import Shape
+    rng = np.random.default_rng(seed)
+    T = B.T
+    z0 = B.T if z0 is None else z0
+    z1 = B.top if z1 is None else z1
+    trunk = B.S.only(lambda b: _part(b) in ("hips", "spine", "chest", "neck", "head", "shoulder"))
+    sh = Shape()
+    if not bones_only:
+        for i in range(n):
+            if ring:
+                a = rng.uniform(0, 2 * np.pi); rr = ring * rng.uniform(0.6, 1.15)
+                c = np.array([rr * np.cos(a), 0.03 + rr * np.sin(a), rng.uniform(z0, z1)])
+                bone = "hips"
+            else:
+                z = rng.uniform(z0, z1); a = rng.uniform(0, 2 * np.pi)
+                d = np.array([np.cos(a), np.sin(a), rng.uniform(-0.2, 0.4)])
+                c = trunk.trace(np.array([0, 0.01, z]) if z < B.N1[2] else B.HC, d / np.linalg.norm(d), 0.6)
+                c = c + d / np.linalg.norm(d) * size * rng.uniform(-0.1, 0.35)
+                bone = "head" if z > B.N1[2] + 0.03 else "neck" if z > B.N0[2] else "chest" if z > T + 0.29 else "spine" if z > T + 0.15 else "hips"
+            rr = size * rng.uniform(0.6, 1.3)
+            sh.add(K.sphere(c, rr), size * 0.5, bone, 0.1)
+            for _ in range(4):                                     # a billowing clump, not one smooth ball
+                q = rng.normal(0, 1, 3); q = q / np.linalg.norm(q)
+                sh.add(K.sphere(c + q * rr * rng.uniform(0.6, 0.95), rr * rng.uniform(0.35, 0.6)), rr * 0.35, bone, 0.1)
+    for sg, S in ((1, "L"), (-1, "R")):
+        for i in range(int(round(n * arms / 2))):
+            x = rng.uniform(0.05, B.W + 0.05)
+            c = B.arm_pt((x, rng.normal(0, 0.03), rng.normal(0, 0.03)), sg)
+            bone = f"upper_arm.{S}" if x < B.UP else f"forearm.{S}" if x < B.W else f"hand.{S}"
+            sh.add(K.sphere(c, size * rng.uniform(0.45, 0.9) * (1.1 - 0.5 * x / B.W)), size * 0.4, bone, 0.08)
+    lo, hi = B.box(pad=size * 2.5)
+    if ring:
+        lo = np.minimum(lo, np.array([-ring * 1.3 - size * 2, -ring * 1.3 - size * 2, -0.02])); hi = np.maximum(hi, np.array([ring * 1.3 + size * 2, ring * 1.3 + size * 2, z1 + size * 2]))
+    V, Q = sh.mesh(lo, hi, 0.008 if B.fast else 0.004, band=8)
+    V = V + K.vertex_normals(V, Q) * (0.2 * size * K.lumps(V, 1.2 / size, seed, 4) + 0.08 * size * K.lumps(V, 4.0 / size, seed + 1, 3))[:, None]
+    return Part(name).add((V, Q), mat, weights=B.weights(V, sh)).object(arm)
+
+
+def wave_crest(B, arm, mat, name, width=0.3, thick=0.025):
+    """A cresting wave rising up the back and curling forward over the head (water elementals), foam toward its lip."""
+    T, top = B.T, B.top
+    prof = np.array([(0.13, T + 0.05), (0.2, T + 0.35), (0.2, top - 0.12), (0.12, top + 0.06), (-0.02, top + 0.13), (-0.12, top + 0.06),
+                     (-0.13, top - 0.03)])
+    P = K.smooth_path(np.stack([np.zeros(len(prof)), prof[:, 0], prof[:, 1]], 1), 30)
+    nu, nv = 30, 13
+    u = np.linspace(0, 1, nu)[:, None]; v = np.linspace(-1, 1, nv)[None, :]
+    w = width * (0.6 + 0.7 * np.sin(np.pi * np.clip(u * 0.85 + 0.1, 0, 1)))
+    G = np.zeros((nu, nv, 3))
+    G[..., 0] = v * w
+    G[..., 1] = P[:, 1:2] + 0.06 * v ** 2 + 0.015 * np.sin(v * 7 + u * 5)
+    G[..., 2] = P[:, 2:3] - 0.09 * v ** 2 * (0.4 + u)
+    V, Fs = K.sheet(G, thick, flip=True)
+    foam = np.tile((sstep(0.62, 0.92, np.repeat(u[:, 0], nv)) + 0.6 * sstep(0.75, 1.0, np.tile(np.abs(v[0]), nu))).clip(0, 1), 2)
+    z = V[:, 2]
+    wc = sstep(T + 0.2, T + 0.45, z)
+    return Part(name).add((V, Fs), mat, weights={"chest": wc, "spine": (1 - wc) * 0.6, "hips": (1 - wc) * 0.4},
+                          attrs={"foam": foam[:len(V)]}).object(arm, sharp=60)
+
+
+def flames(B, arm, mat, name, n=12, size=1.0, shoulders=False, seed=5):
+    """Licking tongues of flame rising off the crown (and the shoulders): tapering S-curved tubes."""
+    rng = np.random.default_rng(seed)
+    H = B.head
+    p = Part(name)
+    roots = []
+    for i in range(n):
+        a = rng.uniform(-2.8, 2.8); el = rng.uniform(0.5, 1.45)
+        d = np.array([np.sin(a) * np.cos(el), np.cos(a) * np.cos(el) * 0.8 + 0.2, np.sin(el)])
+        roots.append((B.S.trace(B.HC, d / np.linalg.norm(d), 0.4), "head", 0.11 * H * size * rng.uniform(0.7, 1.3), 0.02 * H * size))
+    if shoulders:
+        for sg in (1, -1):
+            for k in range(3):
+                q = B.S.trace(np.array([sg * (0.06 + 0.05 * k) * B.shoulders, 0.01, B.T + 0.45]), (sg * 0.3, 0.1, 1.0), 0.4)
+                roots.append((q, "chest", 0.09 * size * rng.uniform(0.7, 1.2), 0.016 * size))
+    for q, bone, L, r in roots:
+        sw = rng.normal(0, 0.25, 2)
+        pts = [q - np.array([0, 0, 0.3 * r]), q + np.array([sw[0] * 0.3, 0.05 + sw[1] * 0.2, 0.4]) * L,
+               q + np.array([-sw[0] * 0.4, 0.15, 0.75]) * L, q + np.array([sw[0] * 0.3, 0.25, 1.0]) * L]
+        path = K.smooth_path(pts, 14)
+        rr = r * np.concatenate([[0.8], np.linspace(1.15, 0.05, 13) ** 0.8])
+        p.add(K.tube(path, rr, 8), mat, bone=bone)
+    return p.object(arm, sharp=50)
+
+
+XTRA = {"circlet": circlet, "bolts": bolts, "mantle": mantle, "nemes": nemes, "collar": collar, "bandana": bandana,
+        "cloud": cloud, "wave_crest": wave_crest, "flames": flames}
+
+
+class _one_head:
+    """For a Body with heads=: while inside, the Body looks like it has only head `i` (its shape ops alone, B.HC on it),
+    so the head garments (hair, beard) made for one head land on that head."""
+
+    def __init__(self, B, i):
+        self.B, self.i = B, i
+
+    def __enter__(self):
+        B = self.B
+        self.saved = (B.S.ops, B.HC, B.N1, B.top)
+        others = {id(f) for j, fs in enumerate(B.HEAD_OPS) if j != self.i for f in fs}
+        B.S.ops = [o for o in B.S.ops if id(o[1]) not in others]
+        d, sc, R_ = B.HEADS_XF[self.i]
+        B.HC = B._per_head(np.array([B.HC]))[self.i][0]
+        B.N1 = B.N1 + d
+        B.top = B.top + (sc - 1) * 0.12 * B.head
+        return B
+
+    def __exit__(self, *a):
+        self.B.S.ops, self.B.HC, self.B.N1, self.B.top = self.saved
 
 
 def make(mid):
@@ -1315,9 +1559,15 @@ def make(mid):
         if E.get("beard"):
             bc = HAIR[E["beard"][1]] if isinstance(E["beard"][1], str) else E["beard"][1]
             O.beard(B, arm, K.hair(pre + "Beard", bc), pre + "Beard", length=E["beard"][0])
+        for i, (style, hc, beard) in enumerate(E.get("head_hair") or ()):   # heads=: each head its own hair (and beard)
+            with _one_head(B, i):
+                if style:
+                    O.hair(B, arm, K.hair(f"{pre}Hair{i}", hc), f"{pre}Hair{i}", style=style, seed=3 + i)
+                if beard:
+                    O.beard(B, arm, K.hair(f"{pre}Beard{i}", beard[1]), f"{pre}Beard{i}", length=beard[0])
         for i, (fn, mat, kw) in enumerate(E["wear"]):
             kw = dict(kw)
-            for k in ("z1", "top", "hem", "bottom"):
+            for k in ("z0", "z1", "top", "hem", "bottom"):
                 if k in kw:
                     kw[k] = _z(B, kw[k])
             for k in ("trim", "buckle", "pouch", "straps", "sole", "lining", "membrane", "leaves", "gem", "stripe", "alt", "crown_mat", "spikes"):

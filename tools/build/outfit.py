@@ -525,16 +525,17 @@ def tail(B, arm, mat, name, length=1.0, r=0.022, tip=None, attrs=None, bushy=Fal
     return p.object(arm, sharp=40)
 
 
-def ears_long(B, arm, mat, name, length=1.0, upright=False):
+def ears_long(B, arm, mat, name, length=1.0, upright=False, shape="point", spread=0.0, width=1.0, tone=0.6):
     """Long pointed ears on top of the Body's own ears: swept out and back (elves, fey, fiends), or upright on the crown
-    (wolves, jackals; furred: they carry fur attrs at a mid tone)."""
+    (wolves, jackals; furred: they carry fur attrs at `tone`). shape="round": a rounded cup (bears, tigers, rats,
+    hyenas); spread 0..1 sets an upright ear lower and further out to the side; width scales it across."""
     H = B.head
     p = Part(name)
     for sg in (1, -1):
         if upright:
-            root = B.hp(sg * 0.05, 0.02, 0.075)
-            e1 = unit((sg * 0.35, 0.15, 1.0)); e2 = unit(np.cross((0, -1.0, 0), e1)) * sg
-            Wm = 0.05 * H
+            root = B.hp(sg * (0.05 + 0.02 * spread), 0.02, 0.075 - 0.03 * spread)
+            e1 = unit((sg * (0.35 + 0.65 * spread), 0.15, 1.0 - 0.5 * spread)); e2 = unit(np.cross((0, -1.0, 0), e1)) * sg
+            Wm = 0.05 * H * width
         else:
             root = B.hp(sg * 0.07, 0.012, 0.01)
             e1 = unit((sg * 0.7, 0.45, 0.55)); e2 = unit(np.cross((0, -1.0, 0), e1)) * sg
@@ -542,13 +543,13 @@ def ears_long(B, arm, mat, name, length=1.0, upright=False):
         e2 = unit(e2 - e1 * (e2 @ e1))
         L = 0.12 * H * length
         u = np.linspace(0, 1, 20)[:, None]; v = np.linspace(-1, 1, 10)[None, :]
-        hw = Wm * (1 - u) ** 1.1
+        hw = Wm * (1 - u) ** 1.1 if shape != "round" else Wm * np.sqrt(np.clip(1 - ((u - 0.35) / 0.65) ** 2, 0.0, 1.0)) + 1e-4
         G = root + e1 * (u * L)[..., None] + e2 * (v * hw)[..., None]
         G = np.broadcast_to(G, (20, 10, 3)).copy()
         if upright:                                                 # cupped forward
             G = G + np.array([0, -1.0, 0]) * (0.012 * H * (1 - v ** 2))[..., None] * np.ones((20, 1, 1))
         EV, EF = K.sheet(G, 0.008 if upright else 0.006)
-        at = {"tone": np.full(len(EV), 0.6), "groove": np.full(len(EV), 0.4), "bare": np.zeros(len(EV)), "accent": np.zeros(len(EV))} if upright else None
+        at = {"tone": np.full(len(EV), tone), "groove": np.full(len(EV), 0.4), "bare": np.zeros(len(EV)), "accent": np.zeros(len(EV))} if upright else None
         p.add((EV, EF), mat, bone="head", attrs=at)
     return p.object(arm, sharp=50)
 
@@ -612,6 +613,28 @@ def wings(B, arm, mat, name, kind="bat", span=1.0, membrane=None, droop=0.0):
         root = np.array([0.07, 0.11, T + 0.47]) * m
         sh = root + np.array([sg * 0.22, 0.12, 0.2]) * span
         wr = sh + np.array([sg * 0.32, 0.08, 0.12 - 0.2 * droop]) * span
+        if kind == "insect":                                     # dragonfly wings: two long narrow blades a side, veined film
+            base = np.array([0.045, 0.1, T + 0.47]) * m
+            for j, (ang, L, Wd) in enumerate(((22.0, 0.62, 0.085), (-8.0, 0.55, 0.095))):
+                a = np.radians(ang)
+                e1 = unit(np.array([sg * math.cos(a), 0.18, math.sin(a)]))           # along the blade, out and a little back
+                e2 = unit(np.cross(e1, np.array([0, 1.0, 0])))                       # across it, in the wing plane
+                if e2[2] < 0:
+                    e2 = -e2
+                r0 = base + np.array([0, 0.015 * j, -0.05 * j])
+                nu, nv = 18, 9
+                u = np.linspace(0, 1, nu)[:, None]; v = np.linspace(-1, 1, nv)[None, :]
+                hw = Wd * span * np.sqrt(np.clip(np.sin(np.pi * np.clip(u * 1.05, 0, 1)), 0, 1)) * (0.75 + 0.25 * (1 - u)) + 0.004 * span
+                G = r0 + e1 * (u * L * span)[..., None] + e2 * ((v + 0.25 * (1 - v ** 2)) * hw)[..., None]
+                G = np.broadcast_to(G, (nu, nv, 3)).copy()
+                G += np.array([0, 1.0, 0]) * (0.012 * span * np.sin(np.pi * u) * (1 - v ** 2))[..., None]    # a slight camber
+                V, Fs = K.sheet(G, 0.0025 * max(span, 0.5), flip=sg < 0)
+                n = len(V)
+                p.add((V, Fs), membrane or mat, bone="chest", attrs={"along": np.tile(np.repeat(u[:, 0], nv), 2)[:n],
+                                                                    "across": np.tile(np.tile(v[0], nu), 2)[:n]})
+                lead = G[:, -1] if e2[2] > 0 else G[:, 0]
+                p.add(K.tube(K.smooth_path([r0, lead[nu // 3], lead[-3]], 12), np.linspace(0.006, 0.0015, 12) * max(span, 0.5), 6), mat, bone="chest")
+            continue
         if kind == "bat":
             fingers = [wr + np.array([sg * a, b_, c]) * span for a, b_, c in ((0.55, 0.0, 0.25), (0.6, 0.2, -0.05), (0.45, 0.35, -0.35), (0.25, 0.4, -0.6))]
             for a_, b_, r0, r1 in ((root, sh, 0.035, 0.03), (sh, wr, 0.03, 0.022)):
@@ -658,32 +681,96 @@ def wings(B, arm, mat, name, kind="bat", span=1.0, membrane=None, droop=0.0):
     return p.object(arm, sharp=50)
 
 
-def pelt(B, arm, mat, name, depth=0.03, cell=0.045, up=0.035, belly=0.5, hands=False, top=None, head=False):
+def pelt(B, arm, mat, name, depth=0.03, cell=0.045, up=0.035, belly=0.5, hands=False, top=None, head=False,
+         face=None, face_len=0.4, muzzle=None, pattern=None, mane=0.0, feathers=0.0, seed=7):
     """A fur coat grown over the body below the jaw (werebeasts, apes, gnolls); the head keeps its skin and wears
     hair/beard. Clumped locks flowing down (kit.Fur) on the full mesh, a smooth envelope as the game proxy.
-    `mat`: a kit.fur_mat (attrs tone, groove, bare, accent). belly: how much paler the front of the trunk is."""
+    `mat`: a kit.fur_mat (attrs tone, groove, bare, accent). belly: how much paler the front of the trunk is.
+    head=True: the back and top of the head too. face (with head): None keeps the old hood (the face cut off by a plane
+    in front of the ears: a fur hood round a bare mask); "fur" furs the whole head and muzzle, the fur thinning to
+    `face_len` of the depth over the face and opening round the eyes, the nose and the mouth line (Body.SNOUT, the beast
+    snouts); "bare" leaves a gorilla's face bare inside an oval, the fur thinning toward its edge.
+    muzzle: fur tone (0 pale .. 1 dark) on the muzzle, cheeks and throat. pattern: "stripes" (tiger) | "spots" (hyena)
+    paint the `accent` attr (fur_mat accent colour). mane: a crest of longer, dark fur from the brow down the nape
+    (that many times the depth). feathers 0..1: the locks become broad, round-tipped feathers."""
     zc = B.neck_z() + up if top is None else top
     gl, gr = B.hand_region(1), B.hand_region(-1)
-    if head:                                                       # also the back and top of the head; the face stays bare
+    H, HC = B.head, B.HC
+    hole = None                                                    # face="fur"/"bare": a field, negative in the bare spots
+    if head and face:
+        SN = getattr(B, "SNOUT", None) or {}
+        fs = []
+        if face == "bare":
+            fs.append(ellipsoid(B.hp(0, -0.1, -0.028), np.array((0.066, 0.075, 0.082)) * H))
+        else:
+            er = B.EYE_R * H
+            for sg in (1, -1):
+                fs.append(sphere(B.hp(sg * B.EYE[0], B.EYE[1] - 0.004, B.EYE[2]), 1.3 * er + 0.003 * H))
+            if SN.get("tip") is not None:
+                fs.append(sphere(SN["tip"], 1.1 * B.nosepad * H if B.nosepad else 0.02 * H))
+            if isinstance(SN.get("bare"), tuple):
+                fs.append(sphere(SN["bare"][0], SN["bare"][1]))
+            if SN.get("mouth") is not None:
+                fs.append(chain(SN["mouth"], [0.0075 * H] * len(SN["mouth"])))
+        hole = (lambda P, fs=fs: np.minimum.reduce([f(P) for f in fs]).astype(P.dtype)) if fs else None
+        body_or_head = None
+    elif head:                                                     # also the back and top of the head; the face stays bare
         fy = B.HC[1] - 0.02 * B.head
         body_or_head = lambda P: np.minimum(P[:, 2] - zc, fy - P[:, 1])
     else:
         body_or_head = lambda P: P[:, 2] - zc
-    clips = [body_or_head] + ([] if hands else [lambda P: -gl(P), lambda P: -gr(P)])
+    clips = ([body_or_head] if body_or_head else []) + ([lambda P: -hole(P)] if hole else []) + ([] if hands else [lambda P: -gl(P), lambda P: -gr(P)])
     if B.leg_clip() is not None:                                   # fur on bulky legs met between the knees and tore
         clips.append(B.leg_clip())
+
+    def ridge(P):                                                  # the line of a mane: brow, crown, nape, upper back
+        behind = np.where(P[:, 2] > B.N1[2], P[:, 1] - (HC[1] - 0.05 * H), P[:, 1] - (B.N0[1] + 0.01))
+        return sstep(0.045, 0.012, np.abs(P[:, 0])) * sstep(-0.01, 0.02, behind) * sstep(B.J[2] - 0.14, B.J[2] - 0.02, P[:, 2])
+
+    def flen(P):                                                   # fur length: short on the face, none at its openings
+        L = np.ones(len(P), K.F)
+        if face:
+            hd = sstep(B.N1[2] - 0.01, B.N1[2] + 0.05, P[:, 2])
+            fr = sstep(HC[1] + 0.01 * H, HC[1] - 0.07 * H, P[:, 1]) * hd
+            L = L * (1 - (1 - face_len) * (fr if face == "fur" else 0.6 * fr))
+        if hole is not None:
+            L = L * (0.2 + 0.8 * sstep(0.0, 0.025 * H, hole(P)))
+        if mane:
+            L = L + mane * ridge(P)
+        return L.astype(K.F)
     flows = [((0, 0.25, -1.0), None)]
-    fur = K.Fur(B.S, depth, cell, 2.4, flows, None, soft=2.0)
-    lo, hi = B.box(pad=0.06 + depth * 2)
+    if head and face:                                              # on the head the fur lies back from the nose
+        flows.append(((0, 1.0, 0.2), lambda P: sstep(B.N1[2], B.N1[2] + 0.06, P[:, 2])))
+    length = flen if (face or mane) else None
+    fw = (lambda P: np.full(len(P), feathers, K.F)) if feathers else None
+    fur = K.Fur(B.S, depth, cell, 2.4, flows, length, soft=2.0, feathers=fw)
+    lo, hi = B.box(pad=0.06 + depth * 2 * (1 + mane))
     h = 0.007 if B.fast else 0.0032
     V, Q = Offset(fur, 0.0, clips).mesh(lo, hi, h, band=8)
     Vf = V.astype(K.F)
     Nn = K.vertex_normals(V, Q)
     front = sstep(-0.2, -0.8, Nn[:, 1]) * sstep(B.HIP[2] - 0.1, B.HIP[2] + 0.1, V[:, 2]) * sstep(zc, zc - 0.15, V[:, 2])
-    attrs = {"tone": np.clip(0.5 - belly * 0.45 * front + 0.1 * sstep(0.3, 0.9, Nn[:, 2]), 0, 1), "groove": 1 - fur.clump(Vf),
-             "bare": np.zeros(len(V)), "accent": np.zeros(len(V))}
+    tone = np.clip(0.5 - belly * 0.45 * front + 0.1 * sstep(0.3, 0.9, Nn[:, 2]), 0, 1)
+    acc = np.zeros(len(V))
+    hd = sstep(B.N1[2] - 0.01, B.N1[2] + 0.05, V[:, 2])
+    snout = sstep(HC[1] - 0.06 * H, HC[1] - 0.09 * H, V[:, 1]) * sstep(HC[2] - 0.005 * H, HC[2] - 0.03 * H, V[:, 2]) * hd
+    throat = sstep(B.N0[1] - 0.01, B.N0[1] - 0.045, V[:, 1]) * sstep(B.J[2] - 0.0, B.J[2] + 0.05, V[:, 2]) * sstep(0.075, 0.035, np.abs(V[:, 0])) * (1 - hd)
+    pale = np.clip(snout + throat, 0, 1)
+    if muzzle is not None:
+        tone = tone * (1 - pale) + muzzle * pale
+    if mane:
+        rg = ridge(V)
+        tone = tone * (1 - rg) + 0.95 * rg
+    if pattern == "stripes":                                       # dark bands round the body, tighter on the head, broken
+        ph = V[:, 2] * (2 * np.pi / 0.075) * (1 + 1.4 * hd) + 2.4 * K.lumps(V, 9.0, seed, 3) + 9.0 * np.abs(V[:, 0]) * (1 - hd)
+        brk = sstep(-0.35, 0.05, K.lumps(V, 22.0, seed + 1, 3))
+        acc = sstep(0.62, 0.8, np.sin(ph)) * brk * (1 - 0.85 * pale) * (1 - front)
+    elif pattern == "spots":
+        f1, _, _ = K.worley((V / 0.045).astype(K.F), seed)
+        acc = sstep(0.34, 0.24, f1) * (1 - pale) * (1 - front) * (1 - hd * 0.7)
+    attrs = {"tone": tone, "groove": 1 - fur.clump(Vf), "bare": np.zeros(len(V)), "accent": np.asarray(acc, float)}
     ob = Part(name).add((V, Q), mat, weights=B.weights(V), attrs=attrs).object(arm)
-    env = K.Fur(B.S, depth, cell, 2.4, flows, None, soft=2.0, envelope=True)
+    env = K.Fur(B.S, depth, cell, 2.4, flows, length, soft=2.0, envelope=True)
     EV, EQ = Offset(env, 0.0, clips).mesh(lo, hi, h * 1.6, band=8)
     K.game_proxy(ob, Part(name + "_GameProxy").add((EV, EQ), mat, weights=B.weights(EV)).object(arm))
     return ob
