@@ -14,9 +14,13 @@ from quadruped import Quad
 CANID = dict(legs="digitigrade", ear_shape="point")
 FELID = dict(head_style="felid", tail_r=0.7, tail_fur=1.0, waist=0.95, hips=1.05, depth=0.9, leg_r=1.3, paws=1.35, legs="digitigrade", ear_shape="round", muzzle=0.4, muzzle_w=1.15, cranium=1.12, ears=0.55, head=1.35, nose=0.7, eyes=1.2)
 URSID = dict(waist=1.0, hips=1.05, belly=0.3, legs="plantigrade", ear_shape="round", muzzle=0.62, muzzle_w=1.3, cranium=1.3, ears=0.42, tail=0.08,
-             tail_r=1.3, head=1.3, depth=1.3, leg_r=1.6, leg_fur=1.0, jowl=0.4, head_down=22.0)
+             tail_r=1.3, head=1.3, depth=1.3, leg_r=1.6, leg_fur=1.0, jowl=0.4, head_down=22.0,
+             leg_gap=1.0, junction_all=1.0, knee=2.5)   # stretch: the heavy hind legs fused from the knee down (death 17-19x), the belly on the forearms
+# bear tails (entries): long enough to poke out of the fur, or the stub owns no skin, the rig prunes it and finds a "tail"
+# on the rear profile instead (with the hind legs apart, a chain down the rump into a hind leg: brown bear run 8.7x)
 EQUID = dict(head_style="equine", equine=1.0, waist=1.15, hips=1.12, belly=0.0, depth=0.75, tail_lift=-15.0, legs="unguligrade", ear_shape="point",
-             muzzle=1.35, muzzle_w=0.8, cranium=1.0, ears=0.8, neck_up=45.0, head_down=52.0, toes=0, tail=0.35, tail_droop=80.0, tail_r=0.8)
+             muzzle=1.35, muzzle_w=0.8, cranium=1.0, ears=0.8, neck_up=45.0, head_down=52.0, toes=0, tail=0.35, tail_droop=80.0, tail_r=0.8,
+             junction_all=1.0, knee=2.5)   # stretch: the gallop tore the inner gaskin at the stifle (run 7.1-7.9x)
 _EQ0 = dict(head_style="equine", waist=1.02, hips=1.1, belly=0.2, depth=0.72, tail_lift=-15.0, legs="unguligrade", ear_shape="point", muzzle=1.35,
             muzzle_w=0.85, cranium=0.9, ears=0.5, neck_up=58.0, head_down=48.0, toes=0)     # the plain hoofed build (camel, bare skeleton)
 CERVID = dict(waist=0.95, hips=1.05, depth=0.7, legs="unguligrade", ear_shape="point", muzzle=1.2, muzzle_w=0.75, cranium=0.95, ears=0.62, neck_up=52.0, head_down=30.0, toes=0)
@@ -42,7 +46,7 @@ BEASTS = {
                         coat=((0.7, 0.72, 0.75), (0.42, 0.5, 0.6), (0.82, 0.82, 0.8), None), pattern="saddle", eye=(0.45, 0.7, 0.95)),
     "worg": dict(look="a hulking, malevolent black-brown wolf with a ridge of bristling hair along the spine, scarred muzzle and red eyes",
                  q=dict(CANID, height=1.2, length=1.0, bulk=1.4, chest=1.15, neck=0.32, head=1.5, muzzle=0.9, ears=0.6, tail=0.7, fur=0.035, fur_cell=0.045,
-                        ruff=1.9, tail_fur=1.6),
+                        ruff=1.9, tail_fur=1.6, junction_all=1.0, knee=2.5),
                  coat=((0.06, 0.04, 0.03), (0.015, 0.012, 0.01), (0.2, 0.15, 0.1), None), pattern="dorsal", eye=(0.8, 0.08, 0.03)),
     "hell-hound": dict(look="a soot-black hound with ember-red eyes, smouldering patches of orange glowing through cracks in the coat at "
                             "the throat and flanks, and a short spiked ridge down its spine",
@@ -57,7 +61,7 @@ BEASTS = {
                   coat=((0.38, 0.3, 0.18), (0.05, 0.04, 0.03), (0.55, 0.48, 0.36), None), pattern="spots", eye=(0.25, 0.15, 0.05), hunch=True),
     "giant-hyena": dict(look="a hyena the size of a bear: hunched shoulders, dark-spotted sandy coat, bristling mane, huge jaws",
                         q=dict(CANID, height=1.3, length=1.0, bulk=1.3, chest=1.2, hips=0.85, neck=0.36, neck_up=30.0, head=1.6, muzzle=0.75, muzzle_w=1.2,
-                               ear_shape="round", ears=0.5, tail=0.45, fur=0.02, fur_cell=0.035, ruff=1.9),
+                               ear_shape="round", ears=0.5, tail=0.45, fur=0.02, fur_cell=0.035, ruff=1.9, junction_all=1.0, knee=2.5),
                         coat=((0.36, 0.28, 0.16), (0.05, 0.04, 0.03), (0.52, 0.45, 0.33), None), pattern="spots", eye=(0.3, 0.15, 0.05), hunch=True),
     # ---------------------------------------------------------------- felids
     "cat": dict(look="a tabby house cat: grey-brown with dark stripes, white chest and paws, green eyes",
@@ -81,13 +85,13 @@ BEASTS = {
                                 extras=[("sabres", dict(length=1.0))]),
     # ---------------------------------------------------------------- ursids
     "black-bear": dict(look="an American black bear: glossy black shaggy coat, tan muzzle, round ears",
-                       q=dict(URSID, height=0.9, length=0.75, bulk=1.6, neck=0.18, fur=0.03, fur_cell=0.04, ruff=1.2),
+                       q=dict(URSID, height=0.9, length=0.75, bulk=1.6, neck=0.18, fur=0.03, fur_cell=0.04, ruff=1.2, tail=0.1),
                        coat=((0.03, 0.025, 0.022), (0.01, 0.009, 0.008), (0.1, 0.075, 0.05), None), pattern="plain", eye=(0.15, 0.08, 0.03), muzzle_pale=True),
     "brown-bear": dict(look="a grizzly: massive shoulder hump, shaggy brown coat frosted with silver tips, long pale claws",
-                       q=dict(URSID, height=1.35, length=1.05, bulk=1.85, neck=0.24, fur=0.04, fur_cell=0.05, ruff=1.4, paws=1.3, head=1.45, ears=0.45),
+                       q=dict(URSID, height=1.35, length=1.05, bulk=1.85, neck=0.24, fur=0.04, fur_cell=0.05, ruff=1.4, paws=1.3, head=1.45, ears=0.45, tail=0.17),
                        coat=((0.07, 0.038, 0.018), (0.022, 0.013, 0.008), (0.2, 0.14, 0.09), (0.12, 0.085, 0.055)), pattern="saddle", eye=(0.15, 0.08, 0.03), hump=True),
     "polar-bear": dict(look="a polar bear: long-necked, cream-white thick fur, black nose and lips, broad paws",
-                       q=dict(URSID, height=1.4, length=1.25, bulk=1.75, neck=0.4, neck_up=25.0, head=1.15, muzzle=1.0, fur=0.045, fur_cell=0.05, paws=1.4),
+                       q=dict(URSID, height=1.4, length=1.25, bulk=1.75, neck=0.4, neck_up=25.0, head=1.15, muzzle=1.0, fur=0.045, fur_cell=0.05, paws=1.4, tail=0.17),
                        coat=((0.72, 0.68, 0.58), (0.55, 0.5, 0.42), (0.8, 0.77, 0.7), None), pattern="plain", eye=(0.08, 0.05, 0.03)),
     # ---------------------------------------------------------------- suids
     "boar": dict(look="a wild boar: coarse bristly dark-brown coat, a bristle crest along the spine, small eyes, upcurved tusks",
@@ -170,7 +174,8 @@ BEASTS = {
 
 PACHY = dict(head_style="canine", waist=1.05, hips=1.05, belly=0.5, depth=0.95, legs="plantigrade", ear_shape=None, toes=0)
 # elephants: column legs and feet (Quad pillar), the head built here (_proboscid: domed skull, trunk, tusks, fan ears)
-PILLAR = dict(pillar=1.0, head_style="none", head=1.0, neck_up=5.0, leg_r=1.0, paws=1.0, toes=4)
+PILLAR = dict(pillar=1.0, head_style="none", head=1.0, neck_up=5.0, leg_r=1.0, paws=1.0, toes=4,
+              junction_all=1.0, knee=2.5)   # stretch: the belly hangs below the elbows and knees, on the forearms and shins (hippo run 10x)
 BEASTS.update({
     "elephant": dict(look="an African elephant: wrinkled grey hide, huge ear flaps, a long trunk, curved ivory tusks, pillar legs",
                      q=dict(PACHY, **dict(PILLAR, height=3.2, length=1.9, bulk=2.0, chest=1.2, neck=0.25, head=1.1, leg_r=1.12, croup_drop=0.05, tail=0.9,
@@ -182,7 +187,8 @@ BEASTS.update({
     "mammoth": dict(look="a woolly mammoth: a domed head, a sloping back, shaggy red-brown fur, small ears, a long trunk and huge "
                           "curving tusks",
                     q=dict(PACHY, **dict(PILLAR, height=3.6, length=1.8, bulk=2.1, chest=1.3, hips=0.9, neck=0.5, head=1.25, leg_r=1.0, croup_drop=0.14, tail=0.6,
-                           tail_lift=-50.0, tail_droop=85.0, tail_r=0.6, fur=0.16, fur_cell=0.12, fur_stretch=3.5, ruff=1.3, leg_fur=0.8)),
+                           tail_lift=-50.0, tail_droop=85.0, tail_r=0.6, fur=0.16, fur_cell=0.12, fur_stretch=3.5, ruff=1.3, leg_fur=0.8,
+                           tail_clear=5.0)),
                     coat=((0.2, 0.09, 0.04), (0.06, 0.03, 0.015), (0.35, 0.22, 0.12), None), pattern="plain", eye=(0.06, 0.04, 0.02), hump=1.0,
                     proboscid=dict(crown=0.97, dome=1.4, tusks="mammoth", tip=0.14), claw=(0.2, 0.18, 0.15),
                     extras=[("trunk", dict(size=1.0)), ("elephant_tusks", dict(size=1.6)), ("ear_flaps", dict(size=0.35))]),
@@ -291,7 +297,7 @@ BEASTS.update({
                       coat=((0.03, 0.028, 0.026), (0.01, 0.01, 0.01), (0.12, 0.1, 0.09), None), pattern="plain", eye=(0.9, 0.08, 0.03), heads=(-0.11, 0.11)),
     "gorgon": dict(look="a gorgon: a massive bull covered in overlapping plates of dark iron, with great curving horns and smoke "
                           "curling from its nostrils", q=dict(SUID, head_style="canine", height=1.8, length=1.15, bulk=1.6, chest=1.25, neck=0.3, head=1.4, muzzle=0.9,
-                                                              ears=0.4, tail=0.5, fur=0.0),
+                                                              ears=0.4, tail=0.5, fur=0.0, junction_all=1.0, knee=2.5),
                    coat=((0.16, 0.15, 0.15), (0.04, 0.04, 0.04), (0.3, 0.29, 0.28), None), pattern="plain", eye=(0.9, 0.35, 0.05), metal=True,
                    extras=[("brow_horns", dict(size=1.2))]),
     "rust-monster": dict(look="a rust monster: a squat insect-like quadruped with a carapace of rust-orange and red plates, a long "

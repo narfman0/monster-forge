@@ -37,6 +37,12 @@ DEFAULTS = dict(
     thigh=0.0,                   # >0: radius factor of the hind leg from hip to knee in place of leg_r*sqrt(bulk) (off: 0). Pillar-
                                  # legged heavyweights (leg_r ~2, bulk ~2) grew a ~1 m round thigh standing above the croup as a ball
     junction=2.5, midline=0.05,  # skin weights where a leg meets the trunk (see weights): blend widening, midline fade (x u)
+    junction_all=0.0,            # 1: that junction covers the whole leg, not just shoulder/hip and upper: a belly or flank hanging
+                                 # below the elbow and knee (pillar beasts, bears, deep-chested dogs) met the forearm and shin
+                                 # there, and the run tore it (hippo 10x); off: 0
+    knee=1.0,                    # >1: soften the upper/lower leg split the same way (gallop stifles tore at the inner gaskin); 1: off
+    tail_clear=0.0,              # >0: the tail bones let go of skin the rump is nearer to (a short tail hanging on a shaggy rump
+                                 # dragged it, mammoth run); off: 0
     pillar=0.0,                  # 1: graviportal (elephants): straight column legs under a deep flat-sided trunk, round column feet
                                  # with `toes` nails on the front (hind: toes - 1), the rump falling straight into the hind legs;
                                  # leg_r then scales the column radii directly (1: an elephant's). Off: 0
@@ -790,7 +796,9 @@ class Quad:
         - midline: those top bones let go toward the midline (over `midline` x u), handing their weight to the chest or
           pelvis, so the skin under the pelvis and the brisket is not split between the left and right legs, which
           swing apart (the old hard cut at the midline tore 9-11x under dragon and hydra hips).
-        Other leg bones and any other _l_/_r_ bone keep the hard cut just past the midline."""
+        Other leg bones and any other _l_/_r_ bone keep the hard cut just past the midline.
+        Opt-in (see DEFAULTS): junction_all widens the junction to every bone of the leg, knee softens upper/lower the same
+        way, tail_clear lowers the tail bones' affinity where the pelvis or spine_01 is nearer."""
         KJ = self.junction if junction is None else junction
         MID = self.midline if midline is None else midline
         u = self.u
@@ -801,6 +809,13 @@ class Quad:
                 continue
             l = -np.maximum(f(P), 0.0).astype(K.F) / K.F(max(0.0015, sharp * r))
             w[bone] = np.maximum(w[bone], l) if bone in w else l
+        if self.tail_clear:
+            tb = [b for b in w if b.startswith("tail_")]
+            tr = [b for b in ("pelvis", "spine_01") if b in w]
+            if tb and tr:
+                pen = np.minimum(np.max(np.stack([w[b] for b in tb]), 0) - np.max(np.stack([w[b] for b in tr]), 0), 0.0) * K.F(self.tail_clear)
+                for b in tb:
+                    w[b] = w[b] + pen
         top = None
         for v in w.values():
             top = v.copy() if top is None else np.maximum(top, v, out=top)
@@ -812,7 +827,8 @@ class Quad:
         if KJ and KJ != 1:
             trunk = [b for b in w if not b.startswith(LEGS)]
             for leg in LEGS:
-                J = [b for b in (f"{leg}_shoulder", f"{leg}_hip", f"{leg}_upper") if b in w]
+                J = [b for b in ((f"{leg}_shoulder", f"{leg}_hip", f"{leg}_upper") + ((f"{leg}_lower", f"{leg}_ankle", f"{leg}_foot")
+                                                                                  if self.junction_all else ())) if b in w]
                 if not J or not trunk:
                     continue
                 mJ = sum(w[b] for b in J); mT = sum(w[b] for b in trunk)
@@ -825,6 +841,16 @@ class Quad:
                     w[b] = w[b] * sJ
                 for b in trunk:
                     w[b] = w[b] * sT
+        if self.knee and self.knee != 1:
+            for leg in LEGS:
+                a_, b_ = f"{leg}_upper", f"{leg}_lower"
+                if a_ not in w or b_ not in w:
+                    continue
+                mA, mB = w[a_], w[b_]
+                with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+                    r = (mA / mB) ** (1.0 / self.knee)
+                    pA = np.where(mB > 0, (mA + mB) * r / (1 + r), mA + mB)
+                w[a_], w[b_] = pA.astype(K.F), (mA + mB - pA).astype(K.F)
         for b in w:
             w[b][w[b] < 0.03] = 0.0
         for bn in list(w):
