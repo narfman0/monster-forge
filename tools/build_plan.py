@@ -40,10 +40,11 @@ try:   # keep progress across regenerations
     OLD = json.load(open(f"{MF}/data/build_plan.json"))["monsters"]
 except (OSError, KeyError, ValueError):
     OLD = {}
-BUILT_PLAN = {"tarrasque": "avian"}   # the built rig's plan where the kit differs from the SRD record's (anim stage reads it)
+# the built rig's plan where the kit differs from the SRD record's (rig and anim stages read it from the srd-built registry)
+BUILT_PLAN = {"tarrasque": ("avian", "custom.theropod")}   # built on the theropod kit (birds.make_dino), like the T. rex
 for r in recs:
     i, bp = r["id"], r["body_plan"]
-    bp = BUILT_PLAN.get(i, bp)
+    bp = BUILT_PLAN.get(i, (bp,))[0]
     kit, note = FIXED.get(i, (None, ""))
     if TRUE_DRAGON.match(i):
         kit = "dragon"
@@ -76,7 +77,8 @@ for i, v in plan.items():                 # a game.glb on disk is at least "expo
 json.dump({"_": "Blender-built (no AI) model per SRD monster: kit, wave, status (todo, exported, look_ok, approved). "
            "docs/blender-build-plan.md.", "monsters": plan}, open(f"{MF}/data/build_plan.json", "w"), indent=1)
 # the srd-built source: the SRD records of every built monster (the viewer and forge.py read it like any registry)
-built = [dict(r, source="srd-built") for r in recs if plan[r["id"]]["status"] != "todo"]
+built = [dict(r, source="srd-built", **({"body_plan": BUILT_PLAN[r["id"]][0], "rig_template": BUILT_PLAN[r["id"]][1]} if r["id"] in BUILT_PLAN else {}))
+         for r in recs if plan[r["id"]]["status"] != "todo"]
 json.dump({"source": "srd-built", "license": "CC-BY-4.0 (System Reference Document 5.2.1, Wizards of the Coast); models "
            "built in Blender by tools/build/", "count": len(built), "body_plans": sorted({r["body_plan"] for r in built}),
            "monsters": built}, open(f"{MF}/data/registry/srd-built.json", "w"), indent=1)
