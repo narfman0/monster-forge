@@ -31,6 +31,10 @@ DEFAULTS = dict(
     s_hip=0.38, s_sh=0.62, s_neck=0.72, s_head=0.8, tail_bones=6,
     legs="sprawl", leg_len=0.3, leg_r=0.03, feet=1.0, toes=5,              # leg_len, leg_r x length
     eyes_at=0.86, eye_size=1.0, eye_side=0.7, mouth=1.0, mouth_at=0.92, teeth=0, ridges=0.0,
+    pairs=2,                        # leg pairs (a basilisk: 4), evenly spaced from the hips (s_hip) to the shoulders (s_sh)
+    fan=0.0,                        # with pairs > 2: the front feet reach forward and the hind ones back by this x leg length
+    spines=0.0,                     # a row of dorsal spines from the tail root to the head (height x length / 30)
+    brows=0.0,                      # heavy scaly brow ridges over the eyes
 )
 
 
@@ -49,6 +53,19 @@ class Sprawler(Swimmer):
         self._legs_points()
         Swimmer._shape(self)
         s, L = self.S, self.length
+        if self.brows:                                           # a ridge over each eye, overhanging it a little
+            for c, look, er in self.EYES:
+                f, sd, up = self.frame(self.eyes_at)
+                b = c + up * er * 0.95 + f * er * 0.15 - look * er * 0.1
+                R = np.stack([unit(np.cross(up, f)), f, up], 1)
+                s.add(ellipsoid(b, np.array([er * 1.0, er * 1.5, er * 0.5]) * self.brows, R), 0.006 * L, "head", er)
+        if self.spines:                                          # a crest of backswept dorsal spines
+            for t in np.linspace(max(0.06, self.s_hip - 0.22), self.s_head + 0.02, 26):
+                f, sd, up = self.frame(t)
+                d = prof(self.depth, t) * L
+                hgt = self.spines * L / 30 * (0.45 + 0.55 * math.sin(math.pi * np.clip((t - 0.05) / (self.s_head - 0.02), 0, 1)))
+                a = self.at(t) + up * d * 0.82
+                s.add(cone(a, a + up * hgt - f * hgt * 0.45, hgt * 0.32, 0.0025 * L), 0.004 * L, self.bone_at(t), 0.02 * L)
         for leg, P in self.LEG.items():
             pts = [P["root"], P["j1"], P["j2"], P["j3"], P["j4"], P["j5"]]
             r = self.leg_r * L
@@ -74,29 +91,49 @@ class Sprawler(Swimmer):
                     c = self.at(t) + sd * sg * prof(self.width, t) * L * 0.35 + up * prof(self.depth, t) * L * 0.9
                     s.add(ellipsoid(c, (0.008 * L, 0.012 * L, 0.008 * L * self.ridges)), 0.004 * L, self.bone_at(t), 0.02 * L)
 
+    def leg_list(self):
+        """[(leg name, s along the body, t: 0 hind .. 1 front)]. Two pairs: the quadruped's front_l/r and hind_l/r; more:
+        mid1_l/r (behind the front pair), mid2_l/r ... between them."""
+        if self.pairs <= 2:
+            return [(leg, self.s_sh if leg.startswith("front") else self.s_hip, 1.0 if leg.startswith("front") else 0.0) for leg in LEGS]
+        out = []
+        n = self.pairs
+        for k in range(n - 1, -1, -1):
+            t = k / (n - 1)
+            nm = "front" if k == n - 1 else "hind" if k == 0 else f"mid{n - 1 - k}"
+            for side in ("l", "r"):
+                out.append((f"{nm}_{side}", self.s_hip + (self.s_sh - self.s_hip) * t, t))
+        return out
+
     def _legs_points(self):
         L = self.length
         self.curve = K.smooth_path(np.array(self.path, float) * L, 200)
         seg = np.linalg.norm(np.diff(self.curve, axis=0), axis=1)
         self.arc = np.concatenate([[0], np.cumsum(seg)]) / max(seg.sum(), 1e-9)
         self.LEG = {}
+        self.LEG_S = {}
         ll = self.leg_len * L
-        for leg in LEGS:
+        for leg, s_, tt in self.leg_list():
             sg = 1 if leg.endswith("_l") else -1
-            s_ = self.s_sh if leg.startswith("front") else self.s_hip
             c = self.at(s_)
             w, d = prof(self.width, s_) * L, prof(self.depth, s_) * L
             root = c + np.array([sg * w * 0.55, 0, -d * 0.25])
-            J = PRESETS[self.legs]["front" if leg.startswith("front") else "hind"]
+            if self.pairs <= 2:
+                J = PRESETS[self.legs]["front" if leg.startswith("front") else "hind"]
+            else:                                                # blend hind -> front joints along the body, fanned out
+                Jh, Jf = PRESETS[self.legs]["hind"], PRESETS[self.legs]["front"]
+                J = [tuple(a + (b - a) * tt for a, b in zip(h, f)) for h, f in zip(Jh, Jf)]
+                J = [(ox, oy + self.fan * (2 * tt - 1) * reach, oz) for (ox, oy, oz), reach in zip(J, (0.2, 0.5, 0.8, 1.0))]
             pts = {"root": root, "j1": root + np.array([sg * w * 0.35, 0, -d * 0.1])}
             for k, (ox, oy, oz) in enumerate(J):
                 p = root + np.array([sg * ox * ll, -oy * ll, 0])
                 p[2] = (root[2] + oz * ll) if k == 0 else oz * ll
                 pts[f"j{k + 2}"] = p
             self.LEG[leg] = pts
+            self.LEG_S[leg] = s_
 
     def leg_names(self, leg):
-        first = "shoulder" if leg.startswith("front") else "hip"
+        first = "hip" if leg.startswith("hind") else "shoulder"
         return [f"{leg}_{n}" for n in (first, "upper", "lower", "ankle", "foot")]
 
     def bone_at(self, s):
@@ -133,7 +170,7 @@ class Sprawler(Swimmer):
             sg = 1 if leg.endswith("_l") else -1
             names = self.leg_names(leg)
             pts = [P["root"], P["j1"], P["j2"], P["j3"], P["j4"], P["j5"]]
-            par = "chest" if leg.startswith("front") else "pelvis"
+            par = "chest" if leg.startswith("front") else "pelvis" if leg.startswith("hind") else self.bone_at(self.LEG_S[leg])
             for nm, a, b in zip(names, pts[:-1], pts[1:]):
                 B.append((nm, par, tuple(a), tuple(b), (1.0 * sg, 0, 0), True)); par = nm
         return B

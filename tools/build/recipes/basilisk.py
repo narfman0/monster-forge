@@ -1,3 +1,3 @@
-from bugs import make
+from reptiles import make
 
 build, LOOK = make("basilisk")
