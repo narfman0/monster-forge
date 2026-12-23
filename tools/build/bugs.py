@@ -19,6 +19,10 @@ EXTRA = dict(kind="scorpion", claws=1.0, tail=1.0, tail_segments=5, mandibles=1.
              mouth_tentacles=0,  # crabs: this many writhing tentacles round the mouth under the carapace's front edge (the chuul)
              claw_clear=0.0,    # 0..1: shift each pincer out (a little forward and up) by the least amount that clears that side's
                                 # legs; big chelae built through the first legs' tibiae tore the attack and death clips
+             claw_lay=0.0,      # 0..1 crabs: re-lay the pincer arms in front of the first legs: the arm's root moves forward and down
+                                # under the carapace's front edge, the upper arm (merus) turns inward, and the leg fan turns back
+                                # (front pair most, hind pair not at all) by the least angle that keeps arm and hand clear of that
+                                # side's legs; the arms had run along leg 1's femur and knee (giant crab, chuul attack/death 10-11x)
              leg_clear=0.0)     # 0..1 insects: turn each leg round the thorax (hip and all, toward straight out) by the least angle that
                                 # keeps it clear of the mandibles, the head and the abdomen (knee to tip); front legs meshed into the mandibles and
                                 # hind tarsi into the abdomen tore the attack and death clips (ankheg 22x, giant fire beetle 19x)
@@ -106,6 +110,8 @@ class Bug(Arthropod):
 
     def _legs_points(self):
         super()._legs_points()
+        if self.kind == "crab" and self.claw_lay > 0:
+            self._lay_legs()
         if self.kind != "insect" or not self.leg_clear:
             return
         u = self.u; rs = self._leg_radii(); T = np.linspace(0.0, 1.0, 15)
@@ -137,17 +143,74 @@ class Bug(Arthropod):
             legs.append((nm, sg, self._leg_pts(sg, a0 - math.copysign(deg, a0), lens[i]) if deg > 0 else P))
         self.LEGS = legs
 
+    def _arm_pts(self, sg, size, reach):
+        """Root, elbow, wrist, hand and finger tip of a pincer arm (claw_lay re-laid, before any claw_clear shift)."""
+        u = self.u
+        front = self.PRO + np.array([0, -self.PRO_R[1] * 0.9, -0.02 * u])
+        p0 = front + np.array([sg * 0.12, 0.02, 0.0]) * u
+        p1 = p0 + np.array([sg * 0.22, -0.12, 0.1]) * u * reach
+        p2 = p1 + np.array([sg * 0.05, -0.28, 0.02]) * u * reach
+        hand = p2 + np.array([-sg * 0.02, -0.2, 0.0]) * u * size
+        tip = hand + np.array([-sg * 0.03, -0.25, 0.0]) * u * size
+        if self.kind == "crab" and self.claw_lay > 0:
+            k = self.claw_lay
+            v = np.array([0.0, -0.06, -0.04]) * u * k                 # the root forward and down, under the carapace's front edge
+            t = math.radians(20.0 * k) * -sg                           # the upper arm turned inward about the root (the rest carried along)
+            Rz = np.array([[math.cos(t), -math.sin(t), 0.0], [math.sin(t), math.cos(t), 0.0], [0.0, 0.0, 1.0]])
+            p0 = p0 + v
+            q1 = p0 + Rz @ (p1 + v - p0)
+            dv = q1 - p1
+            p1, p2, hand, tip = q1, p2 + dv, hand + dv, tip + dv
+        return p0, p1, p2, hand, tip
+
+    def _arm_fs(self, sg, p0, p1, p2, hand, tip, r, size):
+        """The SDFs of a pincer arm: upper arm, forearm, hand, fixed and moving finger (as _pincers builds them)."""
+        u = self.u
+        return [cone(p0, p1, r * 0.8, r * 0.7), cone(p1, p2, r * 0.75, r * 0.85),
+                ellipsoid((p2 + hand) / 2, (r * 1.9, np.linalg.norm(hand - p2) * 0.65, r * 1.5)),
+                chain(np.array([hand, hand + (tip - hand) * 0.5 + np.array([sg * 0.025, 0, 0]) * u * size, tip + np.array([sg * 0.02, 0, 0]) * u * size]),
+                      [r * 1.0, r * 0.6, r * 0.12]),
+                chain(np.array([hand + np.array([-sg * 0.04, 0, 0]) * u * size, hand + (tip - hand) * 0.5 + np.array([-sg * 0.06, 0, 0]) * u * size,
+                                tip + np.array([-sg * 0.035, 0.02, 0]) * u * size]), [r * 0.8, r * 0.5, r * 0.1])]
+
+    def _lay_legs(self):
+        """claw_lay: turn the leg fan back round the body (leg i of n by (1 - i/(n-1)) of the angle, hips moving with it) by the
+        least angle that keeps the re-laid pincer arm a margin clear of every leg on its side: forearm, hand and fingers off the
+        femur..tarsus, the upper arm off the tibia..tarsus and not into the femur (their roots share the carapace's edge)."""
+        u = self.u; rs = self._leg_radii(); T = np.linspace(0.0, 1.0, 15)
+        size, reach = 1.25 * self.claws, 0.75
+        r = 0.05 * u * size
+        azs, lens = self._leg_layout(); n = len(azs)
+        need = 0.03 * u * self.claw_lay
+        fs = {sg: self._arm_fs(sg, *self._arm_pts(sg, size, reach), r, size) for sg in (1, -1)}
+
+        def legs(deg):
+            return [(f"leg_{side}{i + 1}", sg, self._leg_pts(sg, azs[i] * self.spread + deg * (1 - i / max(1, n - 1)), lens[i]))
+                    for sg, side in ((1, "l"), (-1, "r")) for i in range(n)]
+
+        def ok(L):
+            for nm, sg, P in L:
+                for k in range(1, 5):
+                    pts = (P[k][None, :] + T[:, None] * (P[k + 1] - P[k])[None, :]).astype(K.F)
+                    rr = (rs[k] + (rs[k + 1] - rs[k]) * T) * 1.15
+                    for j, f in enumerate(fs[sg]):
+                        if float(np.min(f(pts) - rr)) < (0.0 if (j == 0 and k == 1) else need):
+                            return False
+            return True
+        deg = 0.0
+        while deg < 25.0 and not ok(legs(deg)):
+            deg += 1.0
+        self.leg_back = deg
+        if deg > 0:
+            self.LEGS = legs(deg)
+
     def _pincers(self, size, reach):
         """Big chelae on the pedipalps: an arm reaching forward, a swollen hand and two tapered fingers."""
         s, u = self.S, self.u
         front = self.PRO + np.array([0, -self.PRO_R[1] * 0.9, -0.02 * u])
         self.CLAW = {}
         for sg, side in ((1, "l"), (-1, "r")):
-            p0 = front + np.array([sg * 0.12, 0.02, 0.0]) * u
-            p1 = p0 + np.array([sg * 0.22, -0.12, 0.1]) * u * reach
-            p2 = p1 + np.array([sg * 0.05, -0.28, 0.02]) * u * reach
-            hand = p2 + np.array([-sg * 0.02, -0.2, 0.0]) * u * size
-            tip = hand + np.array([-sg * 0.03, -0.25, 0.0]) * u * size
+            p0, p1, p2, hand, tip = self._arm_pts(sg, size, reach)
             r = 0.05 * u * size
             if self.claw_clear > 0:
                 v = self._claw_shift(sg, side, p1, p2, hand, tip, r, size)
@@ -292,7 +355,7 @@ class Bug(Arthropod):
         if self.kind == "crab" and self.TAIL_END is not None:           # the lobster tail and its fan
             w = np.array([0.3, 0.0, 0.1]) * self.u * self.lobster
             extra += [self.TAIL_END + w, self.TAIL_END - w]
-        if self.claw_clear > 0 and getattr(self, "CLAW", None):         # the shifted hands' full width
+        if (self.claw_clear > 0 or self.claw_lay > 0) and getattr(self, "CLAW", None):     # the shifted hands' full width
             w = np.array([0.1, 0.1, 0.08]) * self.u * self.claws
             extra += [c + sg * w for p2, hand, *_ in self.CLAW.values() for c in ((p2 + hand) / 2,) for sg in (1, -1)]
         if extra:
@@ -418,12 +481,13 @@ BUGS = {
                            a=dict(kind="scorpion", size=1.0, body_h=0.24, leg_len=0.52, knee_up=0.4, prosoma=1.2, claws=1.6, tail=1.15, claw_clear=1.0),
                            col=((0.06, 0.035, 0.02), (0.012, 0.008, 0.006), (0.35, 0.2, 0.06))),
     "crab": dict(look="a shore crab: a broad red-brown carapace, two pincers, eyes on stalks",
-                 a=dict(kind="crab", size=0.08, body_h=0.26, leg_len=0.42, knee_up=0.35, spread=0.7, claws=1.1, carapace=1.4),
+                 a=dict(kind="crab", size=0.08, body_h=0.26, leg_len=0.42, knee_up=0.35, spread=0.7, claws=1.1, carapace=1.4, claw_lay=1.0),
                  col=((0.16, 0.04, 0.018), (0.045, 0.012, 0.007), (0.55, 0.32, 0.16)),
                  shell=dict(mottle=0.8, blotch=(0.04, 0.012, 0.012), spot=(0.02, 0.008, 0.005), spots=0.8, legs=0.3)),
     "giant-crab": dict(look="a crab the size of a pony: a wide knobbly blue-grey carapace with a spiny front edge, massive uneven pincers, "
                             "eyes on stalks, barnacles",
-                       a=dict(kind="crab", size=0.9, body_h=0.28, leg_len=0.42, knee_up=0.35, spread=0.7, claws=1.2, carapace=1.45),
+                       a=dict(kind="crab", size=0.9, body_h=0.28, leg_len=0.42, knee_up=0.35, spread=0.7, claws=1.2, carapace=1.45,
+                              claw_lay=1.0),
                        col=((0.06, 0.1, 0.14), (0.015, 0.025, 0.035), (0.5, 0.42, 0.32)),
                        shell=dict(mottle=0.6, spot=(0.45, 0.42, 0.36), spots=0.9, legs=0.25)),
     "giant-fire-beetle": dict(look="a dog-sized beetle: dark red-brown wing cases, two glowing orange glands above the eyes, "
@@ -455,7 +519,7 @@ BUGS.update({
     "chuul": dict(look="a chuul: a 2.4 m lobster-like aberration with a heavy mottled yellow-green and brown shell, a segmented lobster "
                        "tail ending in a fan, two massive dark-tipped pincers, and a cluster of writhing purple-grey tentacles around its "
                        "mouth", a=dict(kind="crab", size=1.4, body_h=0.32, legs=4, leg_len=0.45, knee_up=0.35, spread=0.7,
-                                       claws=1.7, carapace=1.25, lobster=1.0, mouth_tentacles=6),
+                                       claws=1.7, carapace=1.25, lobster=1.0, mouth_tentacles=6, claw_lay=1.0),
                   col=((0.15, 0.16, 0.045), (0.03, 0.032, 0.012), (0.5, 0.46, 0.22)),
                   shell=dict(mottle=0.9, blotch=(0.045, 0.03, 0.01), spot=(0.02, 0.025, 0.008), spots=0.6, legs=0.4, bands=True),
                   flesh=(0.2, 0.1, 0.14)),
