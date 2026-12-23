@@ -62,7 +62,9 @@ Plan and kits: `docs/blender-build-plan.md`. Equipment rule: `docs/equipment.md`
    44a190d..bdb664e dragon-turtle/tentacles/oozes, b7ff5da head camera). `mf-batch-looks` rebuilds them after
    `mf-batch-rebuild` (list in out/srd-built/_queue_looks.txt, skipping any rebuilt after the commit in `_queue_looks.rev`).
    Still weak: bugbears/minotaur/hezrou/nalfeshnee old hood heads, water elemental humanoid torso, lion face.
-7. `mf-batch-final` (after looks): `--retry-failed --jobs 2 --min-free 12` for memory-killed exports.
-8. `mf-stretch-sweep` (after final): stretch.py --stale in 3 shards, then run audit.py (it now flags unmeasured stretch).
-9. Memory: 8 jobs leave about 5 GB free. If export/bake OOM kills reappear (oni, sea-hag and vampire
+7. Dec 23 afternoon: stretch fixes (e9728b3/c7e5e31/6e2af11 humanoid leg slot + head seam, c98f97f quad bears/pillars/horses,
+   b6be8e3 ankheg/beetle/drider); stretch.py now skips sub-1e-3*H edges like the forge gate (b71045c).
+   `mf-chain` (out/srd-built/_chain.sh) waits for mf-batch-looks, rebuilds _queue_headseam + _queue_quadfix (+ optional
+   _queue_extra.txt) models older than c98f97f, retries kills at 2 jobs, runs stretch --all, writes _audit_final.txt.
+8. Memory: 8 jobs leave about 5 GB free. If export/bake OOM kills reappear (oni, sea-hag and vampire
    did once), lower to `--jobs 6`.
