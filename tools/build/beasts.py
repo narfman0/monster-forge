@@ -12,7 +12,11 @@ from kit import sstep, ellipsoid, sphere, cone, chain, unit, A
 from quadruped import Quad
 
 CANID = dict(legs="digitigrade", ear_shape="point")
-FELID = dict(head_style="felid", tail_r=0.7, tail_fur=1.0, waist=0.95, hips=1.05, depth=0.9, leg_r=1.3, paws=1.35, legs="digitigrade", ear_shape="round", muzzle=0.4, muzzle_w=1.15, cranium=1.12, ears=0.55, head=1.35, nose=0.7, eyes=1.2)
+FELID = dict(head_style="felid", tail_r=0.7, tail_fur=1.0, waist=0.95, hips=1.05, depth=0.9, leg_r=1.3, paws=1.35, legs="digitigrade", ear_shape="round", muzzle=0.4, muzzle_w=1.15, cranium=1.12, ears=0.55, head=1.35, nose=0.7, eyes=1.2, junction_all=1.0, knee=2.5)
+# felids, suids, mustelids: junction_all + knee (stretch: the brisket on the forearms and the stifle tore in the run;
+# giant boar 8.9 -> ~4.7, sabre-tooth 7.2 -> ~5.4, lion 6.8 -> ~5.1 in a re-weight surrogate). Small builds (cat,
+# badger, sphinx of wonder) also cap the leg blends (leg_blend) and spread the legs (leg_gap): their 4-5 cm absolute leg
+# blends bridged the pair of lower legs under the belly, and that web tore 10-20x in run and death
 URSID = dict(waist=1.0, hips=1.05, belly=0.3, legs="plantigrade", ear_shape="round", muzzle=0.62, muzzle_w=1.3, cranium=1.3, ears=0.42, tail=0.08,
              tail_r=1.3, head=1.3, depth=1.3, leg_r=1.6, leg_fur=1.0, jowl=0.4, head_down=22.0,
              leg_gap=1.0, junction_all=1.0, knee=2.5)   # stretch: the heavy hind legs fused from the knee down (death 17-19x), the belly on the forearms
@@ -24,8 +28,8 @@ EQUID = dict(head_style="equine", equine=1.0, waist=1.15, hips=1.12, belly=0.0, 
 _EQ0 = dict(head_style="equine", waist=1.02, hips=1.1, belly=0.2, depth=0.72, tail_lift=-15.0, legs="unguligrade", ear_shape="point", muzzle=1.35,
             muzzle_w=0.85, cranium=0.9, ears=0.5, neck_up=58.0, head_down=48.0, toes=0)     # the plain hoofed build (camel, bare skeleton)
 CERVID = dict(waist=0.95, hips=1.05, depth=0.7, legs="unguligrade", ear_shape="point", muzzle=1.2, muzzle_w=0.75, cranium=0.95, ears=0.62, neck_up=52.0, head_down=30.0, toes=0)
-SUID = dict(head_style="suid", waist=1.05, hips=1.0, belly=0.4, legs="unguligrade", ear_shape="point", muzzle=1.0, muzzle_w=1.05, cranium=1.05, ears=0.5, neck=0.1, neck_up=10.0, head_down=25.0, toes=0)
-MUSTELID = dict(legs="plantigrade", ear_shape="round", muzzle=0.6, ears=0.35, neck_up=25.0)
+SUID = dict(head_style="suid", waist=1.05, hips=1.0, belly=0.4, legs="unguligrade", ear_shape="point", muzzle=1.0, muzzle_w=1.05, cranium=1.05, ears=0.5, neck=0.1, neck_up=10.0, head_down=25.0, toes=0, junction_all=1.0, knee=2.5)
+MUSTELID = dict(legs="plantigrade", ear_shape="round", muzzle=0.6, ears=0.35, neck_up=25.0, junction_all=1.0, knee=2.5)
 
 BEASTS = {
     # ---------------------------------------------------------------- canids
@@ -66,7 +70,7 @@ BEASTS = {
     # ---------------------------------------------------------------- felids
     "cat": dict(look="a tabby house cat: grey-brown with dark stripes, white chest and paws, green eyes",
                 q=dict(FELID, height=0.26, length=0.26, bulk=0.62, neck=0.07, tail=0.3, tail_droop=-20.0, tail_lift=30.0, fur=0.0045, fur_cell=0.01,
-                       head=1.75, leg_r=1.0, depth=0.85),
+                       head=1.75, leg_r=1.0, depth=0.85, leg_blend=0.06, leg_gap=1.0),
                 coat=((0.1, 0.08, 0.055), (0.02, 0.017, 0.014), (0.6, 0.57, 0.5), None), pattern="stripes", eye=(0.4, 0.7, 0.15), face="felid"),
     "panther": dict(look="a sleek black panther, faint rosettes in the glossy coat, long tail, yellow-green eyes",
                     q=dict(FELID, height=0.7, length=0.6, bulk=1.25, neck=0.2, tail=0.8, tail_droop=40.0, fur=0.007, fur_cell=0.02),
@@ -147,7 +151,7 @@ BEASTS = {
                        coat=((0.32, 0.27, 0.2), (0.1, 0.08, 0.06), (0.55, 0.5, 0.42), None), pattern="saddle", eye=(0.6, 0.45, 0.1), extras=[("ram_horns", dict(size=1.0))]),
     # ---------------------------------------------------------------- small mammals
     "rat": dict(look="a brown rat: sleek brown-grey fur, pink naked ears, paws and long scaly tail, beady black eyes",
-                q=dict(MUSTELID, height=0.08, length=0.11, bulk=1.1, neck=0.03, head=1.6, muzzle=1.0, ears=0.5, tail=0.2, tail_droop=0.0, tail_lift=5.0,
+                q=dict(MUSTELID, height=0.08, length=0.11, bulk=1.1, neck=0.03, head=1.6, muzzle=1.0, ears=0.85, tail=0.2, tail_droop=0.0, tail_lift=5.0,
                        fur=0.003, fur_cell=0.005, tail_fur=0.0, leg_blend=0.05, leg_fur=0.35),
                 coat=((0.2, 0.16, 0.12), (0.06, 0.05, 0.04), (0.45, 0.4, 0.35), None), pattern="saddle", eye=(0.01, 0.01, 0.01),
                 slender=(0.22, 0.9)),
@@ -156,7 +160,7 @@ BEASTS = {
                              fur=0.01, fur_cell=0.016, tail_fur=0.0),
                       coat=((0.16, 0.13, 0.1), (0.05, 0.04, 0.03), (0.38, 0.33, 0.28), None), pattern="saddle", eye=(0.5, 0.05, 0.03)),
     "weasel": dict(look="a weasel: long slender body, rich brown back, cream belly, short legs, small round ears",
-                   q=dict(MUSTELID, height=0.07, length=0.15, bulk=0.75, neck=0.04, head=1.3, tail=0.07, fur=0.0025, fur_cell=0.005, leg_blend=0.05,
+                   q=dict(MUSTELID, height=0.07, length=0.15, bulk=0.75, neck=0.04, head=1.3, ears=0.6, tail=0.07, fur=0.0025, fur_cell=0.005, leg_blend=0.05,
                           leg_fur=0.35),
                    coat=((0.3, 0.16, 0.06), (0.12, 0.06, 0.02), (0.75, 0.68, 0.5), None), pattern="weasel", eye=(0.01, 0.01, 0.01),
                    slender=0.17, dark_legs=True),
@@ -164,7 +168,7 @@ BEASTS = {
                          q=dict(MUSTELID, height=0.45, length=0.85, bulk=0.85, neck=0.2, head=1.35, tail=0.4, fur=0.012, fur_cell=0.02),
                          coat=((0.3, 0.15, 0.05), (0.1, 0.05, 0.02), (0.75, 0.68, 0.5), None), pattern="weasel", eye=(0.02, 0.01, 0.01)),
     "badger": dict(look="a badger: squat grey body, black legs, a black-and-white striped face, long digging claws",
-                   q=dict(MUSTELID, height=0.22, length=0.36, bulk=1.6, neck=0.05, head=1.35, muzzle=0.8, tail=0.1, fur=0.014, fur_cell=0.016, paws=1.3),
+                   q=dict(MUSTELID, height=0.22, length=0.36, bulk=1.6, neck=0.05, head=1.35, muzzle=0.8, tail=0.1, fur=0.014, fur_cell=0.016, paws=1.3, leg_blend=0.06, leg_gap=1.0),
                    coat=((0.35, 0.33, 0.3), (0.015, 0.014, 0.014), (0.8, 0.78, 0.74), None), pattern="badger", eye=(0.02, 0.01, 0.01),
                    slender=(0.19, 1.5)),
     "giant-badger": dict(look="a badger the size of a bear: grizzled grey back, black legs and belly, a bold black-and-white striped face, huge claws",
@@ -284,7 +288,7 @@ BEASTS.update({
                            wings=dict(kind="feather", at=dict(span=2.2, fold=0.55), col=((0.15, 0.09, 0.04), (0.6, 0.52, 0.38)))),
     "sphinx-of-wonder": dict(look="a sphinx of wonder: a tiny winged lion the size of a cat with a wise little human face, golden fur, "
                                     "iridescent blue-green wings",
-                             q=dict(_LION, head_style="none", ear_shape=None, height=0.3, length=0.25, neck=0.1, head=1.6, ruff=3.0),
+                             q=dict(_LION, head_style="none", ear_shape=None, height=0.3, length=0.25, neck=0.1, head=1.6, ruff=3.0, leg_blend=0.06, leg_gap=1.0),
                              coat=((0.4, 0.28, 0.1), (0.08, 0.05, 0.02), (0.65, 0.55, 0.35), None), pattern="plain", eye=(0.3, 0.5, 0.6),
                              head="human", face_col=(0.32, 0.2, 0.085),
                              graft=dict(scale=1.3, nemes=((0.02, 0.1, 0.12), (0.8, 0.6, 0.2))),

@@ -96,8 +96,13 @@ class Quad:
                 self.__dict__.pop(a, None)
             self._legs()
         self._neck_head(); self._tail()
-        # most blend radii are absolute metres (0.05 for a shoulder): on a rat or weasel (u ~0.1) they melted head, legs
-        # and trunk into one peanut. Cap each at 0.2u (cat-sized and larger builds are untouched).
+        self._cap_blends()
+
+    def _cap_blends(self):
+        """Most blend radii are absolute metres (0.05 for a shoulder): on a rat or weasel (u ~0.1) they melted head, legs
+        and trunk into one peanut. Cap each at 0.2u (cat-sized and larger builds are untouched). _features applies it too
+        before tracing nose, eyes and ears onto the head: the trunk's and neck's uncapped blends had swelled a weasel's or
+        rat's crown by half a head unit, so its ears were seated on air above the skull."""
         cap = 0.2 * self.u
         lcap = self.leg_blend * self.u if self.leg_blend else cap
         self.S.ops = [(o[0], o[1], min(o[2], lcap if str(o[3]).startswith(LEGS) else cap), *o[3:]) for o in self.S.ops]
@@ -507,6 +512,7 @@ class Quad:
 
     def _features(self, tip, FX):
         """Nose, nostrils, lip line, eyes and ears on the head shape (FX: where; FACE0 is the canine default)."""
+        self._cap_blends()                                                 # trace the field that gets meshed
         s, hp, H = self.S, self.hp, self.HS
         Rh = np.stack([np.array([1.0, 0, 0]), self.HF, self.HU], 1)
         nose_c = s.trace(hp(tip - 0.2, 0, FX["nose_up"]), self.HF + self.HU * 0.15, 0.3 * self.u)
