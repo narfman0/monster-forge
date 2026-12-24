@@ -71,3 +71,6 @@ Plan and kits: `docs/blender-build-plan.md`. Equipment rule: `docs/equipment.md`
    first) via 3 repromote.sh streams, retries, stretch --all, audit -> _audit_final.txt (the honest count).
 8. Memory: 8 jobs leave about 5 GB free. If export/bake OOM kills reappear (oni, sea-hag and vampire
    did once), lower to `--jobs 6`.
+
+## Polish backlog (after the final audit)
+- weasel (cbc5e1b rebuild): stretch fine (run 3.46) but its legs are bare, unfurred tan stalks with blob paws below a fur tube body, and the head is small. Needs fur down the legs and a bigger head (beasts.py MUSTELID / quadruped.py tiny-body fur).
