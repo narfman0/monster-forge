@@ -79,6 +79,9 @@ Plan and kits: `docs/blender-build-plan.md`. Equipment rule: `docs/equipment.md`
 - 2026-12-24 10:55: mf-chain3 done: all 330 game meshes re-exported with the e8755ac bake fix, re-rigged, re-animated;
   full stretch sweep + audit 329/330 (draft-horse run 7.06: never fully rebuilt with c98f97f EQUID weights).
   `mf-final-quads` rebuilds it + the other un-rebuilt c98f97f family members, then re-audits.
+- 2026-12-24 11:07: draft-horse rebuilt with c98f97f weights; final audit **330/330 pass every check** (textured, in
+  budget, rigged, animated, stretch). The other 7 c98f97f family members (ankylosaurus pony mule warhorse pegasus
+  hippogriff centaur-trooper) were not rebuilt (newline bug in the unit's id list); they pass on their old weights.
 
 ## Polish backlog (after the final audit)
 - weasel: fixed in f8445f9 (furred legs, bigger head; run 4.4, death 5.7).
