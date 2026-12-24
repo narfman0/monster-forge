@@ -73,4 +73,4 @@ Plan and kits: `docs/blender-build-plan.md`. Equipment rule: `docs/equipment.md`
    did once), lower to `--jobs 6`.
 
 ## Polish backlog (after the final audit)
-- weasel (cbc5e1b rebuild): stretch fine (run 3.46) but its legs are bare, unfurred tan stalks with blob paws below a fur tube body, and the head is small. Needs fur down the legs and a bigger head (beasts.py MUSTELID / quadruped.py tiny-body fur).
+- weasel: fixed in f8445f9 (furred legs, bigger head; run 4.4, death 5.7).
