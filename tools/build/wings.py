@@ -89,8 +89,7 @@ def feather_wings(Q, arm, W, mat, arm_mat=None, seed=3):
             d = unit(d + rng.normal(0, 0.02, 3))
             sd = unit(np.cross((0, 0, 1.0), d)) * (1 if d[1] > 0 else -1)
             V, Fs, al, ac = feather(rt, d, sd, L * rng.uniform(0.95, 1.05), w, curl=curl)
-            if sg < 0:
-                Fs = [f_[:, ::-1] for f_ in Fs]
+            # feather() already winds outward on both sides (its up is forced to +z); reversing for sg<0 turned every -x feather inside out
             p.add((V, Fs), mat, bone=bn, attrs={"along": al, "across": ac})
     return p.object(arm)
 

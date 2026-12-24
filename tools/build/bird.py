@@ -527,8 +527,7 @@ class Bird:
                 d = unit(d + rng.normal(0, 0.025, 3))
                 sd = unit(np.cross((0, 0, 1.0), d)) * (1 if d[1] > 0 else -1)
                 V, Fs, al, ac = feather(root, d, sd, L * rng.uniform(0.95, 1.05), w, curl=0.05 + curl)
-                if sg < 0:
-                    Fs = [f[:, ::-1] for f in Fs]
+                # feather() already winds outward on both sides (its up is forced to +z); reversing for sg<0 turned every -x feather inside out
                 p.add((V, Fs), mat, bone=bone, attrs={"along": al, "across": ac})
         p.object(arm)
 
