@@ -66,5 +66,8 @@ Plan and kits: `docs/blender-build-plan.md`. Equipment rule: `docs/equipment.md`
    b6be8e3 ankheg/beetle/drider); stretch.py now skips sub-1e-3*H edges like the forge gate (b71045c).
    `mf-chain` (out/srd-built/_chain.sh) waits for mf-batch-looks, rebuilds _queue_headseam + _queue_quadfix (+ optional
    _queue_extra.txt) models older than c98f97f, retries kills at 2 jobs, runs stretch --all, writes _audit_final.txt.
+   Then `mf-chain2` (_chain2.sh): waits for mf-chain + mf-quad2-chain3 (weasel/rat ears), rebuilds _queue_quad2 (cbc5e1b
+   weights), re-exports every game.glb older than e8755ac (emissive hue + bake sliver/hole fix; _queue_reexport_first.txt
+   first) via 3 repromote.sh streams, retries, stretch --all, audit -> _audit_final.txt (the honest count).
 8. Memory: 8 jobs leave about 5 GB free. If export/bake OOM kills reappear (oni, sea-hag and vampire
    did once), lower to `--jobs 6`.
