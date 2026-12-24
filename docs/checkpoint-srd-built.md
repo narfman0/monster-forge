@@ -72,5 +72,8 @@ Plan and kits: `docs/blender-build-plan.md`. Equipment rule: `docs/equipment.md`
 8. Memory: 8 jobs leave about 5 GB free. If export/bake OOM kills reappear (oni, sea-hag and vampire
    did once), lower to `--jobs 6`.
 
+- 2026-12-24 01:21: mf-chain done; full Blender stretch sweep + audit: **330/330 pass every check** (textured, in
+  budget, rigged, animated, stretch). mf-chain2 now re-exports every game mesh for the e8755ac bake fix, then re-audits.
+
 ## Polish backlog (after the final audit)
 - weasel: fixed in f8445f9 (furred legs, bigger head; run 4.4, death 5.7).
