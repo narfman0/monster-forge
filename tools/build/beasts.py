@@ -160,8 +160,8 @@ BEASTS = {
                              fur=0.01, fur_cell=0.016, tail_fur=0.0),
                       coat=((0.16, 0.13, 0.1), (0.05, 0.04, 0.03), (0.38, 0.33, 0.28), None), pattern="saddle", eye=(0.5, 0.05, 0.03)),
     "weasel": dict(look="a weasel: long slender body, rich brown back, cream belly, short legs, small round ears",
-                   q=dict(MUSTELID, height=0.07, length=0.15, bulk=0.75, neck=0.04, head=1.3, ears=0.6, tail=0.07, fur=0.0025, fur_cell=0.005, leg_blend=0.05,
-                          leg_fur=0.35),
+                   q=dict(MUSTELID, height=0.07, length=0.15, bulk=0.75, neck=0.05, neck_r=1.5, head=2.4, muzzle_w=0.8, ears=0.55, nose=0.8, mouth_n=30, tail=0.07,
+                          fur=0.0025, fur_cell=0.005, leg_blend=0.05, leg_r=1.5, wrist=0.65, paws=0.8, leg_fur=0.7),
                    coat=((0.3, 0.16, 0.06), (0.12, 0.06, 0.02), (0.75, 0.68, 0.5), None), pattern="weasel", eye=(0.01, 0.01, 0.01),
                    slender=0.17, dark_legs=True),
     "giant-weasel": dict(look="a weasel the size of a wolf: long sinuous body, chestnut back, cream belly and throat",
@@ -427,11 +427,14 @@ def _coat(Q, E):
             rump = sstep(Q.Yh, Q.Yh + 0.15 * u, V[:, 1]) * sstep(hs * 0.6, hs * 0.75, z)
             t = t + 0.4 * np.clip(neck, 0, 1) - 0.4 * rump
         elif pat == "weasel" and E.get("dark_legs"):                # cream belly, throat and chin only: brown back, sides, legs
+            # the smooth body's normal, not the fur mesh's: on the clumped fur every downward-facing tuft side went cream,
+            # streaking the brown flanks and crown with pale flecks
+            ns = K.grad(Q.S, V.astype(K.F), 0.01 * u)[:, 2]
             body = sstep(hs * 0.22, hs * 0.36, z)                       # the belly, not the legs under it
-            belly = sstep(-0.05, -0.5, nz) * body
-            fwd = sstep(Q.Ys + 0.04 * u, Q.Ys - 0.12 * u, V[:, 1])      # the throat and chin, in front of the shoulders
-            throat = fwd * sstep(0.05, -0.35, nz) * body
-            t = 0.62 - 0.6 * np.clip(belly + throat, 0, 1) * sstep(Q.Yh + 0.05 * u, Q.Yh - 0.05 * u, V[:, 1]) + 0.15 * sstep(hs * 0.12, hs * 0.03, z)
+            belly = sstep(-0.2, -0.45, ns) * body
+            fwd = sstep(Q.Ys + 0.04 * u, Q.Ys - 0.12 * u, V[:, 1])      # the throat, chin and lower jaw, in front of the shoulders
+            throat = fwd * sstep(-0.05, -0.35, ns) * body
+            t = 0.72 - 0.7 * np.clip(belly + throat, 0, 1) * sstep(Q.Yh + 0.05 * u, Q.Yh - 0.05 * u, V[:, 1]) + 0.12 * sstep(hs * 0.12, hs * 0.03, z)
         elif pat == "weasel":
             t = 0.65 * sstep(hs * 0.45, hs * 0.6, z) + 0.05 * (1 - sstep(-0.2, 0.2, nz))
         elif pat == "badger":

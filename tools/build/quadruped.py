@@ -28,7 +28,11 @@ DEFAULTS = dict(
     ears=1.0, ear_shape="point", eyes=1.0, nose=1.0, jowl=0.0, head_style="canine",   # "none": the recipe makes the head
                                  # opt-in head styles with their own skull and face (FACES): "felid", "baboon", "camel", "suid",
                                  # "mastiff", "caprine"; the default "canine" pieces read as a round bear dome on those species
+    mouth_n=0,                   # >0: points on each lip line in place of the head style's (canine 12 reads as a row of teeth
+                                 # on a big-headed small build: weasel 30); 0: the style's
     legs="digitigrade", leg_len=1.0, leg_r=1.0, paws=1.0, toes=4, stance=1.0,
+    wrist=1.0,                   # <1: slimmer wrists and hocks (the lower leg's end, the ankle and hock pieces) under a thick
+                                 # furred leg: a weasel's thick wrist skin sank through the floor as the run flexed it; 1: off
     leg_gap=0.0,                 # 1: spread lower legs fused to their pair (opt-in: by default it hollowed the rat and weasel
                                  # into rings and bloated elephant/hippo/rhino/mammoth rumps)
     forearm_clear=0.0,           # 0..1: push the forelegs out of a deep ribcage (fused skin tears in motion); dragons use 1
@@ -413,19 +417,19 @@ class Quad:
                 s.add(cone(P["sh"], P["elbow"], 0.062 * u * lr, 0.046 * u * lr), 0.05, f"{leg}_upper", 0.08 * u)
                 s.add(ellipsoid((P["sh"] + P["elbow"]) / 2 + np.array([0, 0.035, 0.0]) * u, (0.05 * u * lr, 0.06 * u * lr, 0.11 * u)), 0.04, f"{leg}_upper", 0.08 * u)   # triceps
                 s.add(sphere(P["elbow"] + np.array([0, 0.02, 0]) * u, 0.042 * u * lr), 0.03, f"{leg}_lower", 0.03 * u)   # short reach: the elbow lies on the ribs
-                s.add(cone(P["elbow"], P["wrist"], 0.042 * u * lr, 0.025 * u * lr), 0.03, f"{leg}_lower", 0.05 * u)
+                s.add(cone(P["elbow"], P["wrist"], 0.042 * u * lr, 0.025 * u * lr * self.wrist), 0.03, f"{leg}_lower", 0.05 * u)
                 s.add(ellipsoid(P["elbow"] + (P["wrist"] - P["elbow"]) * 0.3, (0.036 * u * lr, 0.038 * u * lr, 0.1 * u)), 0.03, f"{leg}_lower", 0.05 * u)
-                ank_r = 0.024 * u * lr
+                ank_r = 0.024 * u * lr * self.wrist
             else:
                 tl = self.thigh or lr                                            # hip..knee radius factor (opt-in, see DEFAULTS)
                 s.add(cone(P["hip"], P["knee"], 0.08 * u * tl, 0.05 * u * tl), 0.05, f"{leg}_upper", 0.1 * u)
                 ung = self.legs == "unguligrade"                                 # a horse's thigh sits inside the body wall
                 th = (P["hip"] + P["knee"]) / 2 + np.array([0, 0.045, 0.06 if ung else 0.01]) * u
                 s.add(ellipsoid(th, (0.07 * u * tl, 0.12 * u * min(tl, 1.4), 0.16 * u * (0.8 if ung else 1.0))), 0.09 if ung else 0.05, f"{leg}_upper", 0.05 * u)   # thigh / ham (short reach: off the flank)
-                s.add(cone(P["knee"], P["hock"], 0.05 * u * tl, 0.028 * u * lr), 0.04, f"{leg}_lower", 0.06 * u)
+                s.add(cone(P["knee"], P["hock"], 0.05 * u * tl, 0.028 * u * lr * self.wrist), 0.04, f"{leg}_lower", 0.06 * u)
                 s.add(ellipsoid(P["knee"] + (P["hock"] - P["knee"]) * 0.3 + np.array([0, 0.012, 0]) * u, (0.042 * u * tl, 0.05 * u * tl * (0.75 if ung else 1.0), 0.1 * u)), 0.04, f"{leg}_lower", 0.06 * u)   # gaskin
-                s.add(sphere(P["hock"] + np.array([0, 0.012, 0]) * u, 0.03 * u * lr), 0.02, f"{leg}_ankle", 0.04 * u)
-                ank_r = 0.023 * u * lr
+                s.add(sphere(P["hock"] + np.array([0, 0.012, 0]) * u, 0.03 * u * lr * self.wrist), 0.02, f"{leg}_ankle", 0.04 * u)
+                ank_r = 0.023 * u * lr * self.wrist
             s.add(cone(P["wrist" if front else "hock"], P["paw"], ank_r, ank_r * 0.95), 0.02, f"{leg}_ankle", 0.04 * u)
             if self.equine:                                                  # a horse's joints: flat knee, fetlock; hamstring to the hock
                 if front:
@@ -483,6 +487,8 @@ class Quad:
         def sp(f, x, up, r, k=0.03):
             s.add(sphere(hp(f, x, up), r * H), k * H, "head", 0.5 * H)
         FX = dict(FACE0, **FACES.get(self.head_style, {}))
+        if self.mouth_n:                                                     # opt-in: a smooth lip line
+            FX["mouth_n"] = int(self.mouth_n)
         if self.head_style in FACES:                                         # opt-in: a species' own skull and face
             return self._head_face(e, FX)
         e(0.75, 0, 0.12, (0.52 * cr, 0.82 * cr, 0.6 * cr), 0.2)                             # skull
