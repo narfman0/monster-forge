@@ -35,6 +35,8 @@ DEFAULTS = dict(
     fan=0.0,                        # with pairs > 2: the front feet reach forward and the hind ones back by this x leg length
     spines=0.0,                     # a row of dorsal spines from the tail root to the head (height x length / 30)
     brows=0.0,                      # heavy scaly brow ridges over the eyes
+    fangs=0.0,                      # > 0: `teeth` single conical fangs per jaw instead of the swimmer's pegs, rooted in the
+                                    # gum, curved back, varied in size, the lower row set between the upper (x tooth size)
 )
 
 
@@ -90,6 +92,47 @@ class Sprawler(Swimmer):
                 for sg in (-1, 1):
                     c = self.at(t) + sd * sg * prof(self.width, t) * L * 0.35 + up * prof(self.depth, t) * L * 0.9
                     s.add(ellipsoid(c, (0.008 * L, 0.012 * L, 0.008 * L * self.ridges)), 0.004 * L, self.bone_at(t), 0.02 * L)
+
+    def build(self, arm, M, pattern=None):
+        if not (self.fangs and self.teeth and self.mouth):
+            return Swimmer.build(self, arm, M, pattern)
+        n = self.teeth
+        self.teeth = 0                                           # the swimmer's upper and lower pegs overlap tip to tip
+        try:
+            Swimmer.build(self, arm, M, pattern)
+        finally:
+            self.teeth = n
+        self._fangs(arm, M)
+
+    def _fangs(self, arm, M):
+        """Two interleaved rows of conical fangs along the gape: each rooted in its gum, splayed a little out of the lip line,
+        curved back toward the throat; the third and fourth from the front on each side are the longest."""
+        L, n = self.length, self.teeth
+        f, sd, up = self.frame(self.mouth_at)
+        c = self.at(self.mouth_at) - up * prof(self.depth, self.mouth_at) * L * 0.35 + f * 0.02 * L
+        hw = prof(self.width, self.mouth_at) * L * 0.8 * self.mouth
+        hf = 0.045 * L * self.mouth
+        gum = 0.0075 * L                                         # the gape is 0.008 L high each side of c
+        rng = np.random.default_rng(7)
+        p = Part(f"{self.prefix}_Teeth")
+        for jaw, m in ((1, n), (-1, n - 1)):
+            for k in range(m):
+                a = math.pi * ((k + 0.5) if jaw > 0 else (k + 1.0)) / n
+                rim = sd * math.cos(a) * hw + f * math.sin(a) * hf
+                out = unit(sd * math.cos(a) / hw + f * math.sin(a) / hf)
+                front = min(k, m - 1 - k)                        # 0 at the corners of the mouth .. most at the snout tip
+                big = 1.4 if front == (m - 1) // 2 - 2 and jaw > 0 else 1.0
+                sz = self.fangs * big * (0.75 + 0.25 * math.sin(a)) * rng.uniform(0.85, 1.15)
+                tl = (0.013 if jaw > 0 else 0.0095) * L * sz
+                r = 0.0034 * L * sz ** 0.7
+                root = c + rim - out * 0.15 * r + up * jaw * gum
+                down = -up * jaw
+                back = -f * (1.0 if abs(math.cos(a)) > 0.3 else 0.5)
+                pts = [root + up * jaw * r * 1.2, root]
+                for t in (0.35, 0.7, 1.0):                       # bend back and out along the length
+                    pts.append(root + down * tl * t + back * tl * 0.28 * t * t + out * tl * 0.12 * t)
+                p.add(K.tube(np.array(pts), np.array([r * 0.9, r, r * 0.72, r * 0.38, r * 0.04]), 7), M["teeth"], bone="head")
+        p.object(arm)
 
     def leg_list(self):
         """[(leg name, s along the body, t: 0 hind .. 1 front)]. Two pairs: the quadruped's front_l/r and hind_l/r; more:
