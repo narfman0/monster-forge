@@ -69,6 +69,8 @@ Plan and kits: `docs/blender-build-plan.md`. Equipment rule: `docs/equipment.md`
    Then `mf-chain2` (_chain2.sh): waits for mf-chain + mf-quad2-chain3 (weasel/rat ears), rebuilds _queue_quad2 (cbc5e1b
    weights), re-exports every game.glb older than e8755ac (emissive hue + bake sliver/hole fix; _queue_reexport_first.txt
    first) via 3 repromote.sh streams, retries, stretch --all, audit -> _audit_final.txt (the honest count).
+   Dec 24 03:31: mf-chain2 replaced by `mf-chain3` (_chain3.sh): 5 workers pull the re-export queue (per-id flock,
+   skip done; exports still capped at 3 by run.sh slots), then retry, stretch --all, audit. Restartable: it recomputes the todo.
 8. Memory: 8 jobs leave about 5 GB free. If export/bake OOM kills reappear (oni, sea-hag and vampire
    did once), lower to `--jobs 6`.
 
