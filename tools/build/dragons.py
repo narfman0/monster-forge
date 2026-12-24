@@ -278,7 +278,9 @@ class _TurtleShell:
         c = self.col
         R = self.R
         lo = np.array([-R[0] - 0.4 * u, self.Cy - R[1] - 0.4 * u, -0.01]); hi = np.array([R[0] + 0.4 * u, self.Cy + R[1] + 0.4 * u, self.c[2] + R[2] + 0.3 * u])
-        V, Q = self.S.mesh(lo, hi, (0.009 if D.fast else 0.0038) * u, band=8)
+        # 0.007u (2.6 cm on a 15 m dragon turtle): the 0.0038u shell alone was 1.8M tris, 3M with the body, and its export
+        # bake was memory-killed every time beside a running batch; the scutes and seams are 0.05u features
+        V, Q = self.S.mesh(lo, hi, (0.009 if D.fast else 0.007) * u, band=8)
         Nn = K.vertex_normals(V, Q)
         C = np.array([q for q, _ in self.scutes])
         d = np.linalg.norm(V[:, None, :] - C[None, :, :], axis=2)
