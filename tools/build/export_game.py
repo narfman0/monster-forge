@@ -2,21 +2,26 @@
 
     tools/build/bl.sh tools/build/export_game.py -- <id> [tris] [tex]          (TEX=2048 also works)
 
-1. every mesh of hero.blend (rigid bone-parented props become skinned to that bone) is copied and joined: "hi";
+1. every mesh of hero.blend (rigid bone-parented props become skinned to that bone) is copied and joined: "hi"; a piece
+   with mixed-up face winding is mended and a closed piece facing inward is turned out (the bake reads hero normals);
 2. a copy of each part is decimated (Collapse, X symmetry) to its share of the budget (by surface area, faces and
    hands weighted up; every closed piece such as an eye or tooth keeps ISL_MIN tris) and joined: "low"; skin weights
-   ride along, then are limited to 4 and normalised;
+   ride along, then are limited to 4 and normalised; the slits that splitting non-manifold edges opened are filled,
+   closed pieces face out, open pieces (cards, ears) face the hero side, faces folded over by the collapse are turned;
 3. low is unwrapped (smart project on a smoothed copy, except small pieces the smoothing would collapse to a point;
    faces left with no UV area are re-unwrapped; the head's islands scaled up for texel density, packed);
 4. Cycles bakes hi onto low through a cage (each piece reaches out at most a quarter of its own size, so eyes and
-   teeth don't bake the lid or gum): base colour, roughness, metallic, emission (through an Emission swap of each input),
-   tangent-space normal (with the materials' bump), ambient occlusion; packed ORM (R occlusion, G rough, B metal);
+   teeth don't bake the lid or gum; no cage vertex inside a hero solid): base colour, roughness, metallic, emission
+   (through an Emission swap of each input; baked linear, stored as colour / strength with the strength in the material,
+   KHR_materials_emissive_strength), tangent-space normal (with the materials' bump), ambient occlusion; texels whose ray
+   still met a surface from behind are refilled from their neighbours; packed ORM (R occlusion, G rough, B metal);
 5. the low mesh gets one glTF-ready material, the rig is turned to face +Y, game.glb + game.json are written.
 Budget: TRI_BUDGET_BY_SIZE x 2.5 (cinematic) from the registry size unless given; texture 2048 (tiny, small) or 4096.
 """
 import bpy, bmesh, sys, os, json, math, time
 import numpy as np
 from mathutils import Matrix
+from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -119,6 +124,79 @@ def vert_islands(me):
     return lab
 
 
+def face_islands(me):
+    """(island of every face, closed flag per island label) from vert_islands; closed = no boundary edge."""
+    lab = vert_islands(me)
+    n = len(me.polygons)
+    ls = np.empty(n, np.int64); me.polygons.foreach_get("loop_start", ls)
+    lv = np.empty(len(me.loops), np.int64); me.loops.foreach_get("vertex_index", lv)
+    le = np.empty(len(me.loops), np.int64); me.loops.foreach_get("edge_index", le)
+    ev = np.empty(len(me.edges) * 2, np.int64); me.edges.foreach_get("vertices", ev); ev = ev.reshape(-1, 2)
+    open_lab = np.unique(lab[ev[np.bincount(le, minlength=len(me.edges)) == 1, 0]])
+    return lab[lv[ls]], open_lab
+
+
+def orient_islands(me, closed_only=False):
+    """Flip every connected piece whose signed volume is negative (normals_make_consistent can turn a big decimated
+    body inside-out, which renders black in the game and bakes black AO). Returns how many pieces were flipped.
+    closed_only: leave open pieces (cards, sheets) alone, their volume says nothing about which side is out."""
+    isl, open_lab = face_islands(me)
+    n = len(me.polygons)
+    c = np.empty(n * 3); me.polygons.foreach_get("center", c)
+    nr = np.empty(n * 3); me.polygons.foreach_get("normal", nr)
+    ar = np.empty(n); me.polygons.foreach_get("area", ar)
+    contrib = np.einsum("ij,ij->i", c.reshape(-1, 3), nr.reshape(-1, 3)) * ar
+    keys, inv = np.unique(isl, return_inverse=True)
+    vol = np.bincount(inv, weights=contrib)
+    bad = vol < 0
+    if closed_only:
+        bad &= ~np.isin(keys, open_lab)
+    bad = np.nonzero(bad)[0]
+    if len(bad):
+        flip_faces(me, np.isin(inv, bad))
+    return len(bad), len(keys)
+
+
+def flip_faces(me, mask):
+    bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
+    bmesh.ops.reverse_faces(bm, faces=[bm.faces[i] for i in np.nonzero(mask)[0]])
+    bm.to_mesh(me); bm.free(); me.update()
+
+
+def winding_errors(me):
+    """Manifold edges whose two faces run round them the same way (a piece with mixed-up face winding)."""
+    nl = len(me.loops)
+    if not nl:
+        return 0
+    le = np.empty(nl, np.int64); me.loops.foreach_get("edge_index", le)
+    lv = np.empty(nl, np.int64); me.loops.foreach_get("vertex_index", lv)
+    o = np.argsort(le, kind="stable")
+    cnt = np.bincount(le, minlength=len(me.edges)); first = np.concatenate([[0], np.cumsum(cnt)[:-1]])
+    two = np.nonzero(cnt == 2)[0]
+    return int((lv[o[first[two]]] == lv[o[first[two] + 1]]).sum())
+
+
+# The bake reads the hero's face normals: a hero piece with mixed-up winding or turned inside out (hero claws were 8 of
+# 16) renders fine in Cycles but bakes a normal facing away from the game surface, black in the game. Mend the winding
+# (keeping each piece's majority side), then turn closed pieces outward. The lows are copied from these parts.
+_hw = _hf = 0
+for o in parts:
+    me = o.data
+    e = winding_errors(me)
+    if e:
+        n0 = np.empty(len(me.polygons) * 3); me.polygons.foreach_get("normal", n0)
+        bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+        me.update()
+        n1 = np.empty(len(me.polygons) * 3); me.polygons.foreach_get("normal", n1)
+        ar = np.empty(len(me.polygons)); me.polygons.foreach_get("area", ar)
+        isl, _ = face_islands(me); keys, inv = np.unique(isl, return_inverse=True)
+        agree = np.bincount(inv, weights=ar * np.einsum("ij,ij->i", n0.reshape(-1, 3), n1.reshape(-1, 3)))
+        if (agree < 0).any():
+            flip_faces(me, agree[inv] < 0)
+    _hw += e; _hf += orient_islands(me, closed_only=True)[0]
+log("hero winding: mended", _hw, "edges, turned out", _hf, "closed pieces")
+
+
 # small closed pieces (eyes, teeth, claws) got the 60-tri part minimum shared between all of a part's pieces: a row of
 # teeth collapsed to 4-tri slivers. Every piece keeps ISL_MIN tris (or all it has), within ISL_CAP of the budget.
 ISL_MIN, ISL_CAP = 48, 0.15
@@ -135,6 +213,41 @@ for _ in range(3):
     extra = sum(max(0.0, floor[k] - base[k]) for k in base)
     fk = min(1.0, ISL_CAP * TRIS / extra) if extra > 0 else 1.0
     avail = max(0.5 * TRIS, TRIS * 0.97 - fk * extra - 60 * len(parts) * 0.5)
+
+
+def close_seams(lo):
+    """Fill every open loop of lo that runs through a vertex of a split seam; drop the marker group."""
+    g = lo.vertex_groups["_seam"]
+    bm = bmesh.new(); bm.from_mesh(lo.data)
+    dl = bm.verts.layers.deform.verify()
+    open_ = [e for e in bm.edges if e.is_boundary]
+    seen, fill = set(), []
+    for e in open_:                                               # walk each boundary loop once
+        if e.index in seen:
+            continue
+        loop, st = [], [e]
+        seen.add(e.index)
+        while st:
+            x = st.pop(); loop.append(x)
+            for v in x.verts:
+                for y in v.link_edges:
+                    if y.is_boundary and y.index not in seen:
+                        seen.add(y.index); st.append(y)
+        if any(v[dl].get(g.index, 0.0) > 0.0 for x in loop for v in x.verts):
+            fill += loop
+    n = 0
+    if fill:
+        r = bmesh.ops.holes_fill(bm, edges=fill, sides=0)
+        if r["faces"]:
+            bmesh.ops.triangulate(bm, faces=r["faces"])
+            n = len(r["faces"])
+        bm.to_mesh(lo.data)
+    bm.free()
+    lo.vertex_groups.remove(g)
+    return n
+
+
+filled = 0
 lows = []
 for o in parts:
     srcname = o.name.rsplit(".", 1)[0]
@@ -149,7 +262,10 @@ for o in parts:
         bm = bmesh.new(); bm.from_mesh(lo.data)                  # pinch points): split them or dense fans keep the budget
         nm = [e for e in bm.edges if not e.is_manifold and not e.is_boundary]
         if nm:
+            pre = {v.index for e in bm.edges if e.is_boundary for v in e.verts}
             bmesh.ops.split_edges(bm, edges=nm); bm.to_mesh(lo.data)
+            seam = lo.vertex_groups.new(name="_seam")            # the vertices of the slits the split opened
+            seam.add(sorted({v.index for e in bm.edges if e.is_boundary for v in e.verts} - pre), 1.0, "REPLACE")
         bm.free()
         md = lo.modifiers.new("dec", "DECIMATE"); md.decimate_type = "COLLAPSE"; md.ratio = ratio
         md.use_symmetry = True; md.symmetry_axis = "X"; md.use_collapse_triangulate = True
@@ -159,11 +275,18 @@ for o in parts:
         if got > 1.3 * target:                                   # an asymmetric surface (fur): symmetry stalls the collapse
             md.use_symmetry = False
         bpy.ops.object.modifier_apply(modifier=md.name)
+        if "_seam" in lo.vertex_groups:
+            try:
+                filled += close_seams(lo)
+            except Exception as ex:                               # a slit left open beats a failed export
+                log("close_seams failed on", o.name, ex)
+                if "_seam" in lo.vertex_groups:
+                    lo.vertex_groups.remove(lo.vertex_groups["_seam"])
     lows.append(lo)
 select(parts); bpy.ops.object.join(); hi = bpy.context.object; hi.name = "Hi"
 select(lows); bpy.ops.object.join(); low = bpy.context.object; low.name = mid
 low_tris = tris(low)
-log("hi", hi_tris, "tris ->", low_tris)
+log("hi", hi_tris, "tris ->", low_tris, "; filled", filled, "holes the non-manifold split had opened")
 for a in [a for a in low.data.attributes if not a.name.startswith(".") and a.name not in ("position", "sharp_face", "material_index")]:
     try:
         low.data.attributes.remove(a)
@@ -177,31 +300,50 @@ bpy.ops.mesh.normals_make_consistent(inside=False)
 bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def orient_islands(me):
-    """Flip every connected piece whose signed volume is negative (normals_make_consistent can turn a big decimated
-    body inside-out, which renders black in the game and bakes black AO). Returns how many pieces were flipped."""
-    lab = vert_islands(me)
-    n = len(me.polygons)
-    ls = np.empty(n, np.int64); me.polygons.foreach_get("loop_start", ls)
-    lv = np.empty(len(me.loops), np.int64); me.loops.foreach_get("vertex_index", lv)
-    isl = lab[lv[ls]]
-    c = np.empty(n * 3); me.polygons.foreach_get("center", c)
-    nr = np.empty(n * 3); me.polygons.foreach_get("normal", nr)
-    ar = np.empty(n); me.polygons.foreach_get("area", ar)
-    contrib = np.einsum("ij,ij->i", c.reshape(-1, 3), nr.reshape(-1, 3)) * ar
-    keys, inv = np.unique(isl, return_inverse=True)
-    vol = np.bincount(inv, weights=contrib)
-    bad = np.nonzero(vol < 0)[0]
-    if len(bad):
-        flip = np.isin(inv, bad)
-        bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
-        bmesh.ops.reverse_faces(bm, faces=[bm.faces[i] for i in np.nonzero(flip)[0]])
-        bm.to_mesh(me); bm.free(); me.update()
-    return len(bad), len(keys)
-
-
 _fl = orient_islands(low.data)
-log("orient: flipped", _fl[0], "of", _fl[1], "pieces")
+# an open piece (feather card, ear, wing membrane) has no inside: signed volume and normals_make_consistent pick its
+# side at random, and a card facing against its hero surface bakes a normal facing away (black from both sides)
+_bvh = BVHTree.FromObject(hi, bpy.context.evaluated_depsgraph_get())
+_isl, _open = face_islands(low.data)
+_of = np.nonzero(np.isin(_isl, _open))[0]
+_nf = 0
+if len(_of):
+    _c = np.empty(len(low.data.polygons) * 3); low.data.polygons.foreach_get("center", _c); _c = _c.reshape(-1, 3)
+    _n = np.empty(len(low.data.polygons) * 3); low.data.polygons.foreach_get("normal", _n); _n = _n.reshape(-1, 3)
+    _a = np.empty(len(low.data.polygons)); low.data.polygons.foreach_get("area", _a)
+    _dot = np.zeros(len(low.data.polygons))
+    for i in _of:
+        hn = _bvh.find_nearest(_c[i])[1]
+        if hn is not None:
+            _dot[i] = _n[i].dot(hn)
+    _keys, _inv = np.unique(_isl, return_inverse=True)
+    _vote = np.bincount(_inv, weights=_a * _dot); _tot = np.bincount(_inv, weights=_a * (_dot != 0))
+    _bad = np.nonzero(np.isin(_keys, _open) & (_vote < -0.2 * _tot))[0]
+    if len(_bad):
+        flip_faces(low.data, np.isin(_inv, _bad))
+    _nf = len(_bad)
+log("orient: flipped", _fl[0], "of", _fl[1], "pieces; open", len(_open), "turned to the hero side", _nf)
+
+
+def unfold(me, rounds=3):
+    """Reverse faces that face against the mean of their own vertex normals (folded over by the decimation)."""
+    tot = 0
+    for _ in range(rounds):
+        n = len(me.polygons)
+        fn = np.empty(n * 3); me.polygons.foreach_get("normal", fn); fn = fn.reshape(-1, 3)
+        vn = np.empty(len(me.vertices) * 3); me.vertex_normals.foreach_get("vector", vn); vn = vn.reshape(-1, 3)
+        ls = np.empty(n, np.int64); me.polygons.foreach_get("loop_start", ls)
+        lt = np.empty(n, np.int64); me.polygons.foreach_get("loop_total", lt)
+        lv = np.empty(len(me.loops), np.int64); me.loops.foreach_get("vertex_index", lv)
+        o = np.argsort(ls); s = np.empty((n, 3)); s[o] = np.add.reduceat(vn[lv], ls[o]) if n else s[o]
+        bad = np.einsum("ij,ij->i", fn, s / lt[:, None]) < -0.3          # unnormalised: a thin rim's mean is ~0
+        if not bad.any():
+            break
+        flip_faces(me, bad); tot += int(bad.sum())
+    return tot
+
+
+log("unfold: turned", unfold(low.data), "folded faces")
 low.data.shade_smooth()
 
 # ---------------------------------------------------------------- 3. UVs
@@ -310,8 +452,54 @@ np.minimum.at(_lo, _vi, _co); np.maximum.at(_hi, _vi, _co)
 _reach = np.clip(0.25 * (_hi - _lo).max(1), 1e-4, dev * H)
 _vn = np.empty(len(low.data.vertices) * 3); low.data.vertex_normals.foreach_get("vector", _vn); _vn = _vn.reshape(-1, 3)
 _vn[np.linalg.norm(_vn, axis=1) < 0.5] = (0.0, 0.0, 1.0)
+
+
+def cage_reach(p, n, R, eps):
+    """How far to push a cage vertex out along n: R unless that lands inside a hero solid (a brow over the muzzle stop,
+    the ear over its root, a beard on the shoulder, the eyeball in its lid). A ray started in a solid first meets that
+    solid's far wall from behind and bakes its back: black normal, black AO, the wrong colour. Walk the hero surfaces
+    out from p: a hit whose normal faces along n leaves a solid, one facing against n enters one. Use the outside gap
+    nearest below R, else the first one just above it (within 2R)."""
+    hits = []
+    t = -eps
+    while len(hits) < 8:
+        loc, hn, _, dist = _bvh.ray_cast(p + n * t, n, 3 * R - t)
+        if loc is None:
+            break
+        t += dist
+        hits.append((t, hn.dot(n) > 0))
+        if t > R:
+            break
+        t += eps
+    if not hits:
+        return R
+    gaps = []                                                     # outside gaps: before a hit that enters a solid,
+    a = 0.0                                                       # and after a last hit that leaves one
+    for t, leaving in hits:
+        if not leaving:
+            gaps.append((a, t))
+        a = t
+    if hits[-1][1]:
+        gaps.append((a, np.inf))
+    if any(g[0] <= R < g[1] for g in gaps):
+        return R
+    below = [g for g in gaps if g[1] <= R]
+    if below:
+        g = below[-1]
+        return max(eps, 0.5 * (g[0] + g[1]))
+    above = [g for g in gaps if R < g[0] < 2 * R]
+    if above:
+        g = above[0]
+        return g[0] + min(0.5 * (g[1] - g[0]), 0.25 * R)
+    return R
 cage = low.copy(); cage.data = low.data.copy(); cage.name = "BakeCage"; sc.collection.objects.link(cage)
-cage.data.vertices.foreach_set("co", (_co + _vn * _reach[_vi][:, None]).ravel()); cage.data.update()
+_R = _reach[_vi]
+_eps = 1e-5 * H
+_r = np.array([cage_reach(_co[i], _vn[i], _R[i], _eps) for i in range(len(_co))])
+cage.data.vertices.foreach_set("co", (_co + _vn * _r[:, None]).ravel()); cage.data.update()
+log("cage: moved", int((np.abs(_r - _R) > 1e-6).sum()), "of", len(_r), "vertices out of hero solids (shorter",
+    int((_r < _R - 1e-6).sum()), ")")
+del _bvh                                                          # ~1 GB on a 3M-tri hero, freed before Cycles builds its own
 cage.hide_render = True
 sc.render.bake.use_cage = True; sc.render.bake.cage_object = cage
 log("cage: reach", round(dev * H, 4), "short for", int((_reach < dev * H).sum()), "of", len(_keys), "pieces")
@@ -325,14 +513,14 @@ for p in low.data.polygons:
 imgs = {}
 
 
-def new_img(name, color):
-    im = bpy.data.images.new(f"{mid}_{name}", TEX, TEX, alpha=False, float_buffer=False)
-    im.colorspace_settings.name = "sRGB" if color else "Non-Color"
+def new_img(name, color, hdr=False):
+    im = bpy.data.images.new(f"{mid}_{name}", TEX, TEX, alpha=False, float_buffer=hdr)
+    im.colorspace_settings.name = "sRGB" if color and not hdr else "Non-Color"         # hdr: keep linear values
     return im
 
 
-def bake(kind, name, color, samples=4, **kw):
-    im = new_img(name, color); bn.image = im
+def bake(kind, name, color, samples=4, hdr=False, **kw):
+    im = new_img(name, color, hdr); bn.image = im
     sc.cycles.samples = samples
     select([hi, low], low)
     bpy.ops.object.bake(type=kind, **kw)
@@ -396,9 +584,55 @@ def has_emission():
 for which, color in (("base", True), ("rough", False), ("metal", False)):
     u = swap(which); bake("EMIT", which, color, samples=4); unswap(u)
 if has_emission():
-    u = swap("emit"); bake("EMIT", "emit", True, samples=4); unswap(u)
+    u = swap("emit"); bake("EMIT", "emit", True, samples=4, hdr=True); unswap(u)
 bake("NORMAL", "normal", False, samples=8, normal_space="TANGENT")
 bake("AO", "ao", False, samples=48)
+
+
+
+def pix(im):
+    a = np.empty(TEX * TEX * 4, np.float32); im.pixels.foreach_get(a)
+    return a.reshape(TEX, TEX, 4)
+
+
+def pushpull(v, ok):
+    """Fill the texels where ok is False from the valid ones around them (pull-push over a mip pyramid)."""
+    lv = [(v * ok[..., None], ok.astype(np.float32))]
+    while min(lv[-1][1].shape) > 1 and not any(s % 2 for s in lv[-1][1].shape):
+        a, w = lv[-1]; h, k = w.shape[0] // 2, w.shape[1] // 2
+        lv.append((a.reshape(h, 2, k, 2, -1).sum((1, 3)), w.reshape(h, 2, k, 2).sum((1, 3))))
+    a, w = lv[-1]
+    f = np.where((w > 0)[..., None], a / np.maximum(w, 1e-8)[..., None], a.sum((0, 1)) / max(w.sum(), 1e-8))
+    for a, w in reversed(lv[:-1]):
+        up = f.repeat(2, 0).repeat(2, 1)
+        k = np.minimum(w, 1.0)[..., None]
+        f = k * (a / np.maximum(w, 1e-8)[..., None]) + (1 - k) * up
+    return f
+
+
+# a bake ray that still started inside a hero solid (the cage is only checked at its vertices) met that solid's far wall
+# from behind: its tangent normal points into the surface (z < 0), and every map there holds the wrong surface, its AO
+# black. Refill those texels in every map from the good texels around them.
+_nm = pix(imgs["normal"])
+_bg = _nm[..., :3].max(2) < 0.002
+_badtx = ~_bg & (_nm[..., 2] < 0.5)
+log("bake: refilled", int(_badtx.sum()), "texels hit from behind (", round(_badtx.sum() / max(1, (~_bg).sum()), 4), "of cover)")
+if _badtx.any():
+    for _im in imgs.values():
+        _a = pix(_im); _a[_badtx, :3] = pushpull(_a[..., :3], ~_bg & ~_badtx)[_badtx]; _im.pixels.foreach_set(_a.ravel())
+    del _a
+del _nm
+EMIT_S = 1.0
+if "emit" in imgs:
+    _ef = imgs.pop("emit"); _a = pix(_ef)
+    _m = _a[..., :3].max(2)
+    EMIT_S = float(max(1.0, np.percentile(_m[_m > 0.002], 99.9))) if (_m > 0.002).any() else 1.0
+    _c = np.clip(_a[..., :3] / EMIT_S, 0.0, 1.0)
+    _a[..., :3] = np.where(_c <= 0.0031308, 12.92 * _c, 1.055 * np.power(_c, 1 / 2.4) - 0.055)   # sRGB bytes
+    _a[..., 3] = 1.0
+    imgs["emit"] = new_img("emit", True); imgs["emit"].pixels.foreach_set(_a.ravel())
+    bpy.data.images.remove(_ef); del _a, _c, _m
+    log("emit: strength", round(EMIT_S, 3), "(texture = colour / strength, keeps the hue)")
 
 # ORM: R occlusion (softened), G roughness, B metallic
 px = lambda im: np.array(im.pixels[:], dtype=np.float32).reshape(-1, 4)
@@ -426,7 +660,7 @@ nt.links.new(sep.outputs[1], bs.inputs["Roughness"]); nt.links.new(sep.outputs[2
 nm = nt.nodes.new("ShaderNodeNormalMap"); nt.links.new(tex("normal", "Non-Color").outputs["Color"], nm.inputs["Color"])
 nt.links.new(nm.outputs[0], bs.inputs["Normal"])
 if "emit" in imgs:
-    nt.links.new(tex("emit", "sRGB").outputs["Color"], bs.inputs["Emission Color"]); bs.inputs["Emission Strength"].default_value = 1.0
+    nt.links.new(tex("emit", "sRGB").outputs["Color"], bs.inputs["Emission Color"]); bs.inputs["Emission Strength"].default_value = EMIT_S
 grp = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")      # the exporter's occlusion hook
 grp.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
 gn = nt.nodes.new("ShaderNodeGroup"); gn.node_tree = grp
@@ -449,7 +683,7 @@ glb = os.path.join(d, "game.glb")
 select([arm, low], arm)
 bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", use_selection=True, export_skins=True, export_animations=False,
                           export_apply=False, export_image_format="JPEG", export_jpeg_quality=92, export_yup=True)
-info = {"id": mid, "hi_tris": hi_tris, "tris": low_tris, "budget": TRIS, "tex": TEX, "maps": sorted(imgs),
+info = {"id": mid, "emit_strength": round(EMIT_S, 3), "hi_tris": hi_tris, "tris": low_tris, "budget": TRIS, "tex": TEX, "maps": sorted(imgs),
         "bones": len(arm.data.bones), "seconds": round(time.time() - t0, 1), "glb_bytes": os.path.getsize(glb),
         "exported": time.strftime("%Y-%m-%d %H:%M")}
 json.dump(info, open(os.path.join(d, "game.json"), "w"), indent=1)

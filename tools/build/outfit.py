@@ -717,9 +717,9 @@ def wings(B, arm, mat, name, kind="bat", span=1.0, membrane=None, droop=0.0):
             for root_, d, L, w in rows:
                 d = unit(d + rng.normal(0, 0.03, 3))
                 sd = unit(np.cross(d, np.array([0, 1.0, 0])))
+                # no face reversal for sg < 0: side = d x Y already keeps the winding outward (reversing it left
+                # every -x feather inside out, baked black in the game mesh)
                 V, Fs, al, ac = feather(root_, d, sd, L, w, curl=0.05)
-                if sg < 0:
-                    Fs = [f[:, ::-1] for f in Fs]
                 p.add((V, Fs), membrane or mat, bone="chest", attrs={"along": al, "across": ac})
     return p.object(arm, sharp=50)
 
