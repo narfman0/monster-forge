@@ -76,6 +76,9 @@ Plan and kits: `docs/blender-build-plan.md`. Equipment rule: `docs/equipment.md`
 
 - 2026-12-24 01:21: mf-chain done; full Blender stretch sweep + audit: **330/330 pass every check** (textured, in
   budget, rigged, animated, stretch). mf-chain2 now re-exports every game mesh for the e8755ac bake fix, then re-audits.
+- 2026-12-24 10:55: mf-chain3 done: all 330 game meshes re-exported with the e8755ac bake fix, re-rigged, re-animated;
+  full stretch sweep + audit 329/330 (draft-horse run 7.06: never fully rebuilt with c98f97f EQUID weights).
+  `mf-final-quads` rebuilds it + the other un-rebuilt c98f97f family members, then re-audits.
 
 ## Polish backlog (after the final audit)
 - weasel: fixed in f8445f9 (furred legs, bigger head; run 4.4, death 5.7).
