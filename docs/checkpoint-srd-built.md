@@ -77,3 +77,4 @@ Plan and kits: `docs/blender-build-plan.md`. Equipment rule: `docs/equipment.md`
 
 ## Polish backlog (after the final audit)
 - weasel: fixed in f8445f9 (furred legs, bigger head; run 4.4, death 5.7).
+- basilisk (2d2f3c7): eye glow fixed by e8755ac, but teeth are hourglass/double-cone pegs (should be single cones pointing out of the jaw), and the scale plates shade faceted (sprawler.py/reptiles.py).
